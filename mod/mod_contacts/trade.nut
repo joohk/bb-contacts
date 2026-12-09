@@ -53,7 +53,7 @@
 	{
 		local stash = ::Contacts.Stash;
 		local taste = stash.tasteOf(_c, _item);
-		local shown = taste.Known ? taste.Level : "neutral";
+		local shown = taste.Known ? taste.Level : taste.ShownLevel;   // the taste you are entitled to see (bug sweep 2)
 		local part = this.isLootedPart(_c, _item);
 		local share = part ? this.cfg().PartsSellShare : (shown in this.cfg().SellShare ? this.cfg().SellShare[shown] : 0.0);
 		local realShare = taste.Level == "refuse" ? 0.0 : (part ? this.cfg().PartsSellShare : (taste.Level in this.cfg().SellShare ? this.cfg().SellShare[taste.Level] : 0.0));
@@ -119,6 +119,30 @@
 				list.push(g);
 			}
 			byKey[key].Items.push(it);
+		}
+		// Items a want of theirs is waiting for are kept back for the hand-over on their page, bought ones first so
+		// looted parts stay tradeable (bug sweep 2: the wiki promised it, the trade screen sold them).
+		if (::Contacts.Life.hasWant(_c) && _c.Want.Type == "items" && ("ItemID" in _c.Want))
+		{
+			local left = _c.Want.Count;
+			foreach (looted in [false, true])
+			{
+				foreach (g in list)
+				{
+					if (g.Special != null)
+						continue;
+					local keep = [];
+					foreach (x in g.Items)
+					{
+						if (left > 0 && x.getID() == _c.Want.ItemID && x.getFlags().has("Contacts.From") == looted)
+							left--;
+						else
+							keep.push(x);
+					}
+					g.Items = keep;
+				}
+			}
+			list = list.filter(@(_i, _g) _g.Items.len() != 0);
 		}
 		// Looted parts first within a group, so "give one" spends a part that counts.
 		foreach (g in list)
@@ -201,6 +225,11 @@
 				: format("%s accepts the %s with a nod.", _c.Name, ::Contacts.UI.counted(_items.len(), name));
 			if (favor <= 0)
 				res.Text += " Gifts alone won't win more of their trust: they'll judge you by what you do.";
+			// The one-at-a-time extras, once for the whole gift (decided after the bug sweep). Items[0] is the most valuable.
+			if (level == "love" && _items[0].getValue() >= stash.cfg().ShowOffValue)
+				stash.showOff(_c, res);
+			if (level == "love" && _town != null && ["scholar", "herbalist", "prior"].find(_c.Archetype) != null)
+				stash.freeIntel(_c, _town, res);
 		}
 		this.addPartsInfluence(_c, raws, "word of the beasts you killed gets around", res);
 		::Contacts.Debug.log(format("Trade: gave %d x %s to %s", _items.len(), stash.itemName(_items[0]), _c.Name));

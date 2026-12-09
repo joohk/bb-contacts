@@ -66,6 +66,7 @@ Some contracts hurt a contact as well as helping your patron. The tooltip names 
 | Raiding a house's caravans, privateering | a lord of that house (your patron's own rival there, if they have one) |
 | Burning a town's outlying buildings | the town's most influential elder |
 
+- **When the job fails**, the target gains a little Influence (the +2 in the table): your failure is their win. Nothing else changes for them.
 - **When it goes well for your patron** (success or a poor job), the victim loses Influence (the *Target's Influence* column above) and Favor (half of your patron's gain), unless they were already your patron's rival and the ripple reached them. They remember it.
 - **Your patron and the victim sour on each other** (−10 to their link). Pushed to −80, that link starts a [feud](The-Living-World.md#feuds).
 - **Grateful patrons:** a Vindictive patron gains 50% more Favor from such work, and one who hates the victim's house 25% more.

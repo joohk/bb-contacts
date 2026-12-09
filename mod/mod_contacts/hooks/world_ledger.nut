@@ -8,6 +8,7 @@
 		if (this.m.EventScreen.isVisible() || this.m.EventScreen.isAnimating())
 			return false;
 		this.setAutoPause(true);
+		this.Tooltip.hide();   // as vanilla's relations screen (bug sweep 2: a map tooltip could stay up)
 		this.m.WorldScreen.hide();
 		screen.show(::Contacts.Ledger.getUIData());
 		this.m.MenuStack.push(function ()

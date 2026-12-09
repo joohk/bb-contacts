@@ -230,9 +230,11 @@
 	function leak( _s, _how )
 	{
 		local m = ::Contacts.Manager;
-		_s.Heard = true;
 		if (_how != "letter")
+		{
+			_s.Heard = true;
 			return;
+		}
 		local informant = null;
 		foreach (l in m.getLinksOf(_s.B))
 		{
@@ -241,7 +243,10 @@
 				informant = o;
 		}
 		if (informant != null)
+		{
+			_s.Heard = true;   // only when someone actually tells you (bug sweep 2: every scheme near a known contact was "heard")
 			::Contacts.Letters.post("scheme", informant.UID, { SchemeID = _s.ID }, true);   // urgent: useless after the fuse (bug sweep)
+		}
 	}
 
 	function schemeText( _s )
@@ -251,7 +256,7 @@
 		local b = m.getContact(_s.B);
 		if (a == null || b == null)
 			return "";
-		return format("%s is %s against %s (%s).", a.Name, _s.Lethal ? "plotting something deadly" : "scheming", b.Name, ::Contacts.UI.daysLeft(_s.FuseDay - this.today()));
+		return format("%s is %s against %s (%s).", m.shownName(a, true), _s.Lethal ? "plotting something deadly" : "scheming", m.shownName(b), ::Contacts.UI.daysLeft(_s.FuseDay - this.today()));
 	}
 
 	function warn( _s )
@@ -263,15 +268,17 @@
 		if (a == null || b == null)   // review fix: one side has died since; nothing to warn about
 			return { Text = "By the time you raise it, the matter has settled itself: one of them is dead.", List = [] };
 		_s.Warned = true;
-		m.addFavor(b.UID, cfg.WarnFavor, "you warned them about " + a.Name, false);
-		m.remember(b, "You warned them that " + a.Name + " was scheming", cfg.WarnFavor);
-		local res = { Text = format("%s listens, very still. \"%s? I should have known.\" They thank you, and you can see them already making plans.", b.Name, a.Name), List = [] };
+		m.addFavor(b.UID, cfg.WarnFavor, "you warned them about " + m.shownName(a), false);
+		m.remember(b, "You warned them that " + m.shownName(a) + " was scheming", cfg.WarnFavor);
+		local res = { Text = m.nameable(a)
+			? format("%s listens, very still. \"%s? I should have known.\" They thank you, and you can see them already making plans.", b.Name, a.Name)
+			: format("%s listens, very still. \"I have an idea who that might be.\" They thank you, and you can see them already making plans.", b.Name), List = [] };
 		res.List.push({ id = 10, icon = ::Contacts.UI.moodIcon(b.Favor), text = format("%s's Favor +%d", b.Name, cfg.WarnFavor.tointeger()) });
 		if (::Math.rand(1, 2) == 1)
 		{
 			m.addFavor(a.UID, cfg.WarnLeakFavor, "you ruined their scheme", false);
 			m.remember(a, "Learned you warned " + b.Name, cfg.WarnLeakFavor);
-			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = a.Name + " will hear who warned " + b.Name });
+			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = m.shownName(a, true) + " will hear who warned " + m.shownName(b) });
 		}
 		return res;
 	}
@@ -286,15 +293,15 @@
 			return { Text = "By the time you raise it, the matter has settled itself: one of them is dead.", List = [] };
 		_s.Abetted = true;
 		m.addFavor(a.UID, cfg.AbetFavor, "you helped their scheme", false);
-		m.remember(a, "You helped them against " + b.Name, cfg.AbetFavor);
+		m.remember(a, "You helped them against " + m.shownName(b), cfg.AbetFavor);
 		::World.Assets.addMoney(cfg.AbetCrowns);
-		local res = { Text = format("%s smiles thinly and slides a purse across the table. \"Then we understand each other. %s won't see it coming.\"", a.Name, b.Name), List = [] };
+		local res = { Text = format("%s smiles thinly and slides a purse across the table. \"Then we understand each other. %s won't see it coming.\"", a.Name, m.nameable(b) ? b.Name : "They"), List = [] };
 		res.List.push({ id = 10, icon = "ui/icons/asset_money.png", text = format("You receive [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, cfg.AbetCrowns) });
 		if (::Math.rand(1, 2) == 1)
 		{
 			m.addFavor(b.UID, cfg.AbetLeakFavor, "you helped " + a.Name + " against them", false);
-			m.remember(b, "Learned you helped " + a.Name + " against them", cfg.AbetLeakFavor);
-			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = b.Name + " will hear whose side you took" });
+			m.remember(b, "Learned you helped " + m.shownName(a) + " against them", cfg.AbetLeakFavor);
+			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = m.shownName(b, true) + " will hear whose side you took" });
 		}
 		return res;
 	}

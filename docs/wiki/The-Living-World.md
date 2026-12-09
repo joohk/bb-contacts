@@ -51,7 +51,7 @@ stateDiagram-v2
 
 - At most three feuds run at once, and a contact is in at most one.
 - **When a feud ends, the quarrel is spent:** however it ended, the two cool to at least neutral (a link of 0), and won't feud with each other again for 60 days.
-- **You take a side** by working for one of them. If your side wins, they gain **+15 Favor** (ripples) and the side you opposed loses **20**. If your side loses, −5.
+- **You take a side** by working for one of them: your side is the one your successful jobs helped most (a failed job moves the feud but never picks your side). If your side wins, they gain **+15 Favor** (ripples) and the side you opposed loses **20**. If your side loses, −5.
 - **Where to see it:** a situation named after the feud (**"Blood Feud: A against B"**, "Trade Dispute: …") in both home towns while it runs, and a line on both contacts' pages ("…has the upper hand, 12 days left").
 
 ## Schemes

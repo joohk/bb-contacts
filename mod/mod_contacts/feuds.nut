@@ -89,16 +89,19 @@
 		return _f.A == _uid ? 1 : (_f.B == _uid ? -1 : 0);
 	}
 
-	function title( _f )
+	// _masked: anyone the company may not know of is "someone" (bug sweep 2). The Chronicle keeps real names and
+	// shows the entry only once both sides can be named.
+	function title( _f, _masked = true )
 	{
 		local m = ::Contacts.Manager;
 		local a = m.getContact(_f.A);
 		local b = m.getContact(_f.B);
 		// Names are kept on the feud, so one ended by a death still reads right (review fix: it said "?").
-		if (a != null) _f.AN <- a.Name;
-		if (b != null) _f.BN <- b.Name;
-		local an = a != null ? a.Name : ("AN" in _f ? _f.AN : "someone");
-		local bn = b != null ? b.Name : ("BN" in _f ? _f.BN : "someone");
+		if (a != null) { _f.AN <- a.Name; _f.AOK <- m.nameable(a); }
+		if (b != null) { _f.BN <- b.Name; _f.BOK <- m.nameable(b); }
+		local show = function( _n, _ok ) { return !_masked || _ok ? _n : "someone"; };
+		local an = show("AN" in _f ? _f.AN : "someone", "AOK" in _f ? _f.AOK : true);
+		local bn = show("BN" in _f ? _f.BN : "someone", "BOK" in _f ? _f.BOK : true);
 		return this.Cfg.Types[_f.Type].Name + ": " + an + " against " + bn;
 	}
 
@@ -107,8 +110,8 @@
 		local m = ::Contacts.Manager;
 		local a = m.getContact(_f.A);
 		local b = m.getContact(_f.B);
-		local an = a == null ? "One side" : a.Name;
-		local bn = b == null ? "the other" : b.Name;
+		local an = a == null ? "One side" : m.shownName(a, true);
+		local bn = b == null ? "the other" : m.shownName(b);
 		local lead = _f.Score > 20 ? an + " has the upper hand" : (_f.Score < -20 ? bn + " has the upper hand" : "Neither side has the upper hand yet");
 		local you = _f.PlayerSide == 0 ? "Your company has stayed out of it." : "Your company has sided with " + (_f.PlayerSide > 0 ? an : bn) + ".";
 		local kind = this.Cfg.Types[_f.Type].Name.tolower();
@@ -141,13 +144,13 @@
 		local s = this.st();
 		local def = this.Cfg.Types[_type];
 		local f = { ID = s.NextID++, Type = _type, A = _a.UID, B = _b.UID, Score = 0.0, StartDay = this.today(),
-			EndDay = this.today() + ::Math.rand(def.Days[0], def.Days[1]), PlayerSide = 0, Pushed = 0.0 };
+			EndDay = this.today() + ::Math.rand(def.Days[0], def.Days[1]), PlayerSide = 0, Pushed = 0.0, Helped = 0.0 };
 		s.List.push(f);
 		this.placeSituations(f);
-		::Contacts.Chronicle.add({ K = "custom", A = _a.UID, B = _b.UID, T = this.title(f) + " has begun: " + _why + "." });
+		::Contacts.Chronicle.add({ K = "custom", A = _a.UID, B = _b.UID, T = this.title(f, false) + " has begun: " + _why + "." });
 		local kind = def.Name.tolower();
-		::Contacts.Manager.remember(_a, "Started " + ::Contacts.UI.article(kind) + " " + kind + " with " + _b.Name, 0.0);
-		::Contacts.Manager.remember(_b, "Started " + ::Contacts.UI.article(kind) + " " + kind + " with " + _a.Name, 0.0);
+		::Contacts.Manager.remember(_a, "Started " + ::Contacts.UI.article(kind) + " " + kind + " with " + ::Contacts.Manager.shownName(_b), 0.0);
+		::Contacts.Manager.remember(_b, "Started " + ::Contacts.UI.article(kind) + " " + kind + " with " + ::Contacts.Manager.shownName(_a), 0.0);
 		::Contacts.Debug.log("Feud started: " + this.title(f) + " (" + _why + ")");
 		if (_a.Known || _b.Known)
 			::Contacts.Letters.post("feud", _a.Known ? _a.UID : _b.UID, { FeudID = f.ID, Why = _why });
@@ -225,9 +228,15 @@
 		if (_delta == 0.0)
 			return;
 		_f.Score = ::Math.maxf(-100.0, ::Math.minf(100.0, _f.Score + _delta));
-		if (_f.PlayerSide == 0 && _side != 0)
-			_f.PlayerSide = _side;
-		_f.Pushed += _delta * _side;
+		// Your side is the one your successful work helped most (decided after bug sweep 2: the first job touched,
+		// even a failed one, used to decide it). Helped sums only the pushes that helped someone, toward A positive;
+		// failures move the score but never pick a side.
+		if (!("Helped" in _f))
+			_f.Helped <- _f.PlayerSide * 1.0;   // feuds from older saves keep the side they had, lightly
+		if (_side != 0 && _delta * _side > 0)
+			_f.Helped += _delta;
+		_f.PlayerSide = _f.Helped > 0.0 ? 1 : (_f.Helped < 0.0 ? -1 : 0);
+		_f.Pushed += _delta;
 		::Contacts.Debug.log(format("Feud %d pushed %+.0f (score %.0f)", _f.ID, _delta, _f.Score));
 		if (_f.Score >= 100.0 || _f.Score <= -100.0)
 			this.resolve(_f);
@@ -242,7 +251,7 @@
 			local b = m.getContact(f.B);
 			if (a == null || b == null)
 			{
-				this.end(f, a == null ? -1 : 1, "one side is gone");
+				this.end(f, a == null ? -1 : 1, "with one side gone");
 				continue;
 			}
 			// World drift: the stronger side slowly wins (P-5), with a little luck.
@@ -281,7 +290,7 @@
 		local b = m.getContact(_f.B);
 		if (_winner == 0 || a == null || b == null)
 		{
-			::Contacts.Chronicle.add({ K = "custom", A = _f.A, B = _f.B, T = this.title(_f) + " ended in " + (_why == "" ? "a stalemate" : _why) + "." });
+			::Contacts.Chronicle.add({ K = "custom", A = _f.A, B = _f.B, T = this.title(_f, false) + " ended " + (_why == "" || _why == "a stalemate" ? "in a stalemate" : _why) + "." });
 			return;
 		}
 		local w = _winner > 0 ? a : b;
@@ -294,9 +303,9 @@
 		if (_f.PlayerSide == _winner)
 		{
 			m.addFavor(w.UID, cfg.WinFavor, "you helped them win", true);
-			m.remember(w, "You helped them win the " + def.Name.tolower() + " against " + l.Name, cfg.WinFavor);
+			m.remember(w, "You helped them win the " + def.Name.tolower() + " against " + m.shownName(l), cfg.WinFavor);
 			m.addFavor(l.UID, cfg.OpposedFavor, "you opposed them", false);
-			m.remember(l, "You helped " + w.Name + " beat them", cfg.OpposedFavor);
+			m.remember(l, "You helped " + m.shownName(w) + " beat them", cfg.OpposedFavor);
 		}
 		else if (_f.PlayerSide == -_winner)
 		{
@@ -305,8 +314,8 @@
 		local report = m.Report;
 		m.Report = outerReport;
 		if (_f.PlayerSide != 0 && report.len() != 0)
-			::Contacts.UI.queueNews({ Title = "The Feud Is Over", Text = format("%s has won the %s against %s. Everyone remembers which side your company took.", w.Name, def.Name.tolower(), l.Name),
-				Characters = [w.UID, l.UID], List = [], Changes = report }, false);
+			::Contacts.UI.queueNews({ Title = "The Feud Is Over", Text = format("%s has won the %s against %s. Everyone remembers which side your company took.", m.shownName(w, true), def.Name.tolower(), m.shownName(l)),
+				Characters = [w, l].filter(@(_i, _x) m.nameable(_x)).map(@(_x) _x.UID), List = [], Changes = report }, false);
 		// Type extras
 		if (_f.Type == "blood" && l.Archetype == "lord" && !l.IsExtra && ::Math.rand(1, 100) <= cfg.BloodDeathChance)
 			::Contacts.Life.queueDeath(l.UID, "was killed in the " + def.Name.tolower() + " with " + w.Name);
@@ -535,11 +544,15 @@
 			ids[e.ID] <- true;
 		this.Watch = this.Watch.filter(function( _i, _w ) {
 			foreach (p in _w.Parties)
-				if (!::MSU.isNull(p.Ref) && (p.Ref.getID() in ids)) return false;
+				if (p.ID in ids) return false;   // by the stored ID: a beaten party's Ref may be gone
 			return true;
 		});
 	}
 
+	// Bug sweep 2: vanilla (and Reforged's tickCombat) take a beaten party out of the combat the moment its last man
+	// falls, a tick before the combat itself ends. Rebuilding the watch from scratch every update lost the loser, so
+	// no AI battle was ever scored. Entries now persist while their combat runs: new parties are added, and a party
+	// that drops out of a running combat is marked Lost (parties only leave a combat when their troops are gone).
 	function afterCombatUpdate( _combats )
 	{
 		local m = ::Contacts.Manager;
@@ -548,15 +561,22 @@
 		local nowIDs = {};
 		foreach (c in _combats)
 			nowIDs[c.ID] <- true;
+		local prev = {};
 		foreach (w in this.Watch)
 		{
 			if (!(w.ID in nowIDs))
-				::Contacts.safeCall("ai battle", @() ::Contacts.Feuds.resolveAIBattle(w));
+			{
+				if (w.Seen > 1)
+					::Contacts.safeCall("ai battle", @() ::Contacts.Feuds.resolveAIBattle(w));
+			}
+			else
+				prev[w.ID] <- w;
 		}
 		local watch = [];
 		foreach (c in _combats)
 		{
-			local parties = [];
+			local w = c.ID in prev ? prev[c.ID] : { ID = c.ID, Parties = [], Seen = 0 };
+			local here = {};
 			foreach (fid, list in c.Factions)
 			{
 				if (list == null)
@@ -565,16 +585,32 @@
 				{
 					if (::MSU.isNull(p))
 						continue;
-					local o = ::Contacts.Battle.ownerOf(p);
-					parties.push({ Ref = p, Faction = p.getFaction(), Owner = o == null ? -1 : o.UID, Name = ::Contacts.UI.plainText(p.getName()) });
+					local id = p.getID();
+					here[id] <- true;
+					local known = false;
+					foreach (e in w.Parties)
+						known = known || e.ID == id;
+					if (!known)
+					{
+						local o = ::Contacts.Battle.ownerOf(p);
+						w.Parties.push({ ID = id, Ref = p, Faction = p.getFaction(), Owner = o == null ? -1 : o.UID, Name = ::Contacts.UI.plainText(p.getName()), Lost = false });
+					}
 				}
 			}
-			if (parties.len() > 1)
-				watch.push({ ID = c.ID, Parties = parties });
+			foreach (e in w.Parties)
+			{
+				if (!e.Lost && !(e.ID in here))
+					e.Lost = true;   // gone from a combat that's still running: beaten
+			}
+			w.Seen = ::Math.max(w.Seen, w.Parties.len());
+			watch.push(w);
 		}
 		this.Watch = watch;
 	}
 
+	// The survivors beat the parties that fell, if they were on opposite sides. Each owner is credited once per
+	// beaten party, each loser charged once, and a feud between two owners moves once (bug sweep 2: allies who fell
+	// beside the winners counted as beaten, and every winning party scored again).
 	function resolveAIBattle( _w )
 	{
 		local m = ::Contacts.Manager;
@@ -583,36 +619,44 @@
 		local dead = [];
 		foreach (p in _w.Parties)
 		{
-			if (!::MSU.isNull(p.Ref) && p.Ref.isAlive())
+			local lost = ("Lost" in p) && p.Lost;
+			if (!lost && !::MSU.isNull(p.Ref) && p.Ref.isAlive())
 				alive.push(p);
 			else
 				dead.push(p);
 		}
 		if (alive.len() == 0 || dead.len() == 0)
 			return;
-		foreach (wn in alive)
+		local done = {};
+		foreach (ls in dead)
 		{
-			if (wn.Owner == -1)
-				continue;
-			foreach (ls in dead)
+			local charged = false;
+			foreach (wn in alive)
 			{
-				if (ls.Faction == wn.Faction)
+				if (wn.Owner == -1 || ls.Faction == wn.Faction || ::World.FactionManager.isAllied(wn.Faction, ls.Faction))
 					continue;
+				local key = wn.Owner + ":" + ls.Name + ":" + ls.Faction;
+				if (key in done)
+					continue;
+				done[key] <- true;
 				if (::Contacts.Battle.isWild(ls.Faction))
 					m.addInfluence(wn.Owner, cfg.BeatOutlaws, "their men beat " + ls.Name, false);
-				else if (ls.Owner != -1)
+				else if (ls.Owner != -1 && ls.Owner != wn.Owner)
 				{
 					m.addInfluence(wn.Owner, cfg.HouseWin, "their men beat " + ls.Name, false);
-					m.addInfluence(ls.Owner, cfg.HouseLoss, "their men were beaten", false);
-					// A live feud between the two owners moves with the battle.
+					if (!charged)
+						m.addInfluence(ls.Owner, cfg.HouseLoss, "their men were beaten", false);
+					charged = true;
+					// A live feud between the two owners moves with the battle, once.
 					local f = this.feudOf(wn.Owner);
-					if (f != null && (f.A == ls.Owner || f.B == ls.Owner))
+					local fk = "feud" + (f == null ? -1 : f.ID);
+					if (f != null && (f.A == ls.Owner || f.B == ls.Owner) && !(fk in done))
 					{
+						done[fk] <- true;
 						f.Score = ::Math.maxf(-100.0, ::Math.minf(100.0, f.Score + 10.0 * this.sideOf(f, wn.Owner)));
 						::Contacts.Debug.log("Feud " + f.ID + " moved by an AI battle");
 					}
 				}
-				break;
 			}
 		}
 	}
@@ -661,7 +705,8 @@
 			return false;
 		local options = this.Cfg.Sponsors[_c.Archetype];
 		local pick = options[::Math.rand(0, options.len() - 1)];
-		if (pick[0] == "mustering_troops" && ::World.FactionManager.getGreaterEvilType() == ::Const.World.GreaterEvilType.None)
+		// War or crisis only (bug sweep 2: the type is Random, not None, between crises, so this never blocked).
+		if (pick[0] == "mustering_troops" && !::World.FactionManager.isGreaterEvil())
 			return false;   // only in war or crisis
 		local sit = ::new("scripts/entity/world/settlements/situations/" + pick[0] + "_situation");
 		// Well Supplied and Safe Roads strip a contract-bound ambush when added (vanilla onAdded): leave those towns be.

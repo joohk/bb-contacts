@@ -2,7 +2,7 @@
 // small stubs for the game API (stubs.nut). Covers what is hard to reach in game at 1-4 fps.
 dofile("stubs.nut");
 local root = "../../mod/mod_contacts/";
-foreach (f in ["config.nut", "manager.nut", "debug.nut", "contracts.nut", "ui.nut", "life.nut", "battlefield.nut", "stash.nut", "ranks.nut", "chronicle.nut", "voices.nut", "world.nut", "documents.nut", "feuds.nut", "people.nut", "intrigue.nut", "patrons.nut", "polish.nut", "pinnacle.nut", "trade.nut", "rumors.nut"])
+foreach (f in ["config.nut", "pack.nut", "manager.nut", "debug.nut", "contracts.nut", "ui.nut", "life.nut", "battlefield.nut", "stash.nut", "ranks.nut", "chronicle.nut", "voices.nut", "world.nut", "documents.nut", "feuds.nut", "people.nut", "intrigue.nut", "patrons.nut", "polish.nut", "pinnacle.nut", "trade.nut", "rumors.nut"])
 	dofile(root + f);
 
 local fails = 0;
@@ -344,7 +344,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 {
 	local H = ::Contacts.Hunts;
 	local part = @(_id) { getID = @() _id };
-	check("D85 parts: a lindwurm scale and a webknecht silk", H.points([part("misc.lindwurm_scales"), part("misc.spider_silk")]) == 14.0);
+	check("D85 parts: a lindwurm scale and a webknecht silk", ::Contacts.BeastParts["misc.lindwurm_scales"] + ::Contacts.BeastParts["misc.spider_silk"] == 14.0);
 	check("D85 parts: a lindwurm part is worth about eight spider parts", ::Contacts.BeastParts["misc.lindwurm_scales"] / ::Contacts.BeastParts["misc.spider_silk"] > 8.0);
 	check("D85 parts: undead parts don't count", !("misc.vampire_dust" in ::Contacts.BeastParts));
 	local bro = { getTalents = @() [0, 2, 0, 1, 3, 0, 0, 0] };
@@ -400,7 +400,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("D87 beast trouble at home: parts count half again", T.offer(hm, pelt).GiveInfluence == 3.0);
 	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [] }; };
 	// Bug sweep: previews show only the taste you know of; a hidden refusal neither buys nor adds Influence.
-	::Contacts.Stash.tasteOf = function( _c, _item ) { return { Level = _item.L, Known = false, Trait = null }; };
+	::Contacts.Stash.tasteOf = function( _c, _item ) { return { Level = _item.L, Known = false, Trait = null, ShownLevel = "neutral" }; };
 	check("sweep: a hidden like isn't priced in the preview", T.offer(gm, cup).SellCrowns == 0 && T.offer(gm, cup).RealSellCrowns == 600);
 	local refused = item("misc.werewolf_pelt", 500, "refuse", true);
 	check("sweep: a hidden refusal neither buys nor credits parts", T.offer(hm, refused).RealSellCrowns == 0 && T.offer(hm, refused).RealPoints == 0.0);
@@ -410,6 +410,22 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	local inf = 25.0;
 	for (local i = 0; i < 6; i++) { local g = 8.0 * ::Math.maxf(0.1, 1.0 - inf / 120.0); inf += g; one += g; }
 	check("sweep: a batch's Influence matches giving one by one", ::abs(T.scaledRun(hm, [8.0, 8.0, 8.0, 8.0, 8.0, 8.0]) - one) < 0.01);
+	// Decided after the sweep: a pious huntmaster still takes beast parts that are reagents; a pious prior doesn't.
+	::Contacts.Stash.tasteOf = realTaste;
+	local gland = { getID = @() "misc.poison_gland", getValue = @() 100, isItemType = @(_t) false, getFlags = @() { has = @(_k) false } };
+	local piousHm = mk(1, "huntmaster");
+	piousHm.Traits.push({ ID = "pious", Known = true });
+	local piousLord = mk(1, "lord");
+	piousLord.Traits.push({ ID = "pious", Known = true });
+	check("decided: a pious huntmaster never refuses beast parts", ::Contacts.Stash.tasteOf(piousHm, gland).Level != "refuse");
+	check("decided: a pious lord still refuses reagents", ::Contacts.Stash.tasteOf(piousLord, gland).Level == "refuse");
+	// Bug sweep 2: a hidden trait doesn't mask a public taste in previews.
+	local cup = { getID = @() "misc.golden_chalice", getValue = @() 1000, isItemType = @(_t) false, getFlags = @() { has = @(_k) false } };
+	local fence = mk(1, "fence");
+	fence.Traits.push({ ID = "greedy", Known = false });
+	local t = ::Contacts.Stash.tasteOf(fence, cup);
+	check("sweep 2: hidden Greedy loves valuables, the preview still shows the fence's public like", t.Level == "love" && !t.Known && t.ShownLevel == "like");
+	check("sweep 2: a fence with hidden Greedy still offers to buy at the public price", T.offer(fence, cup).SellCrowns == 450 && T.offer(fence, cup).RealSellCrowns == 600);
 	::Contacts.Stash.tasteOf = realTaste;
 	::Contacts.Life.getHome = realHome;
 }
@@ -743,6 +759,111 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("sweep: a world gain doesn't pull a Duke's usual level down", duke.InfluenceBase >= 80.0);
 	m.addInfluence(duke.UID, -2.0, "a lost patrol", false);
 	check("sweep: a world loss moves it a little, not to base +12", duke.InfluenceBase > 79.0 && duke.InfluenceBase < 80.0);
+}
+
+// --- bug sweep 2: AI battles are scored though the loser leaves the combat a tick before it ends
+{
+	local F = ::Contacts.Feuds;
+	local realOwner = ::Contacts.Battle.ownerOf;
+	local realAllied = ::World.FactionManager.isAllied;
+	local lord = mk(1, "lord");
+	local elder = mk(2, "elder");
+	lord.Influence = 40.0; elder.Influence = 40.0;
+	local party = function( _id, _fid, _owner ) { local a = { v = true }; return { Owner = _owner, getID = @() _id, getFaction = @() _fid, getName = @() "P" + _id, isAlive = @() a.v, kill = function() { a.v = false; } }; };
+	::Contacts.Battle.ownerOf = function( _p ) { return "Owner" in _p && _p.Owner != null ? _p.Owner : null; };
+	F.Watch = [];
+	local patrol = party(901, 1, lord);
+	local beasts = party(902, 9, null);
+	F.afterCombatUpdate([{ ID = 5, Factions = { [1] = [patrol], [9] = [beasts] } }]);
+	beasts.kill();
+	F.afterCombatUpdate([{ ID = 5, Factions = { [1] = [patrol], [9] = [] } }]);   // the loser leaves first
+	local i0 = lord.Influence;
+	F.afterCombatUpdate([]);                                                       // then the combat ends
+	check("sweep 2: an AI battle won against beasts is scored", lord.Influence > i0);
+	// Allies who fall beside the winners aren't "beaten" by them.
+	::World.FactionManager.isAllied = function( a, b ) { return a == b || (a <= 2 && b <= 2); };
+	local patrol2 = party(911, 1, lord);
+	local militia = party(912, 2, elder);
+	local beasts2 = party(913, 9, null);
+	F.afterCombatUpdate([{ ID = 6, Factions = { [1] = [patrol2], [2] = [militia], [9] = [beasts2] } }]);
+	militia.kill(); beasts2.kill();
+	F.afterCombatUpdate([{ ID = 6, Factions = { [1] = [patrol2] } }]);
+	local e0 = elder.Influence;
+	local l0 = lord.Influence;
+	F.afterCombatUpdate([]);
+	check("sweep 2: a fallen ally isn't charged as beaten", elder.Influence == e0);
+	check("sweep 2: the winner is credited once for the beasts", lord.Influence > l0 && lord.Influence - l0 < 3.0);
+	::Contacts.Battle.ownerOf = realOwner;
+	::World.FactionManager.isAllied = realAllied;
+	F.Watch = [];
+}
+
+// --- bug sweep 2: nobody the company hasn't met is named (Chronicle, names in texts)
+{
+	local fence = mk(1, "fence");
+	fence.Known = false;
+	local lord = mk(1, "lord");
+	lord.Known = false;
+	local e = { K = "custom", A = fence.UID, B = -1, AN = fence.Name, BN = "", AK = false, BK = false, AP = false, BP = false, S = -1, T = "x" };
+	check("sweep 2: a Chronicle entry naming an unmet fence stays hidden", !::Contacts.Chronicle.isVisible(e));
+	fence.Known = true;
+	check("sweep 2: once met, the entry can show", ::Contacts.Chronicle.isVisible(e));
+	local stranger = mk(1, "fence");
+	stranger.Known = false;
+	check("sweep 2: an unmet fence is 'someone', an unmet lord is named", m.shownName(stranger) == "someone" && m.shownName(lord) == lord.Name);
+}
+
+// --- bug sweep 2: the state is saved packed into a few flags, and comes back exactly
+{
+	local P = ::Contacts.Pack;
+	local deepEq = null;
+	deepEq = function( _a, _b ) {
+		if (typeof _a != typeof _b)
+			return false;
+		if (typeof _a == "float")
+			return ::fabs(_a - _b) < 0.000002;
+		if (typeof _a == "array")
+		{
+			if (_a.len() != _b.len()) return false;
+			foreach (i, x in _a) if (!deepEq(x, _b[i])) return false;
+			return true;
+		}
+		if (typeof _a == "table")
+		{
+			local n = 0;
+			foreach (k, x in _a) { n++; if (!(k in _b) || !deepEq(x, _b[k])) return false; }
+			foreach (k, x in _b) n--;
+			return n == 0;
+		}
+		return _a == _b;
+	};
+	local sample = { a = 1, b = -2.5, c = "x;y:z \"quoted\" T3:", d = [1, 2.25, null, true, false, "", [], {}], e = { [7] = "seven", nested = { deep = [{ q = 0.000001 }] } } };
+	check("sweep 2: pack round-trips every kind of value", deepEq(sample, P.decode(P.encode(sample))));
+	// The real thing: a generated state with links, memories and wants.
+	local st = m.State;
+	local back = P.decode(P.encode(st));
+	check("sweep 2: a whole state round-trips", deepEq(st, back));
+	// Through flags, in chunks.
+	local store = {};
+	local flags = { set = function( k, v ) { store[k] <- v; }, get = function( k ) { return store[k]; }, has = function( k ) { return k in store; }, remove = function( k ) { delete store[k]; } };
+	P.ChunkSize = 50;
+	local chars = P.save("T", sample, flags);
+	local nFlags = store.len();
+	local again = P.load("T", null, flags);
+	P.ChunkSize = 4000;
+	check("sweep 2: saved in chunks and read back, flags removed", deepEq(sample, again) && nFlags == (chars + 49) / 50 + 1 && store.len() == 0);
+}
+
+// --- decided after bug sweep 2: your side in a feud is the one your successful work helped most
+{
+	local F = ::Contacts.Feuds;
+	local f = { ID = 99, A = 1, B = 2, Score = 0.0, PlayerSide = 0, Pushed = 0.0, Helped = 0.0, Type = "trade" };
+	F.push(f, -10.0, 1);   // failed a job for A
+	check("sweep 2: a failed job doesn't make you a backer", f.PlayerSide == 0);
+	F.push(f, 20.0, 1);    // one success for A
+	F.push(f, -20.0, -1);  // then two for B
+	F.push(f, -20.0, -1);
+	check("sweep 2: switching sides counts: you back the side you helped most", f.PlayerSide == -1);
 }
 
 print(fails == 0 ? "ALL PASS\n" : fails + " FAILED\n");

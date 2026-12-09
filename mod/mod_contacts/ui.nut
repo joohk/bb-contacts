@@ -91,8 +91,9 @@
 			local delta = (e.Delta >= 0 ? e.Delta + 0.5 : e.Delta - 0.5).tointeger();
 			local color = delta >= 0 ? ::Const.UI.Color.PositiveEventValue : ::Const.UI.Color.NegativeEventValue;
 			local before = m.getFavorLabel(e.Before);
-			local after = m.getFavorLabel(c.Favor);
-			ret.push({ id = 20, icon = this.moodIcon(c.Favor),
+			local end = m.clampFavor(e.Before + e.Delta);   // bug sweep 2: this change's own end, not today's Favor
+			local after = m.getFavorLabel(end);
+			ret.push({ id = 20, icon = this.moodIcon(end),
 				text = c.Name + ": " + (before == after ? after : before + " to " + after) + " [color=" + color + "](" + (delta >= 0 ? "+" : "") + delta + ")[/color]" });
 		}
 		return ret;
@@ -323,7 +324,8 @@
 			{
 				local rank = ::Contacts.Ranks.get(fac.getID());
 				local perks = rank == 0 ? "" : ": " + ::Contacts.Ranks.perkLines(fac, rank).reduce(@(_a, _b) _a + "; " + _b);
-				f.Description = "[color=" + ::Const.UI.Color.PositiveEventValue + "]" + rt + perks + "[/color]\n\n" + f.Description;
+				// HTML, not BBCode: vanilla's relations screen inserts the description as it is (bug sweep 2: raw tags showed).
+				f.Description = "<span style=\"color:" + ::Const.UI.Color.PositiveEventValue + "\">" + rt + perks + "</span><br/><br/>" + f.Description;
 			}
 			if (!("Characters" in f))
 				continue;
@@ -418,9 +420,23 @@
 	}
 
 	// ---------------------------------------------------------------- town meeting dialog
+	// The character screen opened from town leaves the town screen up, and a dialog shown then went underneath it and
+	// trapped the player (bug sweep 2).
+	function characterScreenUp()
+	{
+		local cs = ::Contacts.Contracts.getM(::World.State, "CharacterScreen", null);
+		return cs != null && (cs.isVisible() || cs.isAnimating());
+	}
+
 	function openTownMeeting( _town, _uid = -1 )
 	{
 		if (::MSU.isNull(_town) || ::Contacts.Manager.State == null)
+			return;
+		// Only while the company is still in that town with its screen up (bug sweep 2: a summons opened 0.7 s after
+		// entering could land on the world map, or under the character screen).
+		local here = ::World.State.getCurrentTown();
+		local ts = ::World.State.getTownScreen();
+		if (::MSU.isNull(here) || here.getID() != _town.getID() || ts == null || !ts.isVisible() || this.characterScreenUp())
 			return;
 		::Contacts.Manager.ensureSynced("contacts button");
 		local state = ::World.State;
@@ -513,9 +529,10 @@
 			return;
 		}
 		local state = ::World.State;
-		local busy = ::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating()
-			|| ::Tactical.isVisible() || ::Tactical.isActive()   // never in the middle of a battle
+		local battle = ::Tactical.isVisible() || ::Tactical.isActive()   // never in the middle of a battle
 			|| (::LoadingScreen != null && (::LoadingScreen.isVisible() || ::LoadingScreen.isAnimating()));   // nor over a loading screen (bug sweep)
+		local busy = battle || ::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating()
+			|| this.characterScreenUp();
 		local ev = ::World.Events.m.ActiveEvent;
 		local ours = ev != null && ev.getID().find("event.contacts") == 0;   // reading one of our own dialogs
 		local townScreen = state.getTownScreen();
@@ -543,8 +560,8 @@
 			{
 				local it = this.Queue[i];
 				it.Tries++;
-				if (!("Since" in it) || ours)
-					it.Since <- now;
+				if (!("Since" in it) || ours || battle)
+					it.Since <- now;   // bug sweep 2: a dialog queued mid-battle no longer runs out before the battle ends
 				else if (!it.WorldOnly && now - it.Since >= 30.0)
 					this.Queue.remove(i);
 			}

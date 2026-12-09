@@ -67,21 +67,22 @@
 
 	// ---------------------------------------------------------------- brothers who know people (#23)
 	// background -> [archetype, kind, Favor on hiring, kind of tie ("warm" mourns them, "cold" doesn't)]
+	// Warm ties: a small thanks (+4 or +2, decided after the bug sweep: +10 and +5 were worth farming).
 	Ties = {
-		["background.disowned_noble"]    = ["lord", "kin", 10.0, "warm"],
-		["background.bastard"]           = ["lord", "kin", 5.0, "warm"],
-		["background.adventurous_noble"] = ["lord", "kin", 10.0, "warm"],
-		["background.squire"]            = ["lord", "sworn man", 10.0, "warm"],
+		["background.disowned_noble"]    = ["lord", "kin", 4.0, "warm"],
+		["background.bastard"]           = ["lord", "kin", 2.0, "warm"],
+		["background.adventurous_noble"] = ["lord", "kin", 4.0, "warm"],
+		["background.squire"]            = ["lord", "sworn man", 4.0, "warm"],
 		["background.deserter"]          = ["castellan", "deserter", -20.0, "cold"],
 		["background.thief"]             = ["thieftaker", "wanted man", -15.0, "cold"],
-		["background.monk"]              = ["prior", "flock", 10.0, "warm"],
-		["background.flagellant"]        = ["prior", "flock", 5.0, "warm"],
-		["background.farmhand"]          = ["elder", "nephew", 10.0, "warm"],
-		["background.daytaler"]          = ["elder", "neighbour", 5.0, "warm"],
-		["background.miller"]            = ["elder", "neighbour", 5.0, "warm"],
-		["background.hunter"]            = ["huntmaster", "apprentice", 5.0, "warm"],
+		["background.monk"]              = ["prior", "flock", 4.0, "warm"],
+		["background.flagellant"]        = ["prior", "flock", 2.0, "warm"],
+		["background.farmhand"]          = ["elder", "nephew", 4.0, "warm"],
+		["background.daytaler"]          = ["elder", "neighbour", 2.0, "warm"],
+		["background.miller"]            = ["elder", "neighbour", 2.0, "warm"],
+		["background.hunter"]            = ["huntmaster", "apprentice", 2.0, "warm"],
 		["background.poacher"]           = ["huntmaster", "poacher", -10.0, "cold"],
-		["background.gambler"]           = ["fence", "old crew", 10.0, "warm"],
+		["background.gambler"]           = ["fence", "old crew", 4.0, "warm"],
 		["background.cultist"]           = ["prior", "heretic", -15.0, "cold"]
 	},
 	TieChance = 35,
@@ -144,6 +145,12 @@
 		best.Known = true;   // a new way to meet people (D28)
 		// Hiring their people pleases them, but like gifts it can't buy trust past the gift ceiling (bug sweep).
 		local gain = tie[2] > 0 ? ::Math.maxf(0.0, ::Math.minf(tie[2], ::Contacts.Config.Stash.GiftCeiling - best.Favor)) : tie[2];
+		// And at most once a month per contact (decided after the bug sweep: hire-and-dismiss farmed it).
+		local day = ::World.getTime().Days;
+		if (gain > 0 && ("TieHireDay" in best) && day - best.TieHireDay < 30)
+			gain = 0.0;
+		if (gain > 0)
+			best.TieHireDay <- day;
 		if (gain != 0)
 			m.addFavor(best.UID, gain, "you hired " + _bro.getName(), false);
 		m.remember(best, (tie[2] >= 0 ? "Glad you took on " : "Heard you took on ") + _bro.getName(), gain);

@@ -97,12 +97,13 @@ this.contacts_report_event <- this.inherit("scripts/events/event", {
 			if (uid != r.PatronUID && (e.Delta < 1.0 && e.Delta > -1.0))
 				continue;
 			local before = m.getFavorLabel(e.Before);
-			local after = m.getFavorLabel(c.Favor);
+			local end = m.clampFavor(e.Before + e.Delta);   // bug sweep 2: this report's own end, not today's Favor
+			local after = m.getFavorLabel(end);
 			local change = before == after ? after : before + " to " + after;
 			local delta = (e.Delta >= 0 ? e.Delta + 0.5 : e.Delta - 0.5).tointeger();
 			local color = delta >= 0 ? ::Const.UI.Color.PositiveEventValue : ::Const.UI.Color.NegativeEventValue;
 			local who = uid == r.PatronUID ? c.Name + " (your employer)" : c.Name;
-			items.push({ id = 10, icon = ui.moodIcon(c.Favor), text = who + ": " + change + " [color=" + color + "](" + (delta >= 0 ? "+" : "") + delta + ")[/color]" });
+			items.push({ id = 10, icon = ui.moodIcon(end), text = who + ": " + change + " [color=" + color + "](" + (delta >= 0 ? "+" : "") + delta + ")[/color]" });
 			if (uid != r.PatronUID && (biggest == null || ::Math.abs(delta) > ::Math.abs(biggest.D)))
 				biggest = { C = c, D = delta };
 		}

@@ -81,6 +81,8 @@
 			local other = m.getContact(m.otherEnd(l, _c.UID));
 			if (other != null && m.getEntity(other) != null)
 			{
+				if (!m.nameable(other))
+					continue;   // bug sweep 2: the want named a friend the company had never met
 				options.push({ Type = "work", Target = other.UID, W = other.Known ? 2 : 1 });
 				total += other.Known ? 2 : 1;
 			}
@@ -225,6 +227,7 @@
 		local r = this.cfg().WantReward;
 		local arcStep = (_c.Want != null && ("Arc" in _c.Want)) ? _c.Want.Arc : 0;   // M5 patron arcs
 		_c.Want = null;
+		::Contacts.safeCall("summons", @() ::Contacts.Summons.clear(_c));
 		local outer = m.Report;   // review fix: a battle's resolve may be collecting its own report around this
 		m.Report = [];
 		m.addFavor(_c.UID, r.Favor, "want fulfilled", true);
@@ -242,7 +245,7 @@
 		if (gained >= 0.5)
 			list.push({ id = 11, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color]", _c.Name, ::Const.UI.Color.PositiveEventValue, (gained + 0.5).tointeger()) });
 		if (t != null)
-			list.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.eventSafe(::Contacts.UI.traitText(t)) });
+			list.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });   // list items keep "%" (bug sweep 2)
 		if (_extra != null)
 			list.extend(_extra);
 		if (_inDialog)
@@ -267,9 +270,14 @@
 			{
 				::Contacts.Debug.log("Want expired: " + c.Name + " " + this.wantText(c));
 				local arcStep = ("Arc" in c.Want) ? c.Want.Arc : 0;
+				// The rival company can't have done it if the heirloom is still to be found, or the camp or band
+				// still stands (bug sweep 2).
+				local type = c.Want.Type;
+				local target = ("Target" in c.Want) ? ::World.getEntityByID(c.Want.Target) : null;
+				local undone = type == "heirloom" || ((type == "clear" || type == "champion") && !::MSU.isNull(target) && target.isAlive());
 				c.Want = null;
 				::Contacts.Arcs.onWantExpired(c, arcStep);
-				if (!::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
+				if (undone || !::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
 					::Contacts.Manager.remember(c, "Found someone else for what they needed", 0.0);
 			}
 		}
@@ -429,9 +437,11 @@
 			}
 		}
 		this.reassignContracts(_uid, heir);
-		::Contacts.safeCall("succession links", @() ::Contacts.Life.passOn(c, heir));
-		::Contacts.Chronicle.add({ K = "death", AN = name, AK = known, B = heir == null ? -1 : heir.UID, S = c.HomeID, T = _cause });
+		// Tied brothers mourn first, then their ties pass to the heir (bug sweep 2: the ties had already moved, so
+		// nobody mourned whenever there was an heir).
 		::Contacts.safeCall("tied brothers mourn", @() ::Contacts.People.onContactDied(_uid, name));
+		::Contacts.safeCall("succession links", @() ::Contacts.Life.passOn(c, heir));
+		::Contacts.Chronicle.add({ K = "death", AN = name, AK = known, AP = ::Contacts.Manager.isPublic(c), B = heir == null ? -1 : heir.UID, S = c.HomeID, T = _cause });
 		if (c.Archetype == "lord")
 		{
 			local infl = c.Influence;
@@ -701,6 +711,7 @@
 		this.checkCampWants();
 		::Contacts.safeCall("heirlooms", @() ::Contacts.Heirlooms.checkWants());
 		::Contacts.safeCall("champions", @() ::Contacts.Champions.checkWants());
+		::Contacts.safeCall("arc step", @() ::Contacts.Arcs.rollPending());
 		::Contacts.safeCall("arcs", @() ::Contacts.Arcs.dropIfStale());
 		local cfg = this.cfg();
 		if (this.countActiveWants() < cfg.WantMaxActive)

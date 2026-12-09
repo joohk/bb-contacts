@@ -83,8 +83,14 @@
 	function tasteOf( _c, _item )
 	{
 		local cats = this.categoriesOf(_item);
+		// Beast parts are a huntmaster's trade, whatever else they are: never refused, even by a pious one (decided
+		// after the bug sweep).
+		local partsTrade = _c.Archetype == "huntmaster" && (_item.getID() in ::Contacts.BeastParts);
 		local rank = { neutral = 0, like = 1, love = 2, refuse = 3 };
-		local best = { Level = "neutral", Trait = null, Known = true };   // fields are updated in place (closures can't assign outer locals)
+		// ShownLevel: the best taste the player is entitled to know (public archetype rules and known traits). A hidden
+		// trait may outrank it, but previews must still show it (bug sweep 2: they fell back to "neutral", which hid a
+		// public taste and hinted at the hidden trait).
+		local best = { Level = "neutral", Trait = null, Known = true, ShownLevel = "neutral" };   // fields are updated in place (closures can't assign outer locals)
 		local consider = function( _level, _trait ) {
 			if (rank[_level] > rank[best.Level] || (rank[_level] == rank[best.Level] && _trait == null))
 			{
@@ -92,6 +98,8 @@
 				best.Trait = _trait;
 				best.Known = _trait == null || _trait.Known;
 			}
+			if ((_trait == null || _trait.Known) && rank[_level] > rank[best.ShownLevel])
+				best.ShownLevel = _level;
 		};
 		foreach (rule in ::Contacts.TasteRules)
 		{
@@ -101,6 +109,8 @@
 			foreach (pair in [["Refuses", "refuse"], ["Loves", "love"], ["Likes", "like"]])
 			{
 				if (!(pair[0] in rule))
+					continue;
+				if (partsTrade && pair[1] == "refuse")
 					continue;
 				foreach (cat in rule[pair[0]])
 				{
@@ -193,7 +203,7 @@
 				continue;   // one of each kind is enough to offer
 			seen[key] <- true;
 			local t = this.tasteOf(_c, it);
-			local shown = t.Known ? t.Level : "neutral";
+			local shown = t.Known ? t.Level : t.ShownLevel;
 			if (shown == "refuse")
 				continue;
 			list.push({ Item = it, Shown = shown, Special = null, Rank = order[shown], Value = it.getValue() });
@@ -272,10 +282,7 @@
 			if (favor <= 0)
 				res.Text += " Gifts alone won't win more of their trust: they'll judge you by what you do.";
 			if (taste.Level == "love" && _item.getValue() >= cfg.ShowOffValue)
-			{
-				m.addInfluence(_c.UID, 2.0, "showed off a gift");
-				res.List.push({ id = 21, icon = ::Contacts.Icons.Influence, text = _c.Name + " shows it off to their peers: Influence +2" });
-			}
+				this.showOff(_c, res);
 			// Scholars, herbalists and priors who love a gift share what they know, once, for free.
 			if (taste.Level == "love" && _town != null && ["scholar", "herbalist", "prior"].find(_c.Archetype) != null)
 				this.freeIntel(_c, _town, res);
@@ -286,17 +293,33 @@
 		return res;
 	}
 
+	// A loved valuable gift is shown off: the Influence it really adds (bug sweep 2: the line always said +2).
+	function showOff( _c, _res )
+	{
+		local inf0 = _c.Influence;
+		::Contacts.Manager.addInfluence(_c.UID, 2.0, "showed off a gift");
+		local gained = ((_c.Influence - inf0) + 0.5).tointeger();
+		if (gained > 0)
+			_res.List.push({ id = 21, icon = ::Contacts.Icons.Influence, text = format("%s shows it off to their peers: Influence +%d", _c.Name, gained) });
+	}
+
+	// A loved gift's free share of what they know: at most once every FreeIntelDays, on its own timer so it never
+	// blocks the paid Intel (decided after bug sweep 2: a scholar gave a legendary site per loved gift).
 	function freeIntel( _c, _town, _res )
 	{
 		local svc = ::Contacts.Services;
 		local profile = svc.getProfile(_c);
 		if (profile == null || profile.Intel == null)
 			return;
+		local day = ::World.getTime().Days;
+		if (("FreeIntelDay" in _c) && day - _c.FreeIntelDay < this.cfg().FreeIntelDays)
+			return;
 		local target = svc.findIntel(_c, _town);
 		if (target == null)
 			return;
 		local sub = { Text = "", List = [] };
 		svc.doIntel(_c, _town, { Target = target }, sub);
+		_c.FreeIntelDay <- day;
 		_res.Text += "\n\n" + sub.Text;
 		foreach (e in sub.List)
 			_res.List.push(e);

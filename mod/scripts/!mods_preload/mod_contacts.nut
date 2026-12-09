@@ -1,6 +1,6 @@
 ::Contacts <- {
 	ID = "mod_contacts",
-	Version = "0.19.0",
+	Version = "0.19.1",
 	Name = "Contacts",
 	LogPrefix = "[Contacts] "
 };
@@ -25,6 +25,7 @@
 	};
 
 	::include("mod_contacts/config.nut");
+	::include("mod_contacts/pack.nut");
 	::include("mod_contacts/manager.nut");
 	::include("mod_contacts/contracts.nut");
 	::include("mod_contacts/services.nut");

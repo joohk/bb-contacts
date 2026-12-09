@@ -25,10 +25,10 @@
 		local m = ::Contacts.Manager;
 		if (m.State == null)
 			return;
-		local e = { D = this.today(), K = _e.K, A = -1, B = -1, AN = "", BN = "", AK = false, BK = false, S = -1, V = 0, T = "", W = "" };
+		local e = { D = this.today(), K = _e.K, A = -1, B = -1, AN = "", BN = "", AK = false, BK = false, AP = false, BP = false, S = -1, V = 0, T = "", W = "" };
 		foreach (k, v in _e)
 			e[k] <- v;
-		foreach (pair in [["A", "AN", "AK"], ["B", "BN", "BK"]])
+		foreach (pair in [["A", "AN", "AK", "AP"], ["B", "BN", "BK", "BP"]])
 		{
 			local c = e[pair[0]] == -1 ? null : m.getContact(e[pair[0]]);
 			if (c != null)
@@ -36,6 +36,7 @@
 				if (e[pair[1]] == "")
 					e[pair[1]] = c.Name;
 				e[pair[2]] = c.Known;
+				e[pair[3]] = m.isPublic(c);   // a public figure may be named even unmet
 				if (e.S == -1 && c.HomeID != -1)
 					e.S = c.HomeID;
 			}
@@ -46,8 +47,20 @@
 		e.BN = ::Contacts.UI.plainText(e.BN);
 		local l = this.list();
 		l.push(e);
+		// Over the cap, things you couldn't have heard go first (bug sweep 2: they pushed out what you did hear).
 		while (l.len() > this.Max)
-			l.remove(0);
+		{
+			local drop = 0;
+			foreach (i, x in l)
+			{
+				if (!this.isVisible(x))
+				{
+					drop = i;
+					break;
+				}
+			}
+			l.remove(drop);
+		}
 		::Contacts.Debug.log("Chronicle: " + this.text(e));
 	}
 
@@ -111,9 +124,20 @@
 	// What you'd have heard: entries about someone you know, about your company, or about this town.
 	function isVisible( _e, _town = null )
 	{
+		local m = ::Contacts.Manager;
+		// Never an entry that names someone the company may not know of (bug sweep 2): each named side must be known
+		// now, or have been known or public when it happened.
+		foreach (side in [["A", "AN", "AK", "AP"], ["B", "BN", "BK", "BP"]])
+		{
+			if (_e[side[1]] == "")
+				continue;
+			local c = _e[side[0]] == -1 ? null : m.getContact(_e[side[0]]);
+			local ok = c != null ? m.nameable(c) : (_e[side[2]] || ((side[3] in _e) && _e[side[3]]));
+			if (!ok)
+				return false;
+		}
 		if (_e.AK || _e.BK)
 			return true;
-		local m = ::Contacts.Manager;
 		foreach (uid in [_e.A, _e.B])
 		{
 			local c = uid == -1 ? null : m.getContact(uid);
@@ -141,7 +165,7 @@
 	{
 		local ret = [];
 		foreach (e in this.recent(_n, _town))
-			ret.push({ id = 50, icon = this.icon(e), text = ::Contacts.UI.eventSafe(format("Day %d: %s", e.D, this.text(e))) });
+			ret.push({ id = 50, icon = this.icon(e), text = format("Day %d: %s", e.D, this.text(e)) });
 		return ret;
 	}
 
@@ -376,7 +400,9 @@
 				else if (sub == "warning")
 				{
 					local o = m.getContact(_n.get("Other"));
-					if (o != null)
+					// Still true when read? A pardon or an expired bounty in the meantime turns it into the purse
+					// (bug sweep 2: a stale warning named someone who no longer meant harm).
+					if (o != null && (::Contacts.Life.hasBounty(o) || ::Contacts.Life.holdsGrudge(o)))
 					{
 						if (!o.Known)
 						{
@@ -412,8 +438,8 @@
 					d.Text = format("%s writes: %s. \"%s\" Work for one side and you'll make a friend of them, and an enemy of the other.",
 						name, _n.get("Why"), ::Contacts.Feuds.title(f));
 					local o = m.getContact(f.A == uid ? f.B : f.A);
-					if (o != null)
-						d.Characters.push(o.UID);
+					if (o != null && m.nameable(o))
+						d.Characters.push(o.UID);   // bug sweep 2: no face of someone the company hasn't met
 				}
 				break;
 			case "scheme":

@@ -93,7 +93,7 @@ Also:
 
 - **[Trade with them…](Gifts-Loot-and-Items.md#trading-with-a-contact)** lists what a contact would take from your stores, grouped by kind. Sell one or all, or give one or all, with the crowns, Favor and Influence shown before you choose.
 - **[Selling](Gifts-Loot-and-Items.md#trading-with-a-contact)** pays crowns for what they like (45% of its value) or love (60%), and doesn't change Favor. They won't buy what they don't care for.
-- **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A loved or refused gift reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know.
+- **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A loved or refused gift reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know (at most every 10 days).
 - **[Beast parts for the huntmaster](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster).** Each part from your own hunts raises a huntmaster's Influence by the beast's strength: a lindwurm's counts eight times a webknecht's. Half again while their town has beast trouble.
 - **[Handing over a want](Wants-and-Favors.md#kinds-of-want).** When you carry what someone asked for, a hand-over button comes first on their page. Bought items count.
 - **[Papers taken from the dead](Gifts-Loot-and-Items.md#papers-taken-from-the-dead).** Sealed Dispatches, Gang Ledgers and Hunter's Writs. Shops won't buy them; the right person will, and some are worth more handed back.
@@ -144,7 +144,7 @@ Also:
 - **[Letters](News-Letters-and-Chronicle.md#letters).** Wants, summons, thanks with a purse, follow-ups after good work (a purse, an introduction or a warning), patron arcs, deaths and heirs, feuds, contested seats, schemes, lost ranks, new titles, and a cold letter when a tied brother dies. They arrive on the road and are saved with the game.
 - **[Paced mail](News-Letters-and-Chronicle.md#letters).** At most two letters wait at once and ordinary ones come five days apart, so the game's own crisis news is never pushed out. Urgent letters don't wait.
 - **[Summons](News-Letters-and-Chronicle.md#summons).** Someone who likes you sends for you. Walk into their town in time and their page opens at once.
-- **[The Chronicle](News-Letters-and-Chronicle.md#the-chronicle).** The last 40 things you heard of. The town's Contacts dialog shows the four most recent; the ledger shows them all.
+- **[The Chronicle](News-Letters-and-Chronicle.md#the-chronicle).** The latest things you heard of (up to 40). The town's Contacts dialog shows the four most recent; the ledger shows them all.
 - **[Tavern talk](News-Letters-and-Chronicle.md#tavern-talk).** Most rumors are real information about the people around you: warrants, schemes, feuds, wants, troubles, famed arms, who has sway. A free rumor is a hint; paying gets names, shown in gold with the person's card on hover.
 - **[Hidden contacts, step by step](News-Letters-and-Chronicle.md#tavern-talk).** A hint in their town, a trail from elsewhere, then a paid round that names them.
 - **[A friend at the bar](News-Letters-and-Chronicle.md#tavern-talk).** A contact in town who likes you makes every rumor sharper and names hidden contacts sooner.

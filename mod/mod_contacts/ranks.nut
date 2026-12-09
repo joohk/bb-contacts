@@ -205,7 +205,8 @@
 	// Noble rank 3+: good relations fade half as fast.
 	function decayMult( _f )
 	{
-		return !this.isCityState(_f) && this.get(_f.getID()) >= 3 ? 0.5 : 1.0;
+		// Good relations only: below 50 vanilla uses the same rate to recover, which must stay full (bug sweep 2).
+		return !this.isCityState(_f) && this.get(_f.getID()) >= 3 && _f.getPlayerRelation() > 50.0 ? 0.5 : 1.0;
 	}
 
 	// Called first in our addPlayerRelation wrapper: returns the change to apply.
@@ -247,7 +248,7 @@
 		local t = this.table();
 		foreach (k, r in clone t)
 		{
-			local f = ::World.FactionManager.getFaction(split(k, "f")[0].tointeger());
+			local f = ::World.FactionManager.getFaction(k.slice(1).tointeger());   // not split(): 3.2 keeps the empty first piece
 			local d = this.rankDef(f, r.Rank);
 			if (d == null)
 			{

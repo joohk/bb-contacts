@@ -601,8 +601,7 @@
 		{
 			local f = ::World.FactionManager.getFaction(t.Location.getFaction());
 			local kind = ::Contacts.Heirlooms.kindWord(t.Item).tolower();
-			if (kind == "heirloom")
-				kind = "piece";
+			kind = kind == "heirloom" ? "piece" : (kind == "armor" ? "suit of armor" : (kind == "helm" ? "helmet" : kind));
 			text = (f == null ? "Somebody" : this.danger(this.clean(f.getName()))) + ", " + dir + ", " + (f == null ? "keeps" : "keep") + " " + ::Contacts.UI.article(kind) + " " + this.num(kind)
 				+ " with a name. Not some trinket.";
 			if (_x.Tier >= 2)

@@ -31,18 +31,19 @@ About a third of recruits with certain backgrounds bring a **tie** to the neares
 
 | Background | Tie | Favor on hiring | Warm? |
 |---|---|---|---|
-| Disowned noble, bastard, adventurous noble | kin of a lord | +5 to +10 | yes |
-| Squire | once sworn to a lord | +10 | yes |
+| Disowned noble, bastard, adventurous noble | kin of a lord | +2 to +4 | yes |
+| Squire | once sworn to a lord | +4 | yes |
 | Deserter | deserted a castellan's banner | −20 | no |
 | Thief | wanted by a thief-taker | −15 | no |
-| Monk, flagellant | one of a prior's flock | +5 to +10 | yes |
-| Farmhand | an elder's nephew | +10 | yes |
-| Daytaler, miller | grew up near an elder | +5 | yes |
-| Hunter | a huntmaster's apprentice | +5 | yes |
+| Monk, flagellant | one of a prior's flock | +2 to +4 | yes |
+| Farmhand | an elder's nephew | +4 | yes |
+| Daytaler, miller | grew up near an elder | +2 | yes |
+| Hunter | a huntmaster's apprentice | +2 | yes |
 | Poacher | poached a huntmaster's woods | −10 | no |
-| Gambler | a fence's old crew | +10 | yes |
+| Gambler | a fence's old crew | +4 | yes |
 | Cultist | branded a heretic by a prior | −15 | no |
 
+- **Warm ties are a small thanks:** a contact's Favor rises from hiring their people at most once a month, and never past +40 (the same ceiling as gifts). Ties that cost Favor always count.
 - The tie shows in the brother's **background tooltip** ("Wanted by Ulrich, thief-taker of Tiefbach") and on the contact's page ("In your company: …").
 - **A warm-tied brother dies:** the contact loses 15 Favor and writes you a cold letter.
 - **The contact dies:** warm-tied brothers mourn, then every brother's tie passes to the heir (the tooltip and the heir's page show it).

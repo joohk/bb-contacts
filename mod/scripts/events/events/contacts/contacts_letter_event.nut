@@ -9,8 +9,7 @@ this.contacts_letter_event <- this.inherit("scripts/events/contacts/contacts_new
 	{
 		this.contacts_news_event.create();
 		this.m.ID = "event.contacts_letter";
-		this.m.Title = "A Letter";
-		this.m.Cooldown = 0.5 * ::World.getTime().SecondsPerDay;
+		this.m.Title = "A Letter";   // no cooldown: special events ignore it; Letters.SpacingDays paces them
 	}
 
 	function onUpdateScore()

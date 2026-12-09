@@ -48,37 +48,6 @@
 ::Contacts.Icons.Services.TrainedEye <- "ui/icons/talent_2.png";
 
 ::Contacts.Hunts <- {
-	// Looted beast parts in the stores (the company's own kills: bought parts don't count), less any a want of
-	// this contact's is waiting for.
-	function partsFor( _c )
-	{
-		local reserved = {};
-		if (::Contacts.Life.hasWant(_c) && _c.Want.Type == "items" && ("ItemID" in _c.Want))
-			reserved[_c.Want.ItemID] <- _c.Want.Count;
-		local ret = [];
-		foreach (it in ::Contacts.Stash.stashItems())
-		{
-			local id = it.getID();
-			if (!(id in ::Contacts.BeastParts) || !it.getFlags().has("Contacts.From"))
-				continue;
-			if ((id in reserved) && reserved[id] > 0)
-			{
-				reserved[id]--;
-				continue;
-			}
-			ret.push(it);
-		}
-		return ret;
-	}
-
-	function points( _items )
-	{
-		local p = 0.0;
-		foreach (it in _items)
-			p += ::Contacts.BeastParts[it.getID()];
-		return p;
-	}
-
 	// Giving and selling parts is done through the trade screen (::Contacts.Trade, D87), item by item.
 
 	// ---------------------------------------------------------------- Famed Arms (D83)
@@ -143,10 +112,10 @@
 		local itemName = ::Contacts.UI.plainText(item.getName());
 		local kindCap = ::Contacts.Heirlooms.kindWord(item);   // "Sword", "Armor", "Helm"...
 		local kind = kindCap.tolower();
-		kind = kind == "armor" ? "suit of armor" : (kind == "helm" ? "helmet" : kind);   // in game: "an Armor" read oddly
+		kind = kind == "armor" ? "suit of armor" : (kind == "helm" ? "helmet" : (kind == "heirloom" ? "weapon" : kind));   // in game: "an Armor" read oddly
 		_res.Text = format("%s spreads a trapper's map stained with old blood and taps a spot %s. \"My people track beasts, not men, but they see what passes. %s keeps %s %s there. Not some trinket: a piece with a name.\" The place is now marked on your map.",
 			_c.Name, town == null ? "in the wilds" : "to the " + dir + " of " + town.getName(), who, ::Contacts.UI.article(kind), kind);
-		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "Famed " + kindCap.tolower() + ": " + itemName });
+		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "Famed " + (kindCap == "Heirloom" ? "weapon" : kindCap.tolower()) + ": " + itemName });
 		_res.List.push({ id = 11, icon = "ui/icons/vision.png", text = "Marked: " + ::Contacts.UI.plainText(loc.getName()) + (town == null ? "" : " (" + dir + " of " + town.getName() + ")") });
 		::Contacts.Debug.log("Famed Arms: " + _c.Name + " points to " + itemName + " at " + ::Contacts.UI.plainText(loc.getName()) + " (" + t.Distance + " tiles)");
 	}
@@ -170,26 +139,28 @@
 		foreach (bro in this.recruitsIn(_town))
 		{
 			local f = bro.getFlags();
-			if (f.has("ContactsKnownTalents") && split("" + f.get("ContactsKnownTalents"), ",").len() >= _n)
-				continue;
-			local talents = bro.getTalents();
-			local any = false;
-			foreach (v in talents)
-				any = any || v > 0;
-			if (any)
+			local have = f.has("ContactsKnownTalents") ? split("" + f.get("ContactsKnownTalents"), ",").len() : 0;
+			local count = 0;
+			foreach (i, v in bro.getTalents())
+				if (v > 0 && i < this.AttributeNames.len()) count++;
+			// Nothing left to read when every talent he has (up to _n) is known (bug sweep 2: a man with a single
+			// talent was "unread" forever at 85+).
+			if (count != 0 && have < ::Math.min(_n, count))
 				ret.push(bro);
 		}
 		return ret;
 	}
 
-	// The best one (or two) starred attributes, best first; ties broken by chance.
-	function pick( _bro, _n )
+	// The best one (or two) starred attributes, best first; ties broken by chance. Talents already read stay, and
+	// the next best is added (bug sweep 2: a sharper re-read re-rolled ties and could swap what was shown).
+	function pick( _bro, _n, _keep = null )
 	{
 		local talents = _bro.getTalents();
 		local list = [];
+		local ret = _keep == null ? [] : clone _keep;
 		foreach (i, v in talents)
 		{
-			if (v > 0 && i < this.AttributeNames.len())
+			if (v > 0 && i < this.AttributeNames.len() && ret.find(i) == null)
 				list.push({ I = i, V = v, R = ::Math.rand(1, 1000) });
 		}
 		list.sort(function( _a, _b ) {
@@ -197,8 +168,7 @@
 				return _b.V <=> _a.V;
 			return _a.R <=> _b.R;
 		});
-		local ret = [];
-		for (local k = 0; k < ::Math.min(_n, list.len()); k++)
+		for (local k = 0; k < list.len() && ret.len() < _n; k++)
 			ret.push(list[k].I);
 		return ret;
 	}
@@ -210,7 +180,9 @@
 		local read = 0;
 		foreach (bro in this.unread(_town, n))
 		{
-			local idx = this.pick(bro, n);
+			local f = bro.getFlags();
+			local keep = f.has("ContactsKnownTalents") ? split("" + f.get("ContactsKnownTalents"), ",").map(@(_x) _x.tointeger()) : [];
+			local idx = this.pick(bro, n, keep);
 			local s = "";
 			foreach (k, i in idx)
 				s += (k == 0 ? "" : ",") + i;

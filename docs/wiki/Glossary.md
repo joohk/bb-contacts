@@ -6,7 +6,7 @@
 | **Back Room** | A fence's black market in their town |
 | **Beast parts** | Parts looted from beasts; a huntmaster takes them for Influence, more for stronger beasts. See [Gifts](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster) |
 | **Champion** | A named elite enemy, made a miniboss; leads bounty hunters and can carry a contact's bounty |
-| **Chronicle** | The last 40 things you heard of; in the town dialog and the ledger |
+| **Chronicle** | The latest things you heard of (up to 40); in the town dialog and the ledger |
 | **Company talent** | A brother whose background helps with contacts: a historian or monk reads hidden traits; a noble-born brother warms introductions to lords; a thief or gambler spots hidden contacts; a thief, killer on the run or manhunter weakens hunters. See [People You Bring](People-You-Bring.md#company-talents) |
 | **Contact** | A person of note who can know your company |
 | **Defenders** | A town's castellan, drillmaster, elders, guildmaster, lord and vizier: who thanks you for a win near it |

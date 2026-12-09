@@ -56,7 +56,7 @@ Press **B** on the world map, or the button in the top bar.
 - **Map tooltips:** towns list the people you know there, with mood masks and markers (wants something, has a price on your head). Warbands say whose men they are.
 - **Portrait tooltips:** hovering a contact's portrait anywhere (relations screen, dialogs) shows their card.
 - **The relations screen:** contacts' portraits carry type and mood badges. A faction where you hold a rank shows it and its perks.
-- **Hiring screen:** after a drillmaster or castellan has used [A Trained Eye](Services.md#pinnacle-services) on a town's recruits, a recruit's panel says "Sized up by your contact: try him out". After his tryout, the stars on his best talent (or best two) show beside the costs, with the attribute's icon and name.
+- **Hiring screen:** after a drillmaster or castellan has used [A Trained Eye](Services.md#pinnacle-services) on a town's recruits, a recruit's panel says "Talents read by your contact: try him out to see them". After his tryout, the stars on his best talent (or best two) show beside the costs, with the attribute's icon and name.
 - **Town status bar:** the mod's situations ("Konrad's Patronage", "Konrad's Word" for recruits, "Wilfried's Back Room", your rank title such as "Household Company of House Grauwall", "Blood Feud: A against B", "Konrad Awaits You") and sponsored vanilla ones ("Arranged by…").
 - **Item tooltips:** where loot was taken, house colors, heirlooms, and papers.
 - **Dialogs on the road:** letters, Word Travels, news, hunters.

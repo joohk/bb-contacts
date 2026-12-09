@@ -143,19 +143,43 @@
     line-height: 2.6rem;
 }
 
+/* Bug sweep 2: in a list row the bar is narrower and the ready icons sit beside it in a fixed strip. Floated, a
+   strip of 7+ icons dropped below the bar and was clipped. 9 icons fit (9 x 2.4 - 0.2 = 21.4rem of 22.2rem). */
+.contacts-ledger-screen .contacts-ledger-bottom .contacts-ledger-bar
+{
+    width: 16.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-bottom .contacts-ledger-bar .stats-progressbar
+{
+    background-size: 16.0rem 2.6rem;
+}
+
 .contacts-ledger-screen .contacts-ledger-ready
 {
-    float: left;
+    position: absolute;
+    left: 16.8rem;
+    right: -1.0rem;
+    top: 0;
     height: 2.6rem;
-    margin-left: 0.8rem;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .contacts-ledger-screen .contacts-ledger-ready img
 {
-    width: 2.4rem;
-    height: 2.4rem;
-    margin-right: 0.3rem;
-    margin-top: 0.1rem;
+    width: 2.2rem;
+    height: 2.2rem;
+    margin-right: 0.2rem;
+    margin-top: 0.2rem;
+    vertical-align: top;
+}
+
+.contacts-ledger-screen .contacts-ledger-ready .contacts-ledger-more
+{
+    display: inline-block;
+    line-height: 2.6rem;
+    vertical-align: top;
 }
 
 .contacts-ledger-screen .contacts-ledger-count

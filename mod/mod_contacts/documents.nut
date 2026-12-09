@@ -1,6 +1,6 @@
 // M4 pass 2, 2b stretch goals (loot that names names, #8 heirlooms come home).
 // Documents (a dispatch, a gang ledger, a hunter's writ) and heirlooms are items whose worth is to the right person:
-// shown, sold or returned through a contact's "Offer something from your stores" screen.
+// shown, sold or returned through a contact's "Trade with them…" screen.
 
 ::Contacts.Documents <- {
 	PendingWrit = -1,   // runtime: the contact whose hunters the company is fighting (their writ drops on a win)
@@ -232,7 +232,7 @@
 		{
 			case "author": return kind == "writ" ? "They'd pay to have this back" : "It's theirs: they'd want it back";
 			case "liege": return "Their liege should see this";
-			case "buyer": return kind == "ledger" ? "They'd pay for this" : "Their rival would pay for this";
+			case "buyer": return kind == "ledger" ? "They'd pay for this" : "They'd use this against a rival";   // only ledgers pay crowns (bug sweep 2)
 		}
 		return "";
 	}
@@ -258,6 +258,8 @@
 		local res = { Text = "", List = [] };
 		if (_role == "buyer" && this.sold(_c) >= cfg.MaxPerBuyer)
 			return { Text = format("%s glances at the %s and pushes it back. \"I've bought enough of your papers for now.\"", _c.Name, name), List = [] };
+		if (_role == "buyer")
+			_c.DocsTaken.push(this.today());   // writs count toward the three in 30 days too (bug sweep 2)
 		::World.Assets.getStash().remove(_item);
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You hand over the " + name });
 		local age = ::Math.maxf(0.25, 1.0 - (this.today() - fl.get("Contacts.Day")) / cfg.AgeDays.tofloat());
@@ -274,7 +276,6 @@
 		}
 		else
 		{
-			_c.DocsTaken.push(this.today());
 			m.addFavor(_c.UID, cfg.BuyerFavor * age, "bought papers", true);
 			m.addInfluence(_c.UID, cfg.BuyerInfluence * age, "papers against a rival");
 			if (author != null)
@@ -461,7 +462,19 @@
 			if (["Sword", "Axe", "Mace", "Hammer", "Spear", "Polearm", "Flail", "Cleaver", "Dagger", "Bow", "Crossbow", "Whip"].find(first) != null)
 				return first;
 		}
+		// Helmets, body armor and shields by their prefix first (bug sweep 2: "named_sellswords_armor" read as a Sword,
+		// helmets without "helmet" in the ID as Armor).
 		local id = _item.getID();
+		if (id.find("armor.head") == 0)
+			return "Helm";
+		if (id.find("armor.body") == 0)
+			return "Armor";
+		if (id.find("shield.") == 0)
+			return "Shield";
+		if (typeof cats == "string" && cats.find("Firearm") != null)
+			return "Firearm";
+		if (typeof cats == "string" && cats.find("Throwing Weapon") != null)
+			return "Javelin";
 		foreach (w in [["sword", "Sword"], ["axe", "Axe"], ["mace", "Mace"], ["hammer", "Hammer"], ["spear", "Spear"], ["pike", "Pike"],
 			["flail", "Flail"], ["bow", "Bow"], ["dagger", "Dagger"], ["cleaver", "Cleaver"], ["shield", "Shield"], ["helmet", "Helm"], ["armor", "Armor"]])
 		{

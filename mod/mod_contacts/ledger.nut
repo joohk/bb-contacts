@@ -84,6 +84,32 @@
 		return words[::Math.min(words.len() - 1, (d / 30.0 * (words.len() - 1)).tointeger())];
 	}
 
+	// Lords hold court in every town of their house: the nearest one counts (bug sweep 2: only their home did).
+	function nearestCourt( _c, _f, _home )
+	{
+		if (_c.Archetype != "lord" || _f == null)
+			return _home;
+		local player = ::World.State.getPlayer();
+		local best = _home;
+		local bestD = this.distanceTo(_home);
+		try
+		{
+			foreach (s in _f.getSettlements())
+			{
+				if (::MSU.isNull(s) || !s.isAlive() || player == null)
+					continue;
+				local d = s.getTile().getDistanceTo(player.getTile());
+				if (d < bestD)
+				{
+					best = s;
+					bestD = d;
+				}
+			}
+		}
+		catch (e) {}
+		return best;
+	}
+
 	function contactToUI( _c )
 	{
 		local m = ::Contacts.Manager;
@@ -128,7 +154,7 @@
 			ImagePath = e == null ? null : e.getImagePath(),
 			FactionID = _c.FactionID,
 			FactionName = f == null ? "?" : f.getName(),
-			FactionBanner = (f == null || !("getUIBannerSmall" in f)) ? null : f.getUIBannerSmall(),
+			FactionBanner = f == null ? null : f.getUIBannerSmall(),   // bug sweep 2: `in` misses inherited functions
 			TownID = home == null ? -1 : home.getID(),
 			Town = home == null ? "-" : home.getName(),
 			Favor = _c.Favor.tointeger(),
@@ -148,8 +174,9 @@
 			Bounty = ::Contacts.Life.hasBounty(_c),
 			Starred = ("Starred" in _c) && _c.Starred,   // polish: starred contacts
 			IsHere = home != null && !::MSU.isNull(::World.State.getCurrentTown()) && ::World.State.getCurrentTown().getID() == home.getID(),
-			Distance = this.distanceTo(home),
-			DistanceText = this.distanceText(home)
+			Distance = this.distanceTo(this.nearestCourt(_c, f, home)),
+			DistanceText = this.distanceText(this.nearestCourt(_c, f, home)),
+			VisitText = _c.Archetype == "lord" && f != null ? "any town of " + ::Contacts.UI.plainText(f.getName()) : (home == null ? "-" : home.getName())
 		};
 	}
 };

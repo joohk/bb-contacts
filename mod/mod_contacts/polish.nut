@@ -11,8 +11,8 @@
 	// Instead of a plain want letter, someone who likes you asks you to come.
 	function maybeSummon( _c )
 	{
-		if (_c.Favor < this.Cfg.MinFavor || ::Math.rand(1, 100) > this.Cfg.Chance || (("Summons" in _c) && _c.Summons != null))
-			return false;
+		if (!_c.Known || _c.Favor < this.Cfg.MinFavor || ::Math.rand(1, 100) > this.Cfg.Chance || (("Summons" in _c) && _c.Summons != null))
+			return false;   // bug sweep 2: never from someone the company hasn't met
 		local home = ::Contacts.Life.getHome(_c);
 		if (home == null || !home.isAlive())
 			return false;
@@ -51,6 +51,20 @@
 		::Time.scheduleEvent(::TimeUnit.Real, 700, function( _t ) {
 			::Contacts.safeCall("summons dialog", @() ::Contacts.UI.openTownMeeting(town, first));
 		}, null);
+	}
+
+	// The want behind it was met elsewhere: no need to come (bug sweep 2: it still cost Favor when it ran out).
+	function clear( _c )
+	{
+		if (!("Summons" in _c) || _c.Summons == null)
+			return;
+		local town = ::World.getEntityByID(_c.Summons.Town);
+		_c.Summons = null;
+		if (::MSU.isNull(town))
+			return;
+		foreach (sit in clone town.getSituations())
+			if (sit.getID() == "situation.contacts_summons" && ::Contacts.Contracts.getM(sit, "ContactName", "") == _c.Name)
+				town.removeSituationByInstance(sit.getInstanceID());
 	}
 
 	function onNewDay( _day )

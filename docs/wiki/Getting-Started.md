@@ -37,4 +37,4 @@ The keys are MSU keybinds. The other Ctrl+Shift numbers (0, 2–5, 7 and 8) are 
 - **Favor is spent, not just earned.** Services cost the contact's goodwill. A friend you lean on every week stops being a friend.
 - **Influence decides what someone *can* do.** A beloved herbalist with no sway can't get you recruits; a powerful lord who only just likes you can. Help the people you rely on grow.
 - **Watch the friends and the rivals.** Favor changes you cause ripple one step through the network: helping someone pleases their friends and annoys their rivals.
-- **Read the mail.** Letters bring wants, thanks, warnings and news of deaths. The Chronicle in the ledger keeps the last 40 things you heard.
+- **Read the mail.** Letters bring wants, thanks, warnings and news of deaths. The Chronicle in the ledger keeps the latest things you heard (up to 40).

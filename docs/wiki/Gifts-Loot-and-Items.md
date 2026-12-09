@@ -40,7 +40,7 @@ Every contact has **tastes**, from their archetype (which you can see) and their
 - **Gifts never lift Favor above +40**: deeds make allies.
 - A loved gift worth 1,500 or more also gives +2 Influence (they show it off).
 - A loved or refused gift reveals the trait behind the reaction.
-- Scholars, herbalists and priors who love a gift share what they know (a free Intel).
+- Scholars, herbalists and priors who love a gift share what they know (a free Intel), at most once every 10 days each.
 
 The offer list ranks items only by what you could know (archetype tastes and known traits), so it never gives away a hidden trait.
 

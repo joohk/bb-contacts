@@ -79,4 +79,4 @@ Links change with play: working against someone for a patron sours those two on 
 
 ## Memories
 
-Each contact remembers the last five things your company did that mattered to them ("You saved their caravan", "Sold our dead men's shields in our own square"). Memories show on their ledger card ("They remember"), and the latest on their tooltip.
+Each contact remembers the last five things your company did that mattered to them ("You saved their caravan", "Saw you sell our dead men's shields in our own square"). Memories show on their ledger card ("They remember"), and the latest on their tooltip.

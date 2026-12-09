@@ -471,6 +471,17 @@
 		["situation.besieged"] = ["*"]
 	},
 	TroubleCrises = { Greenskins = ["Orcs", "Goblins"], Undead = ["Undead", "Zombies"] },   // in a crisis every town counts
+	TroubleWords = {            // what the company struck back at (bug sweep 2: "struck back at raided")
+		["situation.greenskins"] = "the greenskins",
+		["situation.ambushed_trade_routes"] = "the road ambushers",
+		["situation.unhold_attacks"] = "the unholds",
+		["situation.disappearing_villagers"] = "whatever took the villagers",
+		["situation.terrified_villagers"] = "whatever terrified the villagers",
+		["situation.terrifying_nightmares"] = "whatever haunted their nights",
+		["situation.abducted_children"] = "whatever took the children",
+		["situation.raided"] = "the raiders",
+		["situation.besieged"] = "the besiegers"
+	},
 	// D86 trade wars: caravans destroyed or saved by the company.
 	TradeRadius = 15,           // tiles from the battle
 	RaidFenceFavor = 3.0,       // fences will move the goods
@@ -565,6 +576,7 @@
 	GiftCeiling = 40.0,          // gifts never lift Favor above +40: deeds make allies
 	GiftRepeatDays = 7,          // a second gift within 7 days counts x0.5, a third x0.25
 	ShowOffValue = 1500,         // a loved gift worth this much: +2 Influence
+	FreeIntelDays = 10,          // a loved gift's free intel at most this often per contact (decided after bug sweep 2)
 	ItemWantCrownShare = 0.5,    // item wants also pay 50% of the items' value
 	SupplyInfluence = 2.0,       // supply wants: +2 Influence and faction relation +2.5
 	SupplyRelation = 2.5,

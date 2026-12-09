@@ -914,7 +914,7 @@
 		}
 		local i0 = owner.Influence;
 		local bandits = ::World.FactionManager.getFactionOfType(::Const.FactionType.Bandits).getID();
-		F.resolveAIBattle({ ID = 1, Parties = [{ Ref = raider, Faction = raider.getFaction(), Owner = owner.UID, Name = "Raiders" }, { Ref = null, Faction = bandits, Owner = -1, Name = "Brigands" }] });
+		F.resolveAIBattle({ ID = 1, Seen = 2, Parties = [{ ID = raider.getID(), Ref = raider, Faction = raider.getFaction(), Owner = owner.UID, Name = "Raiders", Lost = false }, { ID = -2, Ref = null, Faction = bandits, Owner = -1, Name = "Brigands", Lost = true }] });
 		this.log(format("PROBE AI battle: %s's men beat brigands, Influence %.1f -> %.1f", owner.Name, i0, owner.Influence));
 		// 4. a sponsored situation
 		local sp = null;

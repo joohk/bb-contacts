@@ -10,8 +10,8 @@
 		ChanceWeight = 2,
 		Titles = ["the Flayer", "the Butcher", "Bloodhand", "the Wolf", "Ironjaw", "the Scourge", "Crowsbane", "the Red"]
 	},
-	KilledThisBattle = [],
-	ProofItems = [],      // runtime: instance IDs of the champion's own gear   // runtime: champion names killed by the company in the current battle
+	KilledThisBattle = [],   // runtime: champion names killed by the company in the current battle
+	ProofItems = [],         // runtime: instance IDs of the champion's own gear
 
 	function today()
 	{
@@ -186,6 +186,8 @@
 		local c = ::Contacts.Manager.getContact(s.Arc.UID);
 		if (c != null && ::Contacts.Life.hasWant(c) && ("Arc" in c.Want))
 			return;
+		if (c != null && ("PendingStep" in s.Arc) && ::World.getTime().Days - s.Arc.Day <= 10)
+			return;   // the next ask comes tomorrow
 		::Contacts.Debug.log("Arc dropped: " + (c == null ? "contact gone" : c.Name + "'s step ended without them"));
 		s.Arc = null;
 	}
@@ -201,8 +203,7 @@
 			if (s.Arc != null || _c.IsExtra || _c.Favor < this.Cfg.MinFavor || _c.Influence < this.Cfg.MinInfluence || ("Patron" in _c && _c.Patron)
 				|| ::Math.rand(1, 100) > this.Cfg.StartChance)
 				return;
-			s.Arc = { UID = _c.UID, Step = 2, Day = ::World.getTime().Days };
-			this.nextStep(_c, 2);
+			s.Arc = { UID = _c.UID, Step = 2, Day = ::World.getTime().Days, PendingStep = 2 };
 			return;
 		}
 		if (s.Arc == null || s.Arc.UID != _c.UID)
@@ -210,10 +211,31 @@
 		if (_step < 3)
 		{
 			s.Arc.Step = _step + 1;
-			this.nextStep(_c, _step + 1);
+			s.Arc.Day = ::World.getTime().Days;
+			s.Arc.PendingStep <- _step + 1;
 			return;
 		}
 		this.finish(_c);
+	}
+
+	// The next ask is rolled the day after a step is done, not mid-battle (bug sweep 2: the camp just burned or the
+	// band just broken was still "alive" then and was picked again, and the arc died the next day).
+	function rollPending()
+	{
+		local s = this.st();
+		if (s.Arc == null || !("PendingStep" in s.Arc))
+			return;
+		local c = ::Contacts.Manager.getContact(s.Arc.UID);
+		if (c == null)
+		{
+			s.Arc = null;
+			return;
+		}
+		if (::Contacts.Life.hasWant(c))
+			return;   // something else of theirs first; dropIfStale gives up after 10 days
+		local step = s.Arc.PendingStep;
+		delete s.Arc.PendingStep;
+		this.nextStep(c, step);
 	}
 
 	function nextStep( _c, _step )

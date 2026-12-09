@@ -46,7 +46,7 @@ Famed Arms and A Trained Eye are the top of the ladder. Besides 15 Favor, they s
 **A Trained Eye** (drillmaster or castellan)
 
 - They size up the men on the town's hiring roster today. Men who arrive later aren't read.
-- Before his tryout, a man's panel on the hiring screen says "Sized up by your contact: try him out". After it, the stars on his best talent show beside his costs (ties broken by chance), or his best two if the contact's Influence is 85+.
+- Before his tryout, a man's panel on the hiring screen says "Talents read by your contact: try him out to see them". After it, the stars on his best talent show beside his costs (ties broken by chance), or his best two if the contact's Influence is 85+.
 - Men with no talents have nothing to read. With no one left to read, the service isn't ready: "There are no recruits here to size up" or "Has already sized up the recruits here".
 
 ![A recruit's best two talents, shown beside his costs after his tryout](images/hire-stars.jpg)

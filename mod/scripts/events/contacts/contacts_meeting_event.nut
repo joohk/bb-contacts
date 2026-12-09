@@ -288,13 +288,13 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		if (against != null && against.Heard && !against.Warned && !against.Abetted && m.getContact(against.A) != null)
 		{
 			local a = m.getContact(against.A);
-			_screen.Options.push({ Text = "Warn them about " + a.Name + ".", SchemeID = against.ID,
+			_screen.Options.push({ Text = m.nameable(a) ? "Warn them about " + a.Name + "." : "Warn them someone is scheming against them.", SchemeID = against.ID,
 				function getResult( _event ) { return _event.intrigue("warn", this.SchemeID); } });
 		}
 		else if (by != null && by.Heard && !by.Warned && !by.Abetted && m.getContact(by.B) != null)
 		{
 			local b = m.getContact(by.B);
-			_screen.Options.push({ Text = "Offer to help against " + b.Name + ".", SchemeID = by.ID,
+			_screen.Options.push({ Text = "Offer to help against " + (m.nameable(b) ? b.Name : "their rival") + ".", SchemeID = by.ID,
 				function getResult( _event ) { return _event.intrigue("abet", this.SchemeID); } });
 		}
 		else if (contest != null && contest.Backed == -1)
@@ -529,8 +529,9 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		if (o.SellCrowns > 0)
 			parts.push(format("they'd pay %d crowns each", o.SellCrowns));
 		parts.push(::Contacts.Stash.shownTasteText(o.Shown).tolower());
-		if (o.GiveInfluence > 0)
-			parts.push(format("Influence +%d each if given", (::Contacts.Trade.scaledRun(_c, [o.GiveInfluence]) + 0.5).tointeger()));
+		local inf = (::Contacts.Trade.scaledRun(_c, [o.GiveInfluence]) + 0.5).tointeger();
+		if (inf > 0)
+			parts.push(format("Influence +%d each if given", inf));   // bug sweep 2: no "+0"
 		return parts.reduce(@(_a, _b) _a + "; " + _b);
 	}
 
@@ -570,7 +571,8 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			local hint = isDoc ? ::Contacts.Documents.roleText(g.Special, it) : ::Contacts.Heirlooms.roleText(g.Special);
 			items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (g.Name) + ": " + ui.colorize(hint, ::Const.UI.Color.PositiveEventValue) });
 			this.addList("What it means to them", items);
-			local verb = g.Special == "author" || g.Special == "return" ? "Give back " : (g.Special == "liege" ? "Show them " : "Sell them ");
+			local pays = !isDoc || it.getFlags().get("Contacts.Kind") == "ledger";
+			local verb = g.Special == "author" || g.Special == "return" ? "Give back " : (g.Special == "liege" ? "Show them " : (pays ? "Sell them " : "Hand them "));
 			this.m.Offer = [{ Item = it, Special = g.Special }];
 			_screen.Options.push({ Text = verb + (isDoc ? "the " + g.Name : ::Contacts.Heirlooms.ref(g.Name)) + ".", Tooltip = box.Tip,
 				function getResult( _event ) { return _event.offerItem(0); } });

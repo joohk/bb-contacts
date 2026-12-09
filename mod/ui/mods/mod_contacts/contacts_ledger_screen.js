@@ -150,6 +150,8 @@ ContactsLedgerScreen.prototype.loadData = function (_data)
 	if (this.mFilters.Type >= this.mTypeOptions.length) this.mFilters.Type = 0;
 	if (this.mFilters.Faction >= this.mFactionOptions.length) this.mFilters.Faction = 0;
 	this.refreshList();
+	if (this.mShowingChronicle === true)
+		this.showChronicle();   // bug sweep 2: reopening showed the Chronicle as it was last time
 };
 
 ContactsLedgerScreen.prototype.cycleFilter = function (_key, _count)
@@ -271,13 +273,24 @@ ContactsLedgerScreen.prototype.addListEntry = function (_c)
 
 	var ready = $('<div class="contacts-ledger-ready"/>');
 	bottom.append(ready);
+	var shown = 0;
+	var avail = 0;
+	for (var a = 0; a < _c.Services.length; ++a)
+		if (_c.Services[a].Available && _c.Services[a].Icon !== null) ++avail;
 	for (var i = 0; i < _c.Services.length; ++i)
 	{
 		var s = _c.Services[i];
 		if (s.Available && s.Icon !== null)
 		{
+			// Nine fit; beyond that, eight and a "+N" (bug sweep 2).
+			if (avail > 9 && shown == 8)
+			{
+				ready.append($('<span class="contacts-ledger-more text-font-small font-color-description"/>').text('+' + (avail - 8)));
+				break;
+			}
+			++shown;
 			var icon = $('<img/>').attr('src', Path.GFX + s.Icon);
-			icon.bindTooltip({ contentType: 'verbatim', tooltip: [{ id: 1, type: 'title', text: s.Name }, { id: 2, type: 'description', text: 'Ready: ' + ContactsLedgerScreen.costText(s) + '. Visit ' + _c.Town + ' to ask.' }] });
+			icon.bindTooltip({ contentType: 'verbatim', tooltip: [{ id: 1, type: 'title', text: s.Name }, { id: 2, type: 'description', text: 'Ready: ' + ContactsLedgerScreen.costText(s) + '. Visit ' + (_c.VisitText || _c.Town) + ' to ask.' }] });
 			ready.append(icon);
 		}
 	}
@@ -414,7 +427,7 @@ ContactsLedgerScreen.prototype.showDetails = function (_c)
 			wants.append(this.createLine('ui/icons/warning.png', '<span class="contacts-bad">Has put a price on your head.</span> Someone with sway could talk them down (Pardon).'));
 	}
 
-	var services = this.createSection(body, 'What they can do for you' + (_c.IsHere ? '' : ' (in ' + _c.Town + ')'));
+	var services = this.createSection(body, 'What they can do for you' + (_c.IsHere ? '' : ' (in ' + (_c.VisitText || _c.Town) + ')'));
 	for (var s = 0; s < _c.Services.length; ++s)
 	{
 		var sv = _c.Services[s];

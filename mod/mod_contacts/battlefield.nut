@@ -118,7 +118,17 @@
 		if (::MSU.isNull(_party))
 			return null;
 		local flags = _party.getFlags();
-		return flags.has("Contacts.Owner") ? ::Contacts.Manager.getContact(flags.get("Contacts.Owner")) : null;
+		if (!flags.has("Contacts.Owner"))
+			return null;
+		local uid = flags.get("Contacts.Owner");
+		local c = ::Contacts.Manager.getContact(uid);
+		if (c == null && uid >= 0)
+		{
+			// The owner died: their heir takes over the men (bug sweep 2). Re-stamped once so the scan isn't repeated.
+			c = ::Contacts.Documents.resolveUID(uid);
+			flags.set("Contacts.Owner", c == null ? -1 : c.UID);
+		}
+		return c;
 	}
 
 	// "Ulrich the Castellan's men, out of Redwall Keep" (map tooltip, council #19 / #2).
@@ -354,20 +364,36 @@
 		::Contacts.safeCall("trade wars", @() ::Contacts.Battle.tradeAndFeuds(_snap, savedCaravan && playerWon, notes, playerWon));
 
 		foreach (fid, n in writsEarned)
-			::Contacts.Writs.onEnemiesBeaten(fid, n);
+		{
+			local giver = ::Contacts.Writs.onEnemiesBeaten(fid, n);
+			if (giver != null)
+				notes.push(giver);   // bug sweep 2: writ Favor was given silently
+		}
 		::Contacts.Writs.restoreRelations();
 
 		local report = m.Report;
 		m.Report = outerReport;
 		this.Record = {};
-		if (notes.len() != 0 && report.len() != 0)
+		// Shown when the change touched someone you know, with a face you know (bug sweep 2: an unmet contact's face
+		// over an empty list).
+		local face = [];
+		foreach (uid in notes)
+		{
+			local c = m.getContact(uid);
+			if (c != null && c.Known)
+			{
+				face.push(uid);
+				break;
+			}
+		}
+		if (report.len() != 0 && ::Contacts.UI.changeLines(report).len() != 0)
 		{
 			::Contacts.UI.queueNews({
 				Title = "Word Travels",
 				Text = defended != null
 					? "Word of the fight near " + defended.getName() + " spreads. The people there won't soon forget who drove off the " + wildBeaten.Name + "."
 					: "Word of the battle spreads. Some of the people who know the %companyname% take note.",
-				Characters = [notes[0]],
+				Characters = face,
 				List = [],
 				Changes = report
 			}, false);
@@ -473,10 +499,12 @@
 			{
 				if (sit == "crisis")
 				{
-					names.push("the crisis");
+					if (names.find("the crisis") == null)
+						names.push("the crisis");
 					continue;
 				}
-				local label = ::Contacts.UI.plainText(::Contacts.Contracts.getM(sit, "Name", sit.getID()));
+				local label = sit.getID() in cfg.TroubleWords ? cfg.TroubleWords[sit.getID()]
+					: ::Contacts.UI.plainText(::Contacts.Contracts.getM(sit, "Name", sit.getID())).tolower();
 				if (names.find(label) == null)
 					names.push(label);   // stacked hardships are named once
 				if (sit.getID() in ::Contacts.SituationInfluence)
@@ -491,9 +519,9 @@
 			local tid = town.getID();
 			foreach (c in m.contactsWhere(@(_c) _c.HomeID == tid && _c.Known))
 			{
-				m.addFavor(c.UID, cfg.TroubleFavor, "you struck back at " + what.tolower() + " near " + town.getName(), false);
+				m.addFavor(c.UID, cfg.TroubleFavor, "you struck back at " + what + " near " + town.getName(), false);
 				if (c.Archetype in hurt)
-					m.addInfluence(c.UID, cfg.TroubleInfluence, "the company eased " + what.tolower(), false);
+					m.addInfluence(c.UID, cfg.TroubleInfluence, "the company struck back at " + what, false);
 				_notes.push(c.UID);
 			}
 			::Contacts.Chronicle.add({ K = "custom", S = tid, T = "The company struck back at " + what.tolower() + " near " + town.getName() + "." });
@@ -664,14 +692,21 @@
 		local w = this.forFaction(_fid);
 		local cfg = ::Contacts.Config.Battle;
 		if (w == null || w.Earned >= cfg.WritFavorCap)
-			return;
+			return null;
+		local m = ::Contacts.Manager;
+		local c = m.getContact(w.GiverUID);
+		if (c == null)
+		{
+			c = ::Contacts.Documents.resolveUID(w.GiverUID);   // the giver died: the heir honours the writ (bug sweep 2)
+			if (c == null)
+				return null;
+			w.GiverUID = c.UID;
+		}
 		local gain = ::Math.minf(cfg.WritFavorCap - w.Earned, cfg.WritFavorPerParty * _n);
 		w.Earned += gain;
-		local m = ::Contacts.Manager;
-		m.addFavor(w.GiverUID, gain, "enemies of the house beaten under their writ", false);
-		local c = m.getContact(w.GiverUID);
-		if (c != null)
-			m.remember(c, "You fought the house's enemies under their writ", gain);
+		m.addFavor(c.UID, gain, "enemies of the house beaten under their writ", false);
+		m.remember(c, "You fought the house's enemies under their writ", gain);
+		return gain > 0 ? c.UID : null;
 	}
 
 	// Relation shield: under a writ from house A, attacking A's enemies (not allied with A) costs no lasting relation

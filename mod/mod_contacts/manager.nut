@@ -3,7 +3,7 @@
 // survives save/load even if the engine renumbers entities.
 
 ::Contacts.Manager <- {
-	State = null,          // serialized via MSU flagSerialize
+	State = null,          // saved packed into a few World.Flags (pack.nut); older saves via MSU flagSerialize
 	EntityToUID = {},      // runtime only: entity ID -> contact UID
 	NeedsSync = false,     // runtime only: set on load, cleared on the first world tick
 	NeedsGeneration = false, // runtime only: save without contacts state; generate at the first safe moment
@@ -32,6 +32,14 @@
 		::Contacts.Stash.LastSwap = null;
 		::Contacts.World.LastCheck = 0.0;
 		::Contacts.Documents.PendingWrit = -1;
+		// Bug sweep 2: runtime leftovers that must not cross into another campaign or a reload.
+		this.Report = null;
+		::Contacts.Champions.KilledThisBattle = [];
+		::Contacts.Champions.ProofItems = [];
+		::Contacts.Feuds.CurrentRaider = null;
+		::Contacts.Feuds.Sponsoring = -1;
+		::Contacts.Arcs.Rolling = false;
+		::Contacts.Contracts.LastRequested = null;
 	}
 
 	function newState()
@@ -298,6 +306,18 @@
 	function isPublic( _c )
 	{
 		return ::Contacts.Config.PublicArchetypes.find(_c.Archetype) != null;
+	}
+
+	// Whether the player may see this contact's name: known to the company, or a public figure. Everyone else is
+	// "someone" in any text (bug sweep 2: schemes, feuds and wants named people the company had never met).
+	function nameable( _c )
+	{
+		return _c != null && (_c.Known || this.isPublic(_c));
+	}
+
+	function shownName( _c, _capital = false )
+	{
+		return this.nameable(_c) ? _c.Name : (_capital ? "Someone" : "someone");
 	}
 
 	// D14 rivalries between houses: every lord resents one lord of each other house (-40 rival).
@@ -982,7 +1002,13 @@
 				if (typeKey == "CityState")
 					c.setFaction(_f.getID());
 				c.setAppearance();
-				c.setTitle("of " + _f.getName());
+				// As vanilla: keep their own title ("the Steward", "the Vizier of War") unless someone has it already
+				// (bug sweep 2: every replacement became "of <town>").
+				if (c.getTitle() != "")
+					foreach (o in roster.getAll())
+						if (o.getID() != c.getID() && o.getTitle() == c.getTitle()) { c.setTitle(""); break; }
+				if (c.getTitle() == "")
+					c.setTitle("of " + ::Contacts.Contracts.getM(_f, "Name", _f.getName()));   // the town's own name, as vanilla
 				c.assignRandomEquipment();
 			}
 		}
@@ -1155,7 +1181,8 @@
 		if (this.State == null)
 			return;
 		this.State.Pending <- ::Contacts.Contracts.Pending;   // the active contract's relation total survives save/load (F3)
-		::Contacts.Mod.Serialization.flagSerialize("State", this.State);
+		local size = ::Contacts.Pack.save("State", this.State);   // bug sweep 2: was ~8 flags per value (flag limit 65,535)
+		::Contacts.Debug.log(format("Saved state packed: %d characters in %d flags", size, ::World.Flags.get(::Contacts.Pack.countKey("State"))));
 		::Contacts.Debug.checksum("save");
 		::Contacts.Debug.log("Saved " + this.State.Contacts.len() + " contacts");
 	}
@@ -1191,7 +1218,8 @@
 
 	function onLoad()
 	{
-		local state = ::Contacts.Mod.Serialization.flagDeserialize("State", null);
+		// Packed since bug sweep 2; saves made before keep MSU's flags, read (and removed) the old way.
+		local state = ::Contacts.Pack.has("State") ? ::Contacts.Pack.load("State", null) : ::Contacts.Mod.Serialization.flagDeserialize("State", null);
 		this.EntityToUID = {};
 		if (state == null)
 		{

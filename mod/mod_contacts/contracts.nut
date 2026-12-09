@@ -380,6 +380,9 @@
 		local d = ::Contacts.Config.ContractDeltas[_outcome];
 		local tUID = this.getTargetUID(_contract);
 		local t = m.getContact(tUID);
+		// A failed job against them is their small win (decided after bug sweep 2): Influence only, nothing else.
+		if (t != null && tUID != _patron.UID && _outcome == "fail" && d.TargetInfluence != 0.0)
+			m.addInfluence(tUID, d.TargetInfluence * _mult, "a job against them failed", false);
 		if (t != null && tUID != _patron.UID && (_outcome == "success" || _outcome == "poor"))
 		{
 			local why = "target of " + this.typeID(_contract) + " " + _outcome;
