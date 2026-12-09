@@ -272,8 +272,7 @@
 		// Review (soak): the quarrel is spent. The pair's link cools to at least CoolTo and they won't feud again for
 		// a while; before, the same two restarted a trade dispute at the next ambush.
 		s.Ended[this.pairKey(_f.A, _f.B)] <- this.today();
-		if (s.Ended.len() > 60)
-			delete s.Ended[s.Ended.keys()[0]];
+		::Contacts.Manager.trimTable(s.Ended, 60);
 		local lk = ::Contacts.Manager.linkKey(_f.A, _f.B);
 		if ((lk in ::Contacts.Manager.State.Links) && ::Contacts.Manager.State.Links[lk].Score < this.Cfg.CoolTo)
 			::Contacts.Manager.State.Links[lk].Score = this.Cfg.CoolTo;
@@ -290,6 +289,7 @@
 		m.addInfluence(w.UID, def.Influence, "won the " + def.Name.tolower(), false);
 		m.addInfluence(l.UID, -def.Influence, "lost the " + def.Name.tolower(), false);
 		local cfg = this.Cfg;
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		if (_f.PlayerSide == _winner)
 		{
@@ -303,7 +303,7 @@
 			m.addFavor(l.UID, cfg.LoseFavor, "the side you backed lost", false);
 		}
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		if (_f.PlayerSide != 0 && report.len() != 0)
 			::Contacts.UI.queueNews({ Title = "The Feud Is Over", Text = format("%s has won the %s against %s. Everyone remembers which side your company took.", w.Name, def.Name.tolower(), l.Name),
 				Characters = [w.UID, l.UID], List = [], Changes = report }, false);
@@ -524,6 +524,22 @@
 
 	// ---------------------------------------------------------------- AI battles (PD, #9)
 	// combat_manager.update: remember who is fighting; when a combat disappears, the survivors won.
+	// The player joined (vanilla aborted the AI fight): it's scored by Battle.resolve, not again as an AI battle
+	// (bug sweep: the watcher used to count it twice once the world unpaused).
+	function forgetPlayerBattle( _snap )
+	{
+		if (_snap == null)
+			return;
+		local ids = {};
+		foreach (e in _snap.Parties)
+			ids[e.ID] <- true;
+		this.Watch = this.Watch.filter(function( _i, _w ) {
+			foreach (p in _w.Parties)
+				if (!::MSU.isNull(p.Ref) && (p.Ref.getID() in ids)) return false;
+			return true;
+		});
+	}
+
 	function afterCombatUpdate( _combats )
 	{
 		local m = ::Contacts.Manager;
@@ -671,15 +687,33 @@
 		local cost = pick[1];
 		m.addInfluence(_c.UID, -cost, "paid for " + ::Contacts.Contracts.getM(sit, "Name", pick[0]), false, false);   // a spend: the usual level rises 40% of it (D63)
 		local cap = ::Contacts.Archetypes[_c.Archetype].BaseInfluence + 25.0;
-		_c.InfluenceBase = ::Math.minf(cap, _c.InfluenceBase + cost * 0.4);
+		_c.InfluenceBase = ::Math.maxf(_c.InfluenceBase, ::Math.minf(cap, _c.InfluenceBase + cost * 0.4));   // never lowers it
 		local sp = this.st().Sponsored;
 		sp["s" + home.getID() + ":" + id] <- _c.UID;
-		if (sp.len() > 40)
-			delete sp[sp.keys()[0]];
+		this.pruneSponsored(sp);
+		::Contacts.Manager.trimTable(sp, 40);   // a last resort: values are UIDs, so it drops an arbitrary entry
 		local label = ::Contacts.Contracts.getM(sit, "Name", pick[0]);
 		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, S = home.getID(), T = ::Contacts.UI.plainText(label) + " in " + home.getName() + ", paid for by " + _c.Name + "." });
 		::Contacts.Debug.log("Sponsored: " + _c.Name + " paid for " + label + " in " + home.getName());
 		return true;
+	}
+
+	// Forget the ones whose situation has ended (bug sweep: the cap dropped live entries while ended ones stayed).
+	function pruneSponsored( _sp )
+	{
+		local gone = [];
+		foreach (k, uid in _sp)
+		{
+			local parts = split(k.slice(1), ":");
+			local town = parts.len() == 2 ? ::World.getEntityByID(parts[0].tointeger()) : null;
+			local live = false;
+			if (!::MSU.isNull(town))
+				foreach (s in town.getSituations()) live = live || ("" + s.getInstanceID()) == parts[1];
+			if (!live)
+				gone.push(k);
+		}
+		foreach (k in gone)
+			delete _sp[k];
 	}
 
 	// The situation's tooltip says who arranged it.

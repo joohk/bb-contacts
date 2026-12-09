@@ -494,7 +494,8 @@
 		local ret = [];
 		local f = _item.getFlags();
 		if (f.has("Contacts.From"))
-			ret.push({ id = 7701, type = "hint", icon = "ui/icons/papers.png", text = format("Taken from %s, day %d", f.get("Contacts.From"), f.get("Contacts.Day")) });
+			ret.push({ id = 7701, type = "hint", icon = "ui/icons/papers.png", text = f.has("Contacts.Day")
+				? format("Taken from %s, day %d", "" + f.get("Contacts.From"), f.get("Contacts.Day")) : "Taken from " + f.get("Contacts.From") });
 		local house = this.houseOf(_item);
 		if (house != null)
 			ret.push({ id = 7702, type = "hint", icon = "ui/icons/relations.png", text = "Bears the colors of " + ::Contacts.UI.plainText(house.getName()) });

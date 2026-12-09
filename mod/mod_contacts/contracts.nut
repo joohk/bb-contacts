@@ -292,11 +292,20 @@
 	// With a patron, use the same thresholds on 50 + Standing. Returns null to fall back to vanilla.
 	function getIntroScreens( _contract, _noble )
 	{
+		local flags = _contract.m.Flags;
 		local c = ::Contacts.Manager.getContact(this.getPatronUID(_contract));
+		local tone = null;
 		if (c == null)
-			return null;
+		{
+			// Loading a save: our state comes back after vanilla rebuilds the contract's screens (bug sweep).
+			if (flags != null && flags.has("Contacts.IntroTone"))
+				tone = flags.get("Contacts.IntroTone");
+			return tone == null ? null : ::Const.Contracts[(_noble ? "IntroNobleHouse" : "IntroSettlement") + tone];
+		}
 		local standing = ::Contacts.Manager.getStanding(c);
-		local tone = standing <= -15.0 ? "Cold" : (standing > 20.0 ? "Friendly" : "Neutral");
+		tone = standing <= -15.0 ? "Cold" : (standing > 20.0 ? "Friendly" : "Neutral");
+		if (flags != null)
+			flags.set("Contacts.IntroTone", tone);
 		::Contacts.Debug.log("Intro for " + this.typeID(_contract) + " from " + c.Name + ": " + tone + format(" (Standing %+.0f)", standing));
 		return ::Const.Contracts[(_noble ? "IntroNobleHouse" : "IntroSettlement") + tone];
 	}
@@ -498,6 +507,7 @@
 
 		::Contacts.Debug.log(format("Contract outcome: %s -> %s (relation %+.1f on %d change(s), difficulty x%.2f), patron %s",
 			this.typeID(_contract), outcome, rec.Total, rec.Reasons.len(), mult, c.Name));
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		local gain = d.Favor * mult;
 		if (gain > 0)
@@ -505,7 +515,7 @@
 		m.addFavor(uid, gain, why, true);
 		::Contacts.safeCall("target outcome", @() ::Contacts.Contracts.applyTargetOutcome(_contract, c, outcome, mult, gain));
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		::Contacts.safeCall("word travels", @() ::Contacts.UI.queueWordTravels(report, uid, _contract.getName(), outcome));
 		// M4: someone may have wanted this patron helped; a lost town defense may cost the patron's life.
 		local type = this.typeID(_contract);

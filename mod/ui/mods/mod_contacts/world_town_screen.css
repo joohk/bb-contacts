@@ -105,8 +105,10 @@
 {
 	position: absolute;
 	left: 0;
-	top: 1.0rem;
+	top: 0.4rem;
 	right: 0;
-	white-space: nowrap;
+	bottom: 0;
+	white-space: normal;
+	line-height: 1.6rem;
 	overflow: hidden;
 }

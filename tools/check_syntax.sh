@@ -33,5 +33,10 @@ if command -v node >/dev/null 2>&1; then
     fi
   done < <(find "$REPO/mod" -name '*.js' -print0)
 fi
+# The game runs Squirrel 3.0.4: tables have no keys()/values(), and there's no startswith/endswith. 3.2 has them,
+# so the compiler above can't catch these (seen in game, bug sweep).
+if hits="$(grep -rnE '\.keys\(\)|\.values\(\)|(^|[^.A-Za-z_])(startswith|endswith)\(' "$REPO/mod" --include='*.nut')"; then
+  echo "FAIL Squirrel 3.2-only calls (the game runs 3.0.4):"; echo "$hits" | sed "s|$REPO/|    |"; fail=$((fail+1))
+fi
 echo "checked $n files, $fail failed"
 [ "$fail" -eq 0 ]

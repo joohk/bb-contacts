@@ -49,6 +49,8 @@
 	// The current holder of a dead author's place (D17 heirs), so old papers still concern someone.
 	function resolveUID( _uid )
 	{
+		if (_uid == null || _uid < 0)
+			return null;   // "nobody": the predecessor scan would match any first-generation contact (bug sweep)
 		local m = ::Contacts.Manager;
 		local uid = _uid;
 		local c = m.getContact(uid);
@@ -259,6 +261,7 @@
 		::World.Assets.getStash().remove(_item);
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You hand over the " + name });
 		local age = ::Math.maxf(0.25, 1.0 - (this.today() - fl.get("Contacts.Day")) / cfg.AgeDays.tofloat());
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		if (kind == "writ")
 			this.handWrit(_c, author, _role, res);
@@ -291,7 +294,7 @@
 			res.Text = format("%s reads the %s twice, slowly%s. \"This will be useful. Very useful.\"", _c.Name, name, age < 0.6 ? ", though the news is stale" : "");
 		}
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		res.List.extend(::Contacts.UI.changeLines(report));
 		::Contacts.Debug.log(format("Document: %s (%s) handed to %s as %s", name, kind, _c.Name, _role));
 		return res;
@@ -402,9 +405,10 @@
 	{
 		local loot = _camp.getLoot();
 		local item = null;
+		local told = ("l" + _camp.getID()) in ::Contacts.Hunts.told();   // its famed piece was promised to you as such (bug sweep)
 		foreach (it in loot.getItems())
 		{
-			if (it != null && it.isItemType(::Const.Items.ItemType.Named) && !this.isHeirloom(it))
+			if (!told && it != null && it.isItemType(::Const.Items.ItemType.Named) && !this.isHeirloom(it))
 				item = it;
 		}
 		if (item == null)
@@ -523,10 +527,11 @@
 		::World.Assets.getStash().remove(_item);
 		local res = { Text = format("%s holds %s for a long time without a word. When they finally look up, their eyes are wet. \"My father's. I never thought I'd see it again.\"", _c.Name, this.ref(name)), List = [] };
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You return " + this.ref(name) });
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		m.addFavor(_c.UID, cfg.ReturnExtraFavor, "heirloom returned", true);
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		m.addInfluence(_c.UID, cfg.ReturnExtraInfluence, "heirloom returned");
 		if (::Contacts.Life.hasWant(_c) && _c.Want.Type == "heirloom")
 			res.List.extend(::Contacts.Life.fulfillWant(_c, "you brought back " + this.ref(name), ::Contacts.UI.changeLines(report), true));
@@ -550,6 +555,7 @@
 		local res = { Text = format("%s weighs %s in their hands and laughs. \"%s's family treasure, on my wall. Name your price.\"", _c.Name, this.ref(name), owner.Name), List = [] };
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You sell " + this.ref(name) });
 		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("They pay you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		m.addFavor(_c.UID, cfg.RivalFavor, "bought a rival's heirloom", false);
 		m.addInfluence(owner.UID, cfg.OwnerInfluence, "lost their heirloom to a rival", false);
@@ -560,7 +566,7 @@
 			res.List.push({ id = 14, icon = ::Contacts.Icons.Bounty, text = "Word of it reaches " + owner.Name });
 		}
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		res.List.extend(::Contacts.UI.changeLines(report));
 		if (::Contacts.Life.hasWant(owner) && owner.Want.Type == "heirloom")
 			owner.Want = null;
@@ -573,6 +579,8 @@
 		local owner = this.ownerOf(_item);
 		if (owner == null)
 			return;
+		if (::Contacts.Life.hasWant(owner) && owner.Want.Type == "heirloom")
+			owner.Want = null;   // sold anywhere, it's gone (bug sweep: a far sale left the want to be "lost" by someone else)
 		local home = ::Contacts.Life.getHome(owner);
 		if (home == null || home.getTile().getDistanceTo(_town.getTile()) > this.Cfg.SoldNearRadius)
 			return;
@@ -591,10 +599,22 @@
 		{
 			if (!::Contacts.Life.hasWant(c) || c.Want.Type != "heirloom")
 				continue;
-			local loc = ::World.getEntityByID(c.Want.Target);
-			if ((::MSU.isNull(loc) || !loc.isAlive()) && this.held(c.UID) == null)
+			if (this.held(c.UID) != null)
 			{
+				if (!("Seen" in c.Want))
+					c.Want.Seen <- true;   // the company has it: whatever happens next is the company's doing
+				continue;
+			}
+			local loc = ::World.getEntityByID(c.Want.Target);
+			if (::MSU.isNull(loc) || !loc.isAlive())
+			{
+				local yours = "Seen" in c.Want;
 				c.Want = null;
+				if (yours)
+				{
+					m.remember(c, "Heard you had their family's heirloom, and it never came home", 0.0);
+					continue;
+				}
 				m.remember(c, "Their family's heirloom was lost when the camp burned", 0.0);
 				::Contacts.Chronicle.add({ K = "custom", A = c.UID, T = c.Name + "'s family heirloom was lost when someone else burned the camp that held it." });
 			}

@@ -133,8 +133,7 @@
 		local item = t.Item;
 		local told = this.told();
 		told["l" + loc.getID()] <- ::World.getTime().Days;
-		if (told.len() > 40)
-			delete told[told.keys()[0]];
+		::Contacts.Manager.trimTable(told, 40);
 		::World.uncoverFogOfWar(loc.getTile().Pos, 500.0);   // as Intel does (revealing like this pays no Cartographer, as with vanilla contracts)
 		loc.setDiscovered(true);
 		local town = _town;
@@ -163,13 +162,15 @@
 		return roster == null ? [] : roster.getAll();
 	}
 
-	// Recruits in town whose talents this contact hasn't read yet (untalented backgrounds have nothing to read).
-	function unread( _town )
+	// Recruits in town with fewer than _n talents read yet (untalented backgrounds have nothing to read). A sharper
+	// eye can add the second talent to a man read once (bug sweep).
+	function unread( _town, _n = 1 )
 	{
 		local ret = [];
 		foreach (bro in this.recruitsIn(_town))
 		{
-			if (bro.getFlags().has("ContactsKnownTalents"))
+			local f = bro.getFlags();
+			if (f.has("ContactsKnownTalents") && split("" + f.get("ContactsKnownTalents"), ",").len() >= _n)
 				continue;
 			local talents = bro.getTalents();
 			local any = false;
@@ -207,7 +208,7 @@
 		local def = ::Contacts.Services.getDef("TrainedEye");
 		local n = _c.Influence >= def.SharpInfluence ? 2 : 1;
 		local read = 0;
-		foreach (bro in this.unread(_town))
+		foreach (bro in this.unread(_town, n))
 		{
 			local idx = this.pick(bro, n);
 			local s = "";

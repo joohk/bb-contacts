@@ -199,7 +199,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		if (paged)
 		{
 			_screen.Options.push({
-				Text = format("Others here... (%d/%d)", page + 1, pages),
+				Text = format("Others here… (%d of %d)", page + 1, pages),
 				function getResult( _event )
 				{
 					_event.m.Page++;
@@ -246,7 +246,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		foreach (t in c.Traits)
 		{
 			if (t.Known)
-				items.push({ id = 10, icon = ui.traitIcon(t.ID), text = ui.eventSafe(ui.traitText(t)) });
+				items.push({ id = 10, icon = ui.traitIcon(t.ID), text = (ui.traitText(t)) });
 			else
 				hidden++;
 		}
@@ -258,11 +258,11 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		local life = ::Contacts.Life;
 		items = [];
 		if (life.hasWant(c))
-			items.push({ id = 15, icon = ::Contacts.Icons.Want, text = ui.eventSafe(c.Name + " " + ui.withDays(life.wantText(c), life.wantDaysLeft(c))) });
+			items.push({ id = 15, icon = ::Contacts.Icons.Want, text = (c.Name + " " + ui.withDays(life.wantText(c), life.wantDaysLeft(c))) });
 		if (life.hasBounty(c))
 		{
 			local wt = ::Contacts.Intrigue.warrantText(c);   // pass 3c: the warrant and its champion
-			items.push({ id = 16, icon = ::Contacts.Icons.Bounty, text = wt != null ? ui.eventSafe(wt) : "Has put a price on your head. Hunters are on their way." });
+			items.push({ id = 16, icon = ::Contacts.Icons.Bounty, text = wt != null ? (wt) : "Has put a price on your head. Hunters are on their way." });
 		}
 		// Pass 3c: schemes you've heard of, and contested seats.
 		local I = ::Contacts.Intrigue;
@@ -272,17 +272,17 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		foreach (s in [against, by])
 		{
 			if (s != null && s.Heard)
-				items.push({ id = 18, icon = ::Contacts.Icons.Bounty, text = ui.eventSafe(I.schemeText(s)) });
+				items.push({ id = 18, icon = ::Contacts.Icons.Bounty, text = (I.schemeText(s)) });
 		}
 		if (contest != null)
 		{
 			local other = m.getContact(contest.Heir == c.UID ? contest.Claimant : contest.Heir);
-			items.push({ id = 19, icon = ::Contacts.Icons.Services.Rank, text = ui.eventSafe(format("Contesting %s's seat with %s (%s)%s", contest.Seat, other == null ? "a rival" : other.Name,
+			items.push({ id = 19, icon = ::Contacts.Icons.Services.Rank, text = (format("Contesting %s's seat with %s (%s)%s", contest.Seat, other == null ? "a rival" : other.Name,
 				ui.daysLeft(contest.EndDay - ::World.getTime().Days), contest.Backed == -1 ? "" : (contest.Backed == c.UID ? "; you back them" : "; you back their rival"))) });
 		}
 		local feud = ::Contacts.Feuds.feudOf(c.UID);   // pass 3a
 		if (feud != null)
-			items.push({ id = 17, icon = "ui/icons/warning.png", text = ui.eventSafe(::Contacts.Feuds.describe(feud)) });
+			items.push({ id = 17, icon = "ui/icons/warning.png", text = (::Contacts.Feuds.describe(feud)) });
 		this.addList("What they want", items);
 		// Pass 3c: one intrigue action, if there is one (warn the target, help the schemer, back a claim).
 		if (against != null && against.Heard && !against.Warned && !against.Abetted && m.getContact(against.A) != null)
@@ -339,7 +339,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		}
 		if (ready.len() != 0)
 			items.push({ id = 20, icon = ui.serviceIcon(readyIDs[0]),
-				text = ui.colorize(ready.len() + " ready", ::Const.UI.Color.PositiveEventValue) + ": " + ui.eventSafe(ready.reduce(@(_a, _b) _a + ", " + _b)) });
+				text = ui.colorize(ready.len() + " ready", ::Const.UI.Color.PositiveEventValue) + ": " + (ready.reduce(@(_a, _b) _a + ", " + _b)) });
 		else
 			items.push({ id = 21, icon = "ui/icons/days_wounded.png", text = "Nothing right now. Ask to hear why." });
 		this.addList("What they can do for you", items);
@@ -499,7 +499,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		for (local i = from; i < to; i++)
 		{
 			local g = this.m.Trade[i];
-			items.push({ id = 40 + i, icon = "ui/items/" + g.Icon, text = ui.eventSafe(this.tradeLabel(g)) + ": " + this.tradeSummary(c, g) });
+			items.push({ id = 40 + i, icon = "ui/items/" + g.Icon, text = (this.tradeLabel(g)) + ": " + this.tradeSummary(c, g) });
 			_screen.Options.push({ Text = this.tradeLabel(g) + ".", Key = g.Key,
 				function getResult( _event ) { _event.m.TradeKey = this.Key; return "F"; } });
 		}
@@ -530,7 +530,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			parts.push(format("they'd pay %d crowns each", o.SellCrowns));
 		parts.push(::Contacts.Stash.shownTasteText(o.Shown).tolower());
 		if (o.GiveInfluence > 0)
-			parts.push(format("Influence +%d each if given", (::Contacts.Trade.scaled(_c, o.GiveInfluence) + 0.5).tointeger()));
+			parts.push(format("Influence +%d each if given", (::Contacts.Trade.scaledRun(_c, [o.GiveInfluence]) + 0.5).tointeger()));
 		return parts.reduce(@(_a, _b) _a + "; " + _b);
 	}
 
@@ -568,7 +568,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			// Papers and heirlooms keep their own actions (give back, show the liege, sell to a rival).
 			local isDoc = ::Contacts.Documents.isDocument(it);
 			local hint = isDoc ? ::Contacts.Documents.roleText(g.Special, it) : ::Contacts.Heirlooms.roleText(g.Special);
-			items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = ui.eventSafe(g.Name) + ": " + ui.colorize(hint, ::Const.UI.Color.PositiveEventValue) });
+			items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (g.Name) + ": " + ui.colorize(hint, ::Const.UI.Color.PositiveEventValue) });
 			this.addList("What it means to them", items);
 			local verb = g.Special == "author" || g.Special == "return" ? "Give back " : (g.Special == "liege" ? "Show them " : "Sell them ");
 			this.m.Offer = [{ Item = it, Special = g.Special }];
@@ -579,16 +579,20 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		}
 		local o = g.Offer;
 		local looted = "Looted" in g ? g.Looted : 0;
-		local giveFavor1 = T.giftFavor(c, [it], o.Level);
-		local giveFavorAll = T.giftFavor(c, g.Items, o.Level);
-		local infOne = (T.scaled(c, T.partsInfluence(c, [it])) + 0.5).tointeger();
-		local infAll = (T.scaled(c, T.partsInfluence(c, g.Items)) + 0.5).tointeger();
-		local sellInfOne = (T.scaled(c, T.partsInfluence(c, [it], ::Contacts.Config.Trade.PartsSellInfluenceShare)) + 0.5).tointeger();
-		local sellInfAll = (T.scaled(c, T.partsInfluence(c, g.Items, ::Contacts.Config.Trade.PartsSellInfluenceShare)) + 0.5).tointeger();
+		// Previews use only what you know of their taste (bug sweep: the real one leaked hidden tastes), and Influence
+		// is counted item by item, as the trade applies it.
+		local giveFavor1 = T.giftFavor(c, [it], o.Shown);
+		local giveFavorAll = T.giftFavor(c, g.Items, o.Shown);
+		local share = ::Contacts.Config.Trade.PartsSellInfluenceShare;
+		local rawsAll = g.Items.map(@(_x) T.partPoints(c, _x));
+		local infOne = (T.scaledRun(c, [T.partPoints(c, it)]) + 0.5).tointeger();
+		local infAll = (T.scaledRun(c, rawsAll) + 0.5).tointeger();
+		local sellInfOne = (T.scaledRun(c, [T.partPoints(c, it) * share]) + 0.5).tointeger();
+		local sellInfAll = (T.scaledRun(c, rawsAll.map(@(_r) _r * share)) + 0.5).tointeger();
 		local crownsAll = 0;
 		foreach (x in g.Items)
 			crownsAll += T.offer(c, x).SellCrowns;
-		items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = ui.eventSafe(n == 1 ? g.Name : ::Contacts.UI.counted(n, g.Name)) + ": " + ::Contacts.Stash.shownTasteText(o.Shown).tolower()
+		items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (n == 1 ? g.Name : ::Contacts.UI.counted(n, g.Name)) + ": " + ::Contacts.Stash.shownTasteText(o.Shown).tolower()
 			+ (looted > 0 && looted < n ? format(" (%d of them from your own hunts)", looted) : "") });
 		if (o.SellCrowns > 0)
 			items.push({ id = 51, icon = "ui/icons/asset_money.png", text = format("Sell: %d crowns each%s", o.SellCrowns, sellInfOne > 0 ? format(", and their Influence +%d each", sellInfOne) : "") });
@@ -598,7 +602,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			: format("Give: Favor +%d for one, +%d for all", (giveFavor1 + 0.5).tointeger(), (giveFavorAll + 0.5).tointeger()))
 			+ (infOne > 0 ? format("; Influence +%d each", infOne) : "") });
 		if (::Contacts.Life.hasWant(c) && c.Want.Type == "items" && ("ItemID" in c.Want) && c.Want.ItemID == it.getID())
-			items.push({ id = 55, icon = ::Contacts.Icons.Want, text = format("They asked you for %s: hand them over from their page to fulfil the want", ui.eventSafe(::Contacts.UI.counted(c.Want.Count, g.Name))) });
+			items.push({ id = 55, icon = ::Contacts.Icons.Want, text = format("They asked you for %s: hand them over from their page to fulfil the want", (::Contacts.UI.counted(c.Want.Count, g.Name))) });
 		if (T.relevance(c) > 1.0 && infOne > 0)
 			items.push({ id = 53, icon = "ui/icons/special.png", text = "Their town has beast trouble: parts count for half again as much" });
 		if (c.Favor >= ::Contacts.Config.Stash.GiftCeiling)
@@ -608,7 +612,8 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			local tip = [{ id = 1, type = "title", text = _title }];
 			if (_crowns > 0)
 				tip.push({ id = 2, type = "text", icon = "ui/icons/asset_money.png", text = format("Crowns: +%d", _crowns) });
-			tip.push({ id = 3, type = "text", icon = "ui/icons/relations.png", text = format("Favor: +%d", (_favor + 0.5).tointeger()) });
+			if ((_favor + 0.5).tointeger() > 0)
+				tip.push({ id = 3, type = "text", icon = "ui/icons/relations.png", text = format("Favor: +%d", (_favor + 0.5).tointeger()) });
 			if (_inf > 0)
 				tip.push({ id = 4, type = "text", icon = ::Contacts.Icons.Influence, text = format("Their Influence: +%d", _inf) });
 			return tip;

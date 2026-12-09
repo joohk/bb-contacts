@@ -468,6 +468,7 @@
 	function enqueue( _item )
 	{
 		_item.Tries <- 0;
+		_item.Since <- ::Time.getRealTimeF();   // aged in real time (bug sweep: counting calls gave up in ~5 s)
 		this.Queue.push(_item);
 		if (this.Queue.len() == 1)
 			this.scheduleQueueCheck();
@@ -488,9 +489,18 @@
 		this.tryShowQueued();
 	}
 
+	// One pending check at a time (bug sweep: every call used to start another self-renewing timer chain).
+	CheckPending = false,
+	CheckPendingSince = 0.0,
+
 	function scheduleQueueCheck()
 	{
+		if (this.CheckPending && ::Time.getRealTimeF() - this.CheckPendingSince < 2.0)
+			return;   // a pending timer can be dropped between map and battle: after 2 s, schedule a fresh one
+		this.CheckPending = true;
+		this.CheckPendingSince = ::Time.getRealTimeF();
 		::Time.scheduleEvent(::TimeUnit.Real, 400, function( _tag ) {
+			::Contacts.UI.CheckPending = false;
 			::Contacts.safeCall("dialog queue", @() ::Contacts.UI.tryShowQueued());
 		}, null);
 	}
@@ -503,7 +513,11 @@
 			return;
 		}
 		local state = ::World.State;
-		local busy = ::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating();
+		local busy = ::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating()
+			|| ::Tactical.isVisible() || ::Tactical.isActive()   // never in the middle of a battle
+			|| (::LoadingScreen != null && (::LoadingScreen.isVisible() || ::LoadingScreen.isAnimating()));   // nor over a loading screen (bug sweep)
+		local ev = ::World.Events.m.ActiveEvent;
+		local ours = ev != null && ev.getID().find("event.contacts") == 0;   // reading one of our own dialogs
 		local townScreen = state.getTownScreen();
 		local inTown = townScreen != null && townScreen.isVisible();
 		// The first item that can show here: world-only items (ambushes, bounty warnings) wait for the map
@@ -522,11 +536,16 @@
 		}
 		if (index == -1)
 		{
-			// Reports and news give up after ~30 s (the log has every change); world-only items wait as long as it takes.
+			// Reports and news give up after 30 real seconds (the log has every change), not counting time the player
+			// spends reading one of our own dialogs; world-only items wait as long as it takes.
+			local now = ::Time.getRealTimeF();
 			for (local i = this.Queue.len() - 1; i >= 0; i--)
 			{
-				this.Queue[i].Tries++;
-				if (!this.Queue[i].WorldOnly && this.Queue[i].Tries >= 75)
+				local it = this.Queue[i];
+				it.Tries++;
+				if (!("Since" in it) || ours)
+					it.Since <- now;
+				else if (!it.WorldOnly && now - it.Since >= 30.0)
 					this.Queue.remove(i);
 			}
 			if (this.Queue.len() != 0)

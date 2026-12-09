@@ -127,7 +127,7 @@
 			}
 			st.Target = t;
 		}
-		if (_id == "TrainedEye" && ::Contacts.Hunts.unread(_town).len() == 0)
+		if (_id == "TrainedEye" && ::Contacts.Hunts.unread(_town, _c.Influence >= this.getDef(_id).SharpInfluence ? 2 : 1).len() == 0)
 		{
 			st.Reason = ::Contacts.Hunts.recruitsIn(_town).len() == 0 ? "There are no recruits here to size up" : "Has already sized up the recruits here";
 			return st;
@@ -374,8 +374,9 @@
 		k.m.PaymentMult *= def.PayMult;
 		// Review fix: with Reforged's Agent follower the contract was already started inside addContract, its pay
 		// pool fixed before the line above. Raise the pool itself then.
-		if (k.isStarted() && ("Payment" in k.m) && ("Pool" in k.m.Payment))
-			k.m.Payment.Pool *= def.PayMult;
+		local pay = ::Contacts.Contracts.getM(k, "Payment", null);   // bug sweep: "in k.m" can miss inherited fields
+		if (k.isStarted() && pay != null && ("Pool" in pay))
+			pay.Pool *= def.PayMult;
 		local now = ::Time.getVirtualTimeF();
 		if (k.m.TimeOut > now)
 			k.m.TimeOut += ::World.getTime().SecondsPerDay * def.ExtraDays;
@@ -455,8 +456,8 @@
 		}
 		_res.Text = names.len() == 0
 			? format("%s puts the word out, but nobody they send is the kind your company takes on. More recruits will still come to %s over the next %d days.", _c.Name, _town.getName(), def.Days)
-			: format("%s puts the word out among people they trust. Before long, %d of them are waiting to speak with you, and more will come to %s over the next %d days.",
-				_c.Name, names.len(), _town.getName(), def.Days);
+			: format("%s puts the word out among people they trust. Before long, %s waiting to speak with you, and more will come to %s over the next %d days.",
+				_c.Name, names.len() == 1 ? "one of them is" : names.len() + " of them are", _town.getName(), def.Days);
 		foreach (n in names)
 			_res.List.push({ id = 10, icon = "ui/icons/asset_brothers.png", text = n + " is available for hire" });
 		_res.List.push({ id = 11, icon = s.getIcon(), text = _town.getName() + " now has " + s.getName() });

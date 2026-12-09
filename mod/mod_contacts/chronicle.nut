@@ -220,10 +220,10 @@
 	function send( _letter )
 	{
 		local n = ::World.Statistics.createNews();
-		n.set("Kind", _letter.Kind);
-		n.set("UID", _letter.UID);
 		foreach (k, v in _letter.Fields)
 			n.set(k, v);
+		n.set("Kind", _letter.Kind);   // set after the fields: a field named Kind or UID must never replace them (bug sweep)
+		n.set("UID", _letter.UID);
 		::World.Statistics.addNews(this.NewsType, n);
 		this.state().LastDay = this.today();
 		::Contacts.Debug.log("Letter posted: " + _letter.Kind + " from " + _letter.UID);
@@ -242,10 +242,22 @@
 		}
 		if (st.Backlog.len() != 0 && this.pendingCount() < this.MaxPending)
 		{
-			local first = st.Backlog[0];
-			if (first.Urgent || _day - st.LastDay >= this.SpacingDays)
+			// An urgent letter first (bug sweep: it waited behind ordinary ones), else the oldest once spacing allows.
+			local idx = -1;
+			foreach (i, l in st.Backlog)
 			{
-				st.Backlog.remove(0);
+				if (l.Urgent)
+				{
+					idx = i;
+					break;
+				}
+			}
+			if (idx == -1 && _day - st.LastDay >= this.SpacingDays)
+				idx = 0;
+			if (idx != -1)
+			{
+				local first = st.Backlog[idx];
+				st.Backlog.remove(idx);
 				this.send(first);
 			}
 		}
@@ -415,8 +427,13 @@
 				{
 					local a = m.getContact(s.A);
 					local b = m.getContact(s.B);
-					d.Text = format("A hurried note from %s: \"%s is moving against %s. You know them both. Do what you think is right, but do it soon.\"", name, a == null ? "Someone" : a.Name, b == null ? "a friend of mine" : b.Name);
-					d.List.push({ id = 10, icon = ::Contacts.Icons.Bounty, text = "Warn " + (b == null ? "them" : b.Name) + ", help " + (a == null ? "the schemer" : a.Name) + ", or stay out of it (talk to either in their town)" });
+					// Only people the company knows are named (bug sweep: a hidden schemer was named outright).
+					local aName = a != null && a.Known ? a.Name : null;
+					local bName = b != null && b.Known ? b.Name : null;
+					d.Text = format("A hurried note from %s: \"%s is moving against %s.%s Do what you think is right, but do it soon.\"", name,
+						aName == null ? "Someone" : aName, bName == null ? "a friend of mine" : bName, aName != null && bName != null ? " You know them both." : "");
+					d.List.push({ id = 10, icon = ::Contacts.Icons.Bounty, text = "Warn " + (bName == null ? "them" : bName) + ", help " + (aName == null ? "the schemer" : aName)
+						+ ", or stay out of it (talk to " + (aName != null && bName != null ? "either" : "them") + " in their town)" });
 				}
 				break;
 			case "raised":
@@ -427,7 +444,8 @@
 				local o = m.getContact(_n.get("Other"));
 				d.Title = "Back My Claim";
 				d.Text = format("%s writes about %s's seat: \"%s means to take what is mine. Stand with me, and I will not forget it.\"", name, _n.get("Seat"), o == null ? "Another" : o.Name);
-				d.List.push({ id = 10, icon = ::Contacts.Icons.Services.Rank, text = "Back a claim by talking to either of them within 10 days" });
+				local until = _n.has("Until") ? _n.get("Until") : this.today() + 10;
+				d.List.push({ id = 10, icon = ::Contacts.Icons.Services.Rank, text = "Back a claim by talking to either of them within " + ui.days(::Math.max(1, until - this.today())) });
 				if (o != null)
 					d.Characters.push(o.UID);
 				break;
@@ -443,11 +461,13 @@
 				d.Title = "A Patron";
 				d.Text = format("%s writes: \"Three times I asked, and three times your company came through. From now on, consider me your patron. Ask, and you'll find me generous.\"", name);
 				d.List.push({ id = 10, icon = "ui/icons/asset_money.png", text = format("With it came [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
-				d.List.push({ id = 11, icon = ::Contacts.Icons.Services.Discount, text = name + "'s services now cost a quarter less Favor" });
+				if (c != null)
+					d.List.push({ id = 11, icon = ::Contacts.Icons.Services.Discount, text = name + "'s services now cost a quarter less Favor" });
 				break;
 			case "summons":
 				d.Title = "Sent For";
-				d.Text = format("A rider finds the company with a message from %s: \"Come to %s within %d days. There's something I'd rather say in person.\"", name, _n.get("Town"), _n.get("Days"));
+				local left = _n.has("Until") ? ::Math.max(1, _n.get("Until") - this.today()) : _n.get("Days");
+				d.Text = format("A rider finds the company with a message from %s: \"Come to %s within %s. There's something I'd rather say in person.\"", name, _n.get("Town"), ui.days(left));
 				if (c != null && ::Contacts.Life.hasWant(c))
 					d.List.push({ id = 10, icon = ::Contacts.Icons.Want, text = format("%s %s", name, ::Contacts.Life.wantText(c)) });
 				break;

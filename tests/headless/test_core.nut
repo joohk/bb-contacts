@@ -253,7 +253,9 @@ check("2c other losses are untouched", R.beforeRelation(::World.FactionManager.g
 check("2c voice bands", ::Contacts.Voices.band(-60.0) == 0 && ::Contacts.Voices.band(0.0) == 2 && ::Contacts.Voices.band(60.0) == 4);
 foreach (a, lines in ::Contacts.Voices.Lines)
 	check("2c voices: 5 bands x 2 for " + a, lines.len() == 5 && lines.filter(@(_i, _b) _b.len() != 2).len() == 0 && (a in ::Contacts.Archetypes));
-check("2c every archetype has a voice", ::Contacts.Archetypes.keys().filter(@(_i, _a) !(_a in ::Contacts.Voices.Lines)).len() == 0);
+local voiceless = 0;
+foreach (a, _x in ::Contacts.Archetypes) if (!(a in ::Contacts.Voices.Lines)) voiceless++;
+check("2c every archetype has a voice", voiceless == 0);
 check("2c no percent signs in voices", (function() { foreach (a, l in ::Contacts.Voices.Lines) foreach (b in l) foreach (x in b) if (x.find("%") != null) return false; return true; })());
 check("2c greeting", typeof ::Contacts.Voices.greeting(lordR) == "string");
 local ch = ::Contacts.Chronicle;
@@ -368,8 +370,9 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("D86 beating a noble house answers nothing", B.troublesAnswered(town, [1]).len() == 0);
 	local beasts = { getID = @() 78, getSituations = @() [sit("situation.unhold_attacks")] };
 	check("D86 beating beasts answers Unhold Attacks", B.troublesAnswered(beasts, [9]).len() == 1 && B.troublesAnswered(beasts, [7]).len() == 0);
-	local sieged = { getID = @() 79, getSituations = @() [sit("situation.besieged")] };
+	local sieged = { getID = @() 79, getSituations = @() [sit("situation.besieged")], getOwner = @() ::World.FactionManager.getFaction(2) };
 	check("D86 any enemy answers a siege", B.troublesAnswered(sieged, [1]).len() == 1);
+	check("sweep: killing the town's own men doesn't relieve its siege", B.troublesAnswered(sieged, [2]).len() == 0);
 }
 
 // --- D87 trading: what a sale pays and a gift earns
@@ -395,6 +398,18 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("D87 they don't buy what they're neutral about", T.offer(gm, junk).SellCrowns == 0);
 	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [{ getID = @() "situation.unhold_attacks" }] }; };
 	check("D87 beast trouble at home: parts count half again", T.offer(hm, pelt).GiveInfluence == 3.0);
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [] }; };
+	// Bug sweep: previews show only the taste you know of; a hidden refusal neither buys nor adds Influence.
+	::Contacts.Stash.tasteOf = function( _c, _item ) { return { Level = _item.L, Known = false, Trait = null }; };
+	check("sweep: a hidden like isn't priced in the preview", T.offer(gm, cup).SellCrowns == 0 && T.offer(gm, cup).RealSellCrowns == 600);
+	local refused = item("misc.werewolf_pelt", 500, "refuse", true);
+	check("sweep: a hidden refusal neither buys nor credits parts", T.offer(hm, refused).RealSellCrowns == 0 && T.offer(hm, refused).RealPoints == 0.0);
+	// Influence of a batch, item by item, never beats giving one at a time.
+	hm.Influence = 25.0;
+	local one = 0.0;
+	local inf = 25.0;
+	for (local i = 0; i < 6; i++) { local g = 8.0 * ::Math.maxf(0.1, 1.0 - inf / 120.0); inf += g; one += g; }
+	check("sweep: a batch's Influence matches giving one by one", ::abs(T.scaledRun(hm, [8.0, 8.0, 8.0, 8.0, 8.0, 8.0]) - one) < 0.01);
 	::Contacts.Stash.tasteOf = realTaste;
 	::Contacts.Life.getHome = realHome;
 }
@@ -711,6 +726,23 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	::World.getEntityByID = realByID;
 	::World.EntityManager.getSettlements = realSettlements;
 	m.getEntity = realEntity;
+}
+
+// --- bug sweep: trimming tables without table.keys() (absent in the game's Squirrel)
+{
+	local t = { a = 5, b = 1, c = 9, d = 3 };
+	::Contacts.Manager.trimTable(t, 2);
+	check("sweep: trimTable keeps the newest", t.len() == 2 && ("a" in t) && ("c" in t));
+}
+
+// --- bug sweep: a Duke's usual level isn't flattened by world events
+{
+	local duke = mk(1, "lord");
+	duke.Influence = 80.0; duke.InfluenceBase = 80.0;
+	m.addInfluence(duke.UID, 2.0, "an offer done by others", false);
+	check("sweep: a world gain doesn't pull a Duke's usual level down", duke.InfluenceBase >= 80.0);
+	m.addInfluence(duke.UID, -2.0, "a lost patrol", false);
+	check("sweep: a world loss moves it a little, not to base +12", duke.InfluenceBase > 79.0 && duke.InfluenceBase < 80.0);
 }
 
 print(fails == 0 ? "ALL PASS\n" : fails + " FAILED\n");

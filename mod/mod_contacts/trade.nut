@@ -47,22 +47,42 @@
 		return this.isLootedPart(_c, _item) ? ::Contacts.BeastParts[_item.getID()] * this.relevance(_c) : 0.0;
 	}
 
-	// What one item earns from this contact. Uses their real taste (a sale or gift reveals it, as gifts always have).
+	// What one item earns from this contact. Previews use only the taste you know of (bug sweep: prices leaked
+	// hidden tastes); the trade itself uses their real taste, and a sale or gift then reveals it.
 	function offer( _c, _item )
 	{
 		local stash = ::Contacts.Stash;
 		local taste = stash.tasteOf(_c, _item);
-		local share = taste.Level in this.cfg().SellShare ? this.cfg().SellShare[taste.Level] : 0.0;
-		if (this.isLootedPart(_c, _item))
-			share = this.cfg().PartsSellShare;
-		local pts = this.partPoints(_c, _item);
+		local shown = taste.Known ? taste.Level : "neutral";
+		local part = this.isLootedPart(_c, _item);
+		local share = part ? this.cfg().PartsSellShare : (shown in this.cfg().SellShare ? this.cfg().SellShare[shown] : 0.0);
+		local realShare = taste.Level == "refuse" ? 0.0 : (part ? this.cfg().PartsSellShare : (taste.Level in this.cfg().SellShare ? this.cfg().SellShare[taste.Level] : 0.0));
+		local pts = taste.Level == "refuse" ? 0.0 : this.partPoints(_c, _item);
+		local shownPts = this.partPoints(_c, _item);
 		return {
 			Level = taste.Level,
-			Shown = taste.Known ? taste.Level : "neutral",
-			SellCrowns = (_item.getValue() * share).tointeger(),
-			GiveInfluence = pts,
-			SellInfluence = pts * this.cfg().PartsSellInfluenceShare
+			Shown = shown,
+			SellCrowns = (_item.getValue() * share).tointeger(),       // preview
+			RealSellCrowns = (_item.getValue() * realShare).tointeger(),
+			GiveInfluence = shownPts,                                   // preview
+			SellInfluence = shownPts * this.cfg().PartsSellInfluenceShare,
+			RealPoints = pts
 		};
+	}
+
+	// Influence a run of raw gains really adds, each scaled at the Influence the previous one left (gains shrink as
+	// Influence rises). Batches are applied item by item too (bug sweep: one big sum beat giving one at a time).
+	function scaledRun( _c, _raws )
+	{
+		local inf = _c.Influence;
+		local total = 0.0;
+		foreach (r in _raws)
+		{
+			local g = r * ::Math.maxf(0.1, 1.0 - inf / 120.0);
+			inf = ::Math.minf(100.0, inf + g);
+			total += g;
+		}
+		return total;
 	}
 
 	// Everything in the stores this contact would take, grouped by kind (papers and heirlooms one by one), best first.
@@ -80,12 +100,17 @@
 				list.push({ Key = "s" + list.len(), Special = special, Items = [it], Name = stash.itemName(it), Icon = it.getIcon(), Rank = -1 });
 				continue;
 			}
+			if (::Contacts.Heirlooms.isHeirloom(it))
+				continue;   // someone else's family heirloom isn't plain trade goods (bug sweep)
 			if (!stash.isGiftable(it) && !this.isPart(_c, it))
 				continue;
 			local o = this.offer(_c, it);
 			if (o.Shown == "refuse")
 				continue;
-			local key = it.getID() + "|" + stash.itemName(it);   // plain name: Reforged's carries the item's own ID (seen in game: two "Silverware" rows)
+			// Items group only when they'd be priced alike: same kind (plain name; Reforged's raw name carries the item's ID),
+			// same house colors, looted or not (bug sweep: one offer used to stand for items that differ).
+			local house = stash.houseOf(it);
+			local key = it.getID() + "|" + stash.itemName(it) + "|" + (house == null ? "-" : house) + "|" + (this.isLootedPart(_c, it) ? "L" : "-");
 			if (!(key in byKey))
 			{
 				local g = { Key = key, Special = null, Items = [], Name = stash.itemName(it), Icon = it.getIcon(),
@@ -101,8 +126,9 @@
 			if (g.Special != null)
 				continue;
 			local self = this;
-			g.Items.sort(@(_a, _b) (_b.getFlags().has("Contacts.From") ? 1 : 0) <=> (_a.getFlags().has("Contacts.From") ? 1 : 0));
+			g.Items.sort(@(_a, _b) _b.getValue() <=> _a.getValue());   // the best kept first
 			g.Looted <- g.Items.filter(@(_i, _x) self.isLootedPart(_c, _x)).len();
+			g.Offer = this.offer(_c, g.Items[0]);   // the offer of the item actually traded first
 		}
 		list.sort(function( _a, _b ) {
 			if (_a.Rank != _b.Rank)
@@ -126,20 +152,6 @@
 		return ::Math.maxf(0.0, ::Math.minf(v, cfg.GiftCeiling - _c.Favor));
 	}
 
-	function partsInfluence( _c, _items, _share = 1.0 )
-	{
-		local p = 0.0;
-		foreach (it in _items)
-			p += this.partPoints(_c, it) * _share;
-		return p;
-	}
-
-	// The Influence a raw amount would really add (gains shrink as Influence rises).
-	function scaled( _c, _raw )
-	{
-		return _raw * ::Math.maxf(0.1, 1.0 - _c.Influence / 120.0);
-	}
-
 	function revealTaste( _c, _item, _res )
 	{
 		local taste = ::Contacts.Stash.tasteOf(_c, _item);
@@ -151,18 +163,23 @@
 	}
 
 	// Give: one item goes through the gift path (taste lines, show-off, free intel); several count as one gift.
+	// A refusal refuses the lot: nothing is taken and no Influence moves (bug sweep).
 	function give( _c, _items, _town )
 	{
 		local m = ::Contacts.Manager;
 		local stash = ::Contacts.Stash;
-		local pts = this.partsInfluence(_c, _items);
+		local level = stash.tasteOf(_c, _items[0]).Level;
+		if (level == "refuse")
+			return stash.give(_c, _items[0], _town);
+		local raws = [];
+		foreach (it in _items)
+			raws.push(this.offer(_c, it).RealPoints);
 		local res = null;
 		if (_items.len() == 1)
 			res = stash.give(_c, _items[0], _town);
 		else
 		{
 			res = { Text = "", List = [] };
-			local level = stash.tasteOf(_c, _items[0]).Level;
 			local favor = this.giftFavor(_c, _items, level);
 			this.revealTaste(_c, _items[0], res);
 			local name = stash.itemName(_items[0]);
@@ -185,52 +202,64 @@
 			if (favor <= 0)
 				res.Text += " Gifts alone won't win more of their trust: they'll judge you by what you do.";
 		}
-		if (pts > 0)
-		{
-			local inf0 = _c.Influence;
-			m.addInfluence(_c.UID, pts, "trophies from the company's hunts");
-			res.List.push({ id = 11, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color] (word of the beasts you killed gets around)",
-				_c.Name, ::Const.UI.Color.PositiveEventValue, ((_c.Influence - inf0) + 0.5).tointeger()) });
-		}
-		::Contacts.Debug.log(format("Trade: gave %d x %s to %s (parts %.1f)", _items.len(), stash.itemName(_items[0]), _c.Name, pts));
+		this.addPartsInfluence(_c, raws, "word of the beasts you killed gets around", res);
+		::Contacts.Debug.log(format("Trade: gave %d x %s to %s", _items.len(), stash.itemName(_items[0]), _c.Name));
 		return res;
 	}
 
-	// Sell: crowns at their price for what they like or love, a little goodwill, and half a part's Influence.
+	// Part Influence, item by item; one result line with the real change.
+	function addPartsInfluence( _c, _raws, _why, _res )
+	{
+		local inf0 = _c.Influence;
+		foreach (r in _raws)
+			if (r > 0) ::Contacts.Manager.addInfluence(_c.UID, r, "trophies from the company's hunts");
+		local gained = ((_c.Influence - inf0) + 0.5).tointeger();
+		if (gained > 0)
+			_res.List.push({ id = 13, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color] (%s)",
+				_c.Name, ::Const.UI.Color.PositiveEventValue, gained, _why) });
+	}
+
+	// Sell: crowns at their real price for what they like or love. Items they won't pay for stay in your stores
+	// (bug sweep: "sell all" used to hand them over for nothing). Looted parts add half their Influence.
 	function sell( _c, _items )
 	{
 		local m = ::Contacts.Manager;
 		local stash = ::Contacts.Stash;
 		local res = { Text = "", List = [] };
 		local crowns = 0;
+		local sold = [];
+		local raws = [];
 		foreach (it in _items)
-			crowns += this.offer(_c, it).SellCrowns;
-		if (crowns <= 0)
 		{
+			local o = this.offer(_c, it);
+			if (o.RealSellCrowns <= 0)
+				continue;
+			sold.push(it);
+			crowns += o.RealSellCrowns;
+			raws.push(o.RealPoints * this.cfg().PartsSellInfluenceShare);
+		}
+		if (sold.len() == 0)
+		{
+			this.revealTaste(_c, _items[0], res);
 			res.Text = _c.Name + " shakes their head. \"Not something I'd pay for.\"";
 			return res;
 		}
-		local pts = this.partsInfluence(_c, _items, this.cfg().PartsSellInfluenceShare);
-		local name = stash.itemName(_items[0]);
-		this.revealTaste(_c, _items[0], res);
-		foreach (it in _items)
+		local name = stash.itemName(sold[0]);
+		this.revealTaste(_c, sold[0], res);
+		foreach (it in sold)
 			::World.Assets.getStash().remove(it);
 		::World.Assets.addMoney(crowns);
 		if (this.cfg().SaleFavor > 0)
 			m.addFavor(_c.UID, this.cfg().SaleFavor, "a fair deal", false);
-		m.remember(_c, "Bought " + ::Contacts.UI.counted(_items.len(), name) + " from you", this.cfg().SaleFavor);
-		res.List.insert(0, { id = 10, icon = "ui/items/" + _items[0].getIcon(), text = "You sell " + ::Contacts.UI.counted(_items.len(), name) });
+		m.remember(_c, "Bought " + ::Contacts.UI.counted(sold.len(), name) + " from you", this.cfg().SaleFavor);
+		res.List.insert(0, { id = 10, icon = "ui/items/" + sold[0].getIcon(), text = "You sell " + ::Contacts.UI.counted(sold.len(), name) });
 		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("You receive [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
-		if (pts > 0)
-		{
-			local inf0 = _c.Influence;
-			m.addInfluence(_c.UID, pts, "trophies from the company's hunts");
-			res.List.push({ id = 13, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color] (they'll sell them on with your name attached)",
-				_c.Name, ::Const.UI.Color.PositiveEventValue, ((_c.Influence - inf0) + 0.5).tointeger()) });
-		}
+		if (sold.len() < _items.len())
+			res.List.push({ id = 12, icon = "ui/icons/warning.png", text = format("They wouldn't pay for the other %d; you keep them", _items.len() - sold.len()) });
+		this.addPartsInfluence(_c, raws, "they'll sell them on with your name attached", res);
 		res.Text = format("%s counts out the coin without haggling much. \"%s. Good doing business with you.\"", _c.Name,
-			_items.len() == 1 ? "A fair price for it" : "A fair price for the lot");
-		::Contacts.Debug.log(format("Trade: sold %d x %s to %s for %d crowns (parts %.1f)", _items.len(), name, _c.Name, crowns, pts));
+			sold.len() == 1 ? "A fair price for it" : "A fair price for the lot");
+		::Contacts.Debug.log(format("Trade: sold %d x %s to %s for %d crowns", sold.len(), name, _c.Name, crowns));
 		return res;
 	}
 };

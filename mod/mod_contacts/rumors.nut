@@ -340,11 +340,12 @@
 				continue;
 			local text;
 			local act = null;
-			if (_x.Tier == 0)
-				text = "Someone's paying men to watch " + (b.Known ? this.person(b) + "'s" : "a certain") + " door " + this.where(b, _x) + ". Nobody will say who.";
+			// Bug sweep: only those the patrons would name are named (schemers can be people who work out of sight).
+			if (_x.Tier == 0 || (!this.named(a, _x) && !this.named(b, _x)))
+				text = "Someone's paying men to watch " + (this.named(b, _x) ? this.person(b) + "'s" : "a certain") + " door " + this.where(b, _x) + ". Nobody will say who.";
 			else
 			{
-				text = "They say " + this.person(a) + " is paying men to watch " + this.person(b) + "'s comings and goings. Something's brewing.";
+				text = "They say " + this.subject(a, _x) + " is paying men to watch " + (this.named(b, _x) ? this.person(b) + "'s" : "someone's") + " comings and goings. Something's brewing.";
 				if (_x.Tier >= 2)
 					text += " It comes to a head within " + this.days(s.FuseDay - _x.Day) + (s.Lethal ? ", and " + this.danger("it's meant to end in blood") + "." : ".");
 				text += " A word to either of them, while there's time.";
@@ -390,7 +391,7 @@
 				continue;
 			local kind = F.Cfg.Types[f.Type].Name.tolower();
 			local text;
-			if (_x.Tier == 0 && !(a.Known && b.Known))
+			if ((_x.Tier == 0 && !(a.Known && b.Known)) || !this.named(a, _x) || !this.named(b, _x))   // bug sweep: no hidden names
 				text = "There's bad blood between two of the great and good " + (a.HomeID == _x.SID || b.HomeID == _x.SID ? "here" : "not far from here")
 					+ ": " + ::Contacts.UI.article(kind) + " " + kind + ". Folk are picking sides.";
 			else
@@ -671,6 +672,15 @@
 			local t = ::World.getEntityByID(e.S);
 			if (::MSU.isNull(t) || (e.S != _x.SID && t.getTile().getDistanceTo(_x.Tile) > this.Cfg.NewsTiles))
 				continue;
+			// News of people who work out of sight stays out of the taproom unless you know them (bug sweep).
+			local hidden = false;
+			foreach (uid in [e.A, e.B])
+			{
+				local c = uid == -1 ? null : ::Contacts.Manager.getContact(uid);
+				hidden = hidden || (c != null && !c.Known && !::Contacts.Manager.isPublic(c));
+			}
+			if (hidden)
+				continue;
 			local text = this.clean(C.text(e));
 			foreach (pair in [[e.A, e.AN], [e.B, e.BN]])
 			{
@@ -807,8 +817,9 @@
 		local rumor = this.intro(_tavern, x) + "\n\n"
 			+ (r.Raw ? r.Text : this.color("\"" + r.Text + "\"", this.Cfg.Colors.Speech)) + "\n\n";
 		_tavern.m.LastRumor = rumor;
-		if ("MV_LastRumorFlag" in _tavern.m)   // Modular Vanilla keeps the last rumor across saves
-			town.getFlags().set(_tavern.m.MV_LastRumorFlag, rumor);
+		local flag = ::Contacts.Contracts.getM(_tavern, "MV_LastRumorFlag", null);   // Modular Vanilla keeps the last rumor across saves
+		if (flag != null)
+			town.getFlags().set(flag, rumor);
 		return rumor;
 	}
 };

@@ -22,9 +22,11 @@
 		::Contacts.Contracts.CallStack = [];
 		// Queued dialogs belong to the campaign they came from (council bug B2).
 		::Contacts.UI.Queue = [];
+		::Contacts.UI.CheckPending = false;
 		::Contacts.UI.QueuedHunters = {};
 		::Contacts.Battle.CurrentAction = null;
 		::Contacts.Battle.Record = {};
+		::Contacts.Feuds.Watch = [];   // references from the old campaign
 		::Contacts.Battle.InPlayerBattle = false;
 		::Contacts.Writs.Refunds = {};
 		::Contacts.Stash.LastSwap = null;
@@ -326,6 +328,27 @@
 		return n;
 	}
 
+	// Keep a table to at most _max entries. Values are days (or other numbers): the smallest go first. The game's
+	// The game's Squirrel 3.0 tables have no keys method (bug sweep), so this walks the table instead.
+	function trimTable( _t, _max )
+	{
+		while (_t.len() > _max)
+		{
+			local oldest = null;
+			local low = null;
+			foreach (k, v in _t)
+			{
+				local n = typeof v == "integer" || typeof v == "float" ? v : 0;
+				if (oldest == null || n < low)
+				{
+					oldest = k;
+					low = n;
+				}
+			}
+			delete _t[oldest];
+		}
+	}
+
 	function key( _uid )
 	{
 		return "c" + _uid;
@@ -534,8 +557,12 @@
 			local move = b.WorldShiftShare * _delta;
 			move = ::Math.maxf(-b.WorldShiftCap - c.WorldShift.Sum, ::Math.minf(b.WorldShiftCap - c.WorldShift.Sum, move));
 			c.WorldShift.Sum += move;
+			// The band limits how far world events push the usual level, but never pulls one that's legitimately
+			// outside it (a Duke, a risen lord, a sponsor) back in (bug sweep: it flattened every Duke to base +12).
 			local arch = ::Contacts.Archetypes[c.Archetype].BaseInfluence.tofloat();
-			c.InfluenceBase = ::Math.maxf(arch - b.WorldShiftRange, ::Math.minf(arch + b.WorldShiftRange, c.InfluenceBase + move));
+			local lo = ::Math.minf(c.InfluenceBase, arch - b.WorldShiftRange);
+			local hi = ::Math.maxf(c.InfluenceBase, arch + b.WorldShiftRange);
+			c.InfluenceBase = ::Math.maxf(lo, ::Math.minf(hi, c.InfluenceBase + move));
 		}
 		c.Influence = this.clampInfluence(c.Influence + _delta);
 		if (!("InfluencePeak" in c) || c.Influence > c.InfluencePeak)
@@ -706,6 +733,10 @@
 	{
 		this.State = this.newState();
 		this.EntityToUID = {};
+		// Added mid-campaign: the company's origin is long behind it (bug sweep: it was applied around wherever the
+		// party stood, as old saves never are).
+		if (_reason != "new campaign")
+			this.State.OriginApplied = true;
 
 		foreach (f in ::World.FactionManager.getFactions())
 		{
@@ -1174,6 +1205,7 @@
 		if ("Pending" in this.State && this.State.Pending != null)
 			::Contacts.Contracts.Pending = this.State.Pending;
 		this.normalizeState();
+		::Contacts.safeCall("writ refunds on load", @() ::Contacts.Writs.restoreRelations());   // a refund saved mid-attack
 		try
 		{
 			this.migrate();

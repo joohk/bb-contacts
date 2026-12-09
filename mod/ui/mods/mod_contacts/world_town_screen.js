@@ -111,7 +111,8 @@ WorldTownScreenHireDialogModule.prototype.updateDetailsPanel = function (_elemen
 	else
 	{
 		box.addClass('is-hint');
-		box.append($('<div class="contacts-talent-hint text-font-normal font-bottom-shadow font-color-description"/>').text('Sized up by your contact: try him out'));
+		// Bug sweep: the long line was cut off at "Sized up by your contact:"; smaller, shorter, allowed to wrap.
+		box.append($('<div class="contacts-talent-hint text-font-small font-bottom-shadow font-color-description"/>').text('Talents read by your contact: try him out to see them'));
 	}
 	costs.append(box);
 };

@@ -241,7 +241,7 @@
 				informant = o;
 		}
 		if (informant != null)
-			::Contacts.Letters.post("scheme", informant.UID, { SchemeID = _s.ID });
+			::Contacts.Letters.post("scheme", informant.UID, { SchemeID = _s.ID }, true);   // urgent: useless after the fuse (bug sweep)
 	}
 
 	function schemeText( _s )
@@ -442,9 +442,9 @@
 		this.st().Contests.push(c);
 		::Contacts.Chronicle.add({ K = "custom", A = claimant.UID, B = _heir.UID, T = claimant.Name + " contests " + _heir.Name + "'s claim to " + _deadName + "'s seat." });
 		if (claimant.Known)
-			::Contacts.Letters.post("claim", claimant.UID, { Other = _heir.UID, Seat = _deadName }, true);
+			::Contacts.Letters.post("claim", claimant.UID, { Other = _heir.UID, Seat = _deadName, Until = c.EndDay }, true);
 		if (_heir.Known)
-			::Contacts.Letters.post("claim", _heir.UID, { Other = claimant.UID, Seat = _deadName }, true);
+			::Contacts.Letters.post("claim", _heir.UID, { Other = claimant.UID, Seat = _deadName, Until = c.EndDay }, true);
 		::Contacts.Debug.log("Succession contested: " + claimant.Name + " against " + _heir.Name);
 	}
 

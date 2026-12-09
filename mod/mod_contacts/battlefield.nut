@@ -138,6 +138,18 @@
 	}
 
 	// ---------------------------------------------------------------- battle record (PC)
+	// Whether the company made this kill. Bleeding and other damage over time report the victim (or nobody) as the
+	// killer, and in Reforged they are a main way to kill; in a tactical fight an enemy dying that way is the
+	// company's work (bug sweep: such kills lost champion bounties).
+	function byCompany( _actor, _killer )
+	{
+		if (_killer != null && !::MSU.isNull(_killer) && _killer.getID() != _actor.getID())
+			return _killer.isPlayerControlled();
+		if (!::Tactical.isActive())
+			return false;
+		try { return !_actor.isAlliedWithPlayer(); } catch (e) { return false; }
+	}
+
 	function onActorKilled( _actor, _killer )
 	{
 		if (::Contacts.Manager.State == null)
@@ -150,7 +162,7 @@
 		if (!(id in this.Record))
 			this.Record[id] <- { Killed = 0, ByPlayer = 0 };
 		this.Record[id].Killed++;
-		if (_killer != null && !::MSU.isNull(_killer) && _killer.isPlayerControlled())
+		if (this.byCompany(_actor, _killer))
 			this.Record[id].ByPlayer++;
 	}
 
@@ -238,21 +250,27 @@
 		local m = ::Contacts.Manager;
 		if (m.State == null || _snap == null)
 			return;
+		::Contacts.safeCall("forget ai battle", @() ::Contacts.Feuds.forgetPlayerBattle(_snap));
 		local cfg = this.cfg();
 		local savedCaravan = ::World.Statistics.getFlags().get("LastCombatSavedCaravan") == true;
+		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		local notes = [];
 		local playerWon = true;
 		local wildBeaten = null;
 		local defended = null;
 		local writsEarned = {};
+		local thanked = {};   // owners already thanked for fighting beside them in this battle
 
+		foreach (e in _snap.Parties)
+		{
+			if (!e.Allied && !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0)
+				playerWon = false;   // known before any thanks are given (bug sweep)
+		}
 		foreach (e in _snap.Parties)
 		{
 			local alive = !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0;
 			local rec = e.ID in this.Record ? this.Record[e.ID] : { Killed = 0, ByPlayer = 0 };
-			if (!e.Allied && alive)
-				playerWon = false;
 			if (!e.Allied && !alive && this.isWild(e.Faction))
 				wildBeaten = e;
 			// Writ: the house's enemies you beat earn the writ-giver's thanks.
@@ -277,8 +295,10 @@
 					m.addInfluence(c.UID, cfg.DestroyedInfluence, "their " + e.Name + " destroyed by you");
 				notes.push(c.UID);
 			}
-			else if (e.Allied && alive)
+			else if (e.Allied && alive && playerWon && !(c.UID in thanked))
 			{
+				// Bug sweep: only a won fight counts (joining and retreating at once farmed this), once per owner.
+				thanked[c.UID] <- true;
 				local gain = (e.IsCaravan && savedCaravan) ? cfg.SavedCaravanFavor : cfg.BesideFavor;
 				m.addFavor(c.UID, gain, e.IsCaravan && savedCaravan ? "you saved their caravan" : "you fought beside their men", true);
 				m.remember(c, e.IsCaravan && savedCaravan ? "You saved their caravan" : "You fought beside their men", gain);
@@ -331,14 +351,14 @@
 			}
 			::Contacts.safeCall("troubles", @() ::Contacts.Battle.troubles(beaten, _snap.PlayerTile, notes));
 		}
-		::Contacts.safeCall("trade wars", @() ::Contacts.Battle.tradeAndFeuds(_snap, savedCaravan, notes));
+		::Contacts.safeCall("trade wars", @() ::Contacts.Battle.tradeAndFeuds(_snap, savedCaravan && playerWon, notes, playerWon));
 
 		foreach (fid, n in writsEarned)
 			::Contacts.Writs.onEnemiesBeaten(fid, n);
 		::Contacts.Writs.restoreRelations();
 
 		local report = m.Report;
-		m.Report = null;
+		m.Report = outerReport;
 		this.Record = {};
 		if (notes.len() != 0 && report.len() != 0)
 		{
@@ -381,14 +401,19 @@
 			{
 				local hit = false;
 				if (who.find("*") != null)
-					hit = true;   // every party you beat was an enemy
+				{
+					// Any enemy, but not the town's own side (bug sweep: attacking its militia "relieved" the siege).
+					local owner = _town.getOwner();
+					hit = owner == null || (fid != owner.getID() && !::World.FactionManager.isAllied(fid, owner.getID()));
+				}
 				else if (who.find("raider") != null)
 				{
 					local g = ::Contacts.Feuds.st().Grievances;
 					local key = "s" + _town.getID();
 					if (key in g)
 						foreach (gr in g[key]) hit = hit || gr.By == fid;
-					hit = hit || this.isWild(fid);
+					else
+						hit = this.isWild(fid);   // no record of who raided it: any raiders will do
 				}
 				else
 					hit = this.factionIs(fid, who);
@@ -452,7 +477,8 @@
 					continue;
 				}
 				local label = ::Contacts.UI.plainText(::Contacts.Contracts.getM(sit, "Name", sit.getID()));
-				names.push(label);
+				if (names.find(label) == null)
+					names.push(label);   // stacked hardships are named once
 				if (sit.getID() in ::Contacts.SituationInfluence)
 					foreach (arch, d in ::Contacts.SituationInfluence[sit.getID()]) if (d < 0) hurt[arch] <- true;
 				// Relief: the hardship passes sooner (contract-bound ones keep their own clock).
@@ -477,10 +503,12 @@
 
 	// Caravans raided or saved by the company sway fences, guildmasters and thief-takers nearby; destroying a feud
 	// side's men helps the other side, and fighting beside them helps them (in a Trade Dispute, that's a trade war).
-	function tradeAndFeuds( _snap, _savedCaravan, _notes )
+	function tradeAndFeuds( _snap, _savedCaravan, _notes, _won = true )
 	{
 		local m = ::Contacts.Manager;
 		local cfg = this.cfg();
+		local pushed = {};   // each feud moves once per battle, whatever the number of parties (bug sweep)
+		local swayed = {};   // each nearby contact reacts once per battle
 		foreach (e in _snap.Parties)
 		{
 			local alive = !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0;
@@ -492,7 +520,7 @@
 				local ownerUID = e.Owner == null ? -1 : e.Owner.UID;
 				foreach (c in m.State.Contacts)
 				{
-					if (c.UID == ownerUID || !c.Known)
+					if (c.UID == ownerUID || !c.Known || (c.UID in swayed))
 						continue;
 					local home = ::Contacts.Life.getHome(c);
 					if (home == null || home.getTile().getDistanceTo(_snap.PlayerTile) > cfg.TradeRadius)
@@ -518,6 +546,7 @@
 					}
 					if (favor != 0.0)
 					{
+						swayed[c.UID] <- true;
 						m.addFavor(c.UID, favor, why, false);
 						_notes.push(c.UID);
 					}
@@ -527,13 +556,19 @@
 			if (e.Owner != null)
 			{
 				local f = ::Contacts.Feuds.feudOf(e.Owner.UID);
-				if (f != null)
+				if (f != null && !(("f" + f.ID) in pushed))
 				{
 					local side = ::Contacts.Feuds.sideOf(f, e.Owner.UID);
 					if (!e.Allied && rec.ByPlayer > 0 && !alive)
+					{
+						pushed["f" + f.ID] <- true;
 						::Contacts.Feuds.push(f, -side * cfg.FeudBattlePush, -side);   // their losses are the rival's gain
-					else if (e.Allied && alive)
+					}
+					else if (e.Allied && alive && _won)
+					{
+						pushed["f" + f.ID] <- true;
 						::Contacts.Feuds.push(f, side * cfg.FeudBattlePush, side);
+					}
 				}
 			}
 		}
@@ -608,6 +643,7 @@
 
 	function expire( _day )
 	{
+		::Contacts.safeCall("writ refunds", @() ::Contacts.Writs.restoreRelations());   // anything left from an attack called off
 		local l = this.list();
 		local gone = [];
 		foreach (k, w in l)
@@ -642,7 +678,15 @@
 	// with them. Vanilla's "Attacked them" wipe must still happen (it is what makes their men hostile in battle), so
 	// the old relation is restored once the battle is over; the -0.5 per kill (no reason text) is skipped outright.
 	// Returns true when the change should be skipped.
-	Refunds = {},   // runtime: faction ID -> relation before the attack
+	Refunds = {},   // unused since the bug sweep: refunds are saved in State.WritRefunds ("f<id>" -> relation)
+
+	function refunds()
+	{
+		local s = ::Contacts.Manager.State;
+		if (!("WritRefunds" in s) || s.WritRefunds == null)
+			s.WritRefunds <- {};
+		return s.WritRefunds;
+	}
 
 	function beforeRelation( _faction, _r, _reason )
 	{
@@ -659,8 +703,9 @@
 				continue;
 			if (isWipe)
 			{
-				if (!(target in this.Refunds))
-					this.Refunds[target] <- _faction.getPlayerRelation();
+				local r = this.refunds();
+				if (!(("f" + target) in r))
+					r["f" + target] <- _faction.getPlayerRelation();   // saved with the game (bug sweep: a reload or a cancelled attack lost it)
 				::Contacts.Debug.log("Writ: relation with " + _faction.getName() + " will be restored after the battle");
 				return false;
 			}
@@ -669,17 +714,26 @@
 		return false;
 	}
 
+	// After the battle, and also at the next new day and on load, so an attack called off at the combat dialog or a
+	// reload never leaves the relation wiped.
 	function restoreRelations()
 	{
-		foreach (fid, rel in this.Refunds)
+		if (::Contacts.Manager.State == null)
+			return;
+		local r = this.refunds();
+		foreach (key, rel in r)
 		{
-			local f = ::World.FactionManager.getFaction(fid);
+			local f = ::World.FactionManager.getFaction(key.slice(1).tointeger());
 			if (f == null)
 				continue;
 			f.setPlayerRelation(rel);
 			f.updatePlayerRelation();
-			::Contacts.Debug.log(format("Writ: relation with %s restored to %.1f", f.getName(), rel));
+			::Contacts.Debug.log(format("Writ: relation with %s restored to %.1f", ::Contacts.UI.plainText(f.getName()), rel));
 		}
-		this.Refunds = {};
+		local done = [];
+		foreach (key, rel in r)
+			done.push(key);
+		foreach (key in done)
+			delete r[key];   // not clear(): keep to what the game's Squirrel 3.0 surely has
 	}
 };

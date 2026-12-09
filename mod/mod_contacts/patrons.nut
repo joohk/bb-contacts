@@ -10,7 +10,8 @@
 		ChanceWeight = 2,
 		Titles = ["the Flayer", "the Butcher", "Bloodhand", "the Wolf", "Ironjaw", "the Scourge", "Crowsbane", "the Red"]
 	},
-	KilledThisBattle = [],   // runtime: champion names killed by the company in the current battle
+	KilledThisBattle = [],
+	ProofItems = [],      // runtime: instance IDs of the champion's own gear   // runtime: champion names killed by the company in the current battle
 
 	function today()
 	{
@@ -96,7 +97,7 @@
 	// PC: who the company killed (called from the battle record).
 	function onActorKilled( _actor, _killer )
 	{
-		if (_killer == null || ::MSU.isNull(_killer) || !_killer.isPlayerControlled())
+		if (!::Contacts.Battle.byCompany(_actor, _killer))
 			return;
 		local name = _actor.getName();
 		foreach (c in ::Contacts.Manager.State.Contacts)
@@ -104,6 +105,8 @@
 			if (::Contacts.Life.hasWant(c) && c.Want.Type == "champion" && c.Want.Champion == name)
 			{
 				this.KilledThisBattle.push(name);
+				// His own gear, to mark as proof (bug sweep: every named item in the loot was marked).
+				try { foreach (it in _actor.getItems().getAllItems()) if (it != null) this.ProofItems.push(it.getInstanceID()); } catch (e) {}
 				local crowns = c.Want.Crowns;
 				::World.Assets.addMoney(crowns);
 				::Contacts.Life.fulfillWant(c, "you killed " + name + " (and collected " + crowns + " crowns)");
@@ -117,11 +120,18 @@
 		if (this.KilledThisBattle.len() == 0)
 			return;
 		local name = this.KilledThisBattle[0];
+		local mine = this.ProofItems;
 		this.KilledThisBattle = [];
+		this.ProofItems = [];
+		local day = ::Contacts.Stash.today();
 		foreach (it in _container.getItems())
 		{
-			if (it != null && it.isItemType(::Const.Items.ItemType.Named))
-				it.getFlags().set("Contacts.From", name + ", the champion you were paid to kill");
+			if (it == null || !it.isItemType(::Const.Items.ItemType.Named))
+				continue;
+			if (mine.len() != 0 && mine.find(it.getInstanceID()) == null)
+				continue;   // someone else's named piece
+			it.getFlags().set("Contacts.From", name + ", the champion you were paid to kill");
+			it.getFlags().set("Contacts.Day", day);   // bug sweep: the tooltip read a missing day
 		}
 	}
 

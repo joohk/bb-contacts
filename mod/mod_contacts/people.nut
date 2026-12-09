@@ -142,8 +142,11 @@
 		flags.set("ContactsTieKind", tie[1]);
 		local wasKnown = best.Known;
 		best.Known = true;   // a new way to meet people (D28)
-		m.addFavor(best.UID, tie[2], "you hired " + _bro.getName(), false);
-		m.remember(best, (tie[2] >= 0 ? "Glad you took on " : "Heard you took on ") + _bro.getName(), tie[2]);
+		// Hiring their people pleases them, but like gifts it can't buy trust past the gift ceiling (bug sweep).
+		local gain = tie[2] > 0 ? ::Math.maxf(0.0, ::Math.minf(tie[2], ::Contacts.Config.Stash.GiftCeiling - best.Favor)) : tie[2];
+		if (gain != 0)
+			m.addFavor(best.UID, gain, "you hired " + _bro.getName(), false);
+		m.remember(best, (tie[2] >= 0 ? "Glad you took on " : "Heard you took on ") + _bro.getName(), gain);
 		::Contacts.Debug.log(format("Tie: %s (%s) is %s %s%s", _bro.getName(), bg.getID(), tie[1], best.Name, wasKnown ? "" : " (now known)"));
 	}
 
@@ -177,7 +180,7 @@
 			return;
 		m.addFavor(t.C.UID, this.DeathFavor, _bro.getName() + " died in your service", false);
 		m.remember(t.C, _bro.getName() + " died in your company's service", this.DeathFavor);
-		::Contacts.Letters.post("brodeath", t.C.UID, { Bro = _bro.getName(), Kind = t.Kind }, true);
+		::Contacts.Letters.post("brodeath", t.C.UID, { Bro = ::Contacts.UI.plainText(_bro.getName()), Tie = t.Kind }, true);
 	}
 
 	// A contact dies: the brothers tied to them mourn.

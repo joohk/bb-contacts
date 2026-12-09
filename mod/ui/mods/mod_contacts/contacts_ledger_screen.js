@@ -17,6 +17,7 @@ var ContactsLedgerScreen = function ()
 	this.mButtons = {};
 	this.mData = null;
 	this.mSelectedUID = -1;
+	this.mShowingChronicle = false;   // bug sweep: a list refresh no longer replaces the Chronicle with the first entry
 	this.mFilters = { Text: '', Type: 0, Faction: 0, Sort: 0, ReadyOnly: false };
 	this.mTypeOptions = [];
 	this.mFactionOptions = [];
@@ -218,6 +219,8 @@ ContactsLedgerScreen.prototype.refreshList = function ()
 	}
 	this.mCountLabel.html(list.length + ' shown');
 
+	if (this.mShowingChronicle === true && selected === null)
+		return;   // the Chronicle stays open until a contact is picked
 	if (selected === null && list.length > 0)
 		selected = this.mListScrollContainer.find('.list-entry:first');
 	this.selectEntry(selected, true);
@@ -302,6 +305,7 @@ ContactsLedgerScreen.prototype.selectEntry = function (_element, _scroll)
 		this.mDetails.append($('<div class="contacts-ledger-empty title-font-normal font-color-description">Nobody matches.</div>'));
 		return;
 	}
+	this.mShowingChronicle = false;
 	_element.addClass('is-selected');
 	if (_scroll === true)
 		this.mListContainer.scrollListToElement(_element);
@@ -446,7 +450,12 @@ ContactsLedgerScreen.prototype.showDetails = function (_c)
 		chip.append($('<span/>').html(link.Name + ' (' + link.Kind + ')'));
 		chip.bindTooltip(ContactsLedgerScreen.contactTooltip(link.UID));
 		if (known)
-			chip.click({ uid: link.UID }, function (_e) { self.selectByUID(_e.data.uid); });
+			chip.click({ uid: link.UID }, function (_e)
+			{
+				// The chip goes with the old page: close its tooltip first, or it can stay on screen (bug sweep).
+				try { Screens.Tooltip.getModule('TooltipModule').hideTooltip(); } catch (_err) {}
+				self.selectByUID(_e.data.uid);
+			});
 		chips.append(chip);
 	}
 };
@@ -455,6 +464,7 @@ ContactsLedgerScreen.prototype.showChronicle = function ()
 {
 	this.mListContainer.deselectListEntries();
 	this.mSelectedUID = -1;
+	this.mShowingChronicle = true;
 	var d = this.mDetails;
 	d.empty();
 	d.scrollTop(0);

@@ -21,7 +21,7 @@
 		sit.setContact(_c);
 		home.addSituation(sit, days);
 		_c.Summons <- { Until = this.today() + days, Town = home.getID() };
-		::Contacts.Letters.post("summons", _c.UID, { Town = home.getName(), Days = days }, true);
+		::Contacts.Letters.post("summons", _c.UID, { Town = home.getName(), Days = days, Until = _c.Summons.Until }, true);
 		::Contacts.Debug.log("Summons: " + _c.Name + " awaits you in " + home.getName());
 		return true;
 	}

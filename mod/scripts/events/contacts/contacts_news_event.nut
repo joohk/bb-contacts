@@ -90,7 +90,8 @@ this.contacts_news_event <- this.inherit("scripts/events/event", {
 		if ("WarnUID" in d)
 		{
 			::Contacts.Life.onBountyWarningShown(d.WarnUID);
-			delete ::Contacts.UI.QueuedHunters["warn" + d.WarnUID];
+			if (("warn" + d.WarnUID) in ::Contacts.UI.QueuedHunters)
+				delete ::Contacts.UI.QueuedHunters["warn" + d.WarnUID];
 		}
 		local m = ::Contacts.Manager;
 		_screen.Text = "[img]gfx/ui/events/event_20.png[/img]" + d.Text;
