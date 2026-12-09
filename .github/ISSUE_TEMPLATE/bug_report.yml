@@ -1,0 +1,38 @@
+name: Bug report
+description: Something broke, behaved wrong, or showed odd text.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Before you file: on the world map press **Ctrl+Shift+9** (the mod's self-check) and **Ctrl+Shift+1** (writes every contact's state to the log). Then attach the game's `log.html` (in `Documents/Battle Brothers/`).
+  - type: input
+    id: version
+    attributes:
+      label: Contacts version
+      description: From the release you downloaded, or the mod's settings page.
+      placeholder: "0.19.0"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you saw, and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The steps, as far as you know them (where you were, who you talked to, what you clicked).
+  - type: textarea
+    id: mods
+    attributes:
+      label: Other mods
+      description: Your mod list, especially anything that changes towns, contracts, the hiring screen or taverns.
+  - type: textarea
+    id: log
+    attributes:
+      label: log.html
+      description: Drag the file in here, after Ctrl+Shift+9 and Ctrl+Shift+1.

@@ -1,0 +1,718 @@
+// Headless tests for contact logic (run: tools/test_headless.sh). Uses the official Squirrel 3.2 interpreter with
+// small stubs for the game API (stubs.nut). Covers what is hard to reach in game at 1-4 fps.
+dofile("stubs.nut");
+local root = "../../mod/mod_contacts/";
+foreach (f in ["config.nut", "manager.nut", "debug.nut", "contracts.nut", "ui.nut", "life.nut", "battlefield.nut", "stash.nut", "ranks.nut", "chronicle.nut", "voices.nut", "world.nut", "documents.nut", "feuds.nut", "people.nut", "intrigue.nut", "patrons.nut", "polish.nut", "pinnacle.nut", "trade.nut", "rumors.nut"])
+	dofile(root + f);
+
+local fails = 0;
+local function check( _name, _cond )
+{
+	if (!_cond)
+	{
+		print("FAIL " + _name + "\n");
+		fails++;
+	}
+}
+
+local m = ::Contacts.Manager;
+local function mk( _fid, _arch = "lord" )
+{
+	local uid = m.State.NextUID++;
+	m.State.Contacts[m.key(uid)] <- { UID = uid, Archetype = _arch, IsExtra = false, FactionID = _fid, HomeID = -1, Name = "C" + uid,
+		Influence = 50.0, InfluenceBase = 50.0, Favor = 0.0, Known = true, Traits = [], Cooldowns = {}, CreatedDay = 0, PredecessorUID = -1 };
+	return m.getContact(uid);
+}
+
+// --- ripple, standing, labels (from the robustness review's scratch test)
+m.State = m.newState();
+foreach (fid in [1, 1, 2, 2])
+	mk(fid);
+m.addLink(1, 2, 70);
+m.addLink(1, 3, -60);
+m.addFavor(1, 10.0, "test", true);
+check("patron +10", m.getContact(1).Favor == 10.0);
+// D33: ripple = 50% x |score| / 100 -> ally 70: +3.5, enemy -60: -3.0
+check("ally ripple +3.5", m.getContact(2).Favor == 3.5);
+check("enemy ripple -3", m.getContact(3).Favor == -3.0);
+check("unlinked untouched", m.getContact(4).Favor == 0.0);
+check("standing faction 2", m.getStanding(m.getContact(3)) == -3.0 + 0.5 * 20.0);
+check("label", m.getFavorLabel(100.0) == "Allied" && m.getFavorLabel(-100.0) == "Hostile");
+
+// --- outcome classification
+local k = ::Contacts.Contracts;
+local fake = { getFaction = function() { return 2; } };
+check("cancel", k.classify(fake, true, { Total = -10.0, Reasons = ["Broke a contract"] }) == "cancel");
+check("fail", k.classify(fake, true, { Total = -20.0, Reasons = ["Failed"] }) == "fail");
+check("civ success", k.classify(fake, false, { Total = 10.0, Reasons = ["x"] }) == "success");
+check("civ poor", k.classify(fake, false, { Total = 5.0, Reasons = ["x"] }) == "poor");
+
+// --- report collection: every Favor change while Report is set, ripple included
+m.Report = [];
+m.addFavor(1, 4.0, "report", true);
+check("report collects patron + 2 ripples", m.Report.len() == 3);
+m.Report = null;
+
+// --- memory ring buffer and ripple memories
+local c1 = m.getContact(1);
+for (local i = 0; i < 8; i++)
+	m.remember(c1, "deed " + i, 1.0);
+check("memory capped at 5", c1.Memory.len() == 5 && c1.Memory[0].Text == "deed 3" && c1.Memory[4].Text == "deed 7");
+m.addFavor(1, 10.0, "big", true);
+local c2 = m.getContact(2);
+check("ripple >= 2 is remembered", ("Memory" in c2) && c2.Memory.len() >= 1 && c2.Memory.top().Text.find("helped their") != null);
+
+// --- D34 Influence: gains shrink near the top, peak tracked, help remembered for the drift hold
+local c3 = m.getContact(3);
+c3.Influence = 60.0;
+m.addInfluence(3, 4.0, "test");
+check("gain at 60 halves (+2)", c3.Influence == 62.0);
+check("peak tracked", c3.InfluencePeak == 62.0);
+check("last helped day set", ("LastHelpedDay" in c3) && c3.LastHelpedDay == 1);
+m.addInfluence(3, -2.0, "loss");
+check("losses are not shrunk", c3.Influence == 60.0 && c3.InfluencePeak == 62.0);
+
+// --- services config: Work is first, costs no Favor; gates raised
+check("work first", ::Contacts.Config.ServiceOrder[0] == "Work" && ::Contacts.Config.Services.Work.FavorCost == 0.0);
+check("recruits gate 35", ::Contacts.Config.Services.Recruits.Influence == 35.0);
+check("every contract action maps to a contract family somewhere", (function() {
+	local fams = {};
+	foreach (a, list in ::Contacts.ContractFamilies) foreach (t in list) fams[t] <- true;
+	local mapped = 0;
+	foreach (act, t in ::Contacts.ContractActions) if (t in fams) mapped++;
+	return mapped >= 30;
+})());
+
+// --- trait reveal
+local c4 = m.getContact(4);
+c4.Traits = [{ ID = "greedy", Known = true, Param = -1 }, { ID = "impatient", Known = false, Param = -1 }];
+local t = m.revealTrait(c4);
+check("reveal the hidden trait", t != null && t.ID == "impatient" && c4.Traits[1].Known);
+check("nothing left to reveal", m.revealTrait(c4) == null);
+
+// --- normalizeState: no Links invented (v1 detection), renames, unknown IDs dropped
+local s = m.newState();
+delete s.Links;
+s.Version = 1;
+s.Contacts["c1"] <- { UID = 1, Archetype = "wisewoman", IsExtra = true, FactionID = 1, HomeID = -1, Name = "W",
+	Influence = 20.0, InfluenceBase = 20.0, Favor = 0.0, Known = false, Traits = [{ ID = "nonsense", Known = true, Param = -1 }, { ID = "pious", Known = false, Param = -1 }],
+	CreatedDay = 0, PredecessorUID = -1 };
+s.Contacts["c2"] <- { UID = 2, Archetype = "astronaut", IsExtra = true, FactionID = 1, HomeID = -1, Name = "X",
+	Influence = 20.0, InfluenceBase = 20.0, Favor = 0.0, Known = false, Traits = [], Cooldowns = {}, CreatedDay = 0, PredecessorUID = -1 };
+m.State = s;
+m.normalizeState();
+check("normalize keeps Links missing for v1 migration", !("Links" in m.State));
+check("wisewoman -> herbalist", m.State.Contacts["c1"].Archetype == "herbalist");
+check("unknown archetype -> elder", m.State.Contacts["c2"].Archetype == "elder");
+check("unknown trait dropped", m.State.Contacts["c1"].Traits.len() == 1 && m.State.Contacts["c1"].Traits[0].ID == "pious");
+check("cooldowns added", "Cooldowns" in m.State.Contacts["c1"]);
+
+// --- mood masks and icons
+local ui = ::Contacts.UI;
+check("mood -100", ui.moodIcon(-100.0) == "ui/icons/mood_01.png");
+check("mood 0", ui.moodIcon(0.0) == "ui/icons/mood_04.png");
+check("mood 40", ui.moodIcon(40.0) == "ui/icons/mood_06.png");
+check("mood 100", ui.moodIcon(100.0) == "ui/icons/mood_07.png");
+foreach (id, a in ::Contacts.Archetypes)
+	check("icon for " + id, ui.archetypeIcon(id) != null);
+foreach (id, def in ::Contacts.Traits)
+	check("trait icon " + id, ui.traitIcon(id) != null);
+foreach (id in ::Contacts.Config.ServiceOrder)
+	check("service icon " + id, ui.serviceIcon(id) != null);
+check("public archetypes known", ::Contacts.Config.PublicArchetypes.filter(@(_i, _a) !(_a in ::Contacts.Archetypes)).len() == 0);
+
+// --- M4 life: hostility, Pardon target, queued deaths, want text, grudge drift floor
+local life = ::Contacts.Life;
+m.State = m.newState();
+local a = mk(1);   // the would-be peacemaker
+local b = mk(1);   // holds the grudge, same faction
+local x = mk(2);   // holds a grudge, unrelated
+b.Favor = -40.0; b.Influence = 30.0;
+x.Favor = -80.0; x.Influence = 30.0;
+check("hostile at -40 with influence", life.isHostile(b));
+check("not hostile at -20", (function() { b.Favor = -20.0; local r = !life.isHostile(b); b.Favor = -40.0; return r; })());
+check("not hostile without influence", (function() { b.Influence = 5.0; local r = !life.isHostile(b); b.Influence = 30.0; return r; })());
+check("pardon picks the same-faction grudge, not a stranger's", life.pardonTarget(a) == b);
+m.addLink(a.UID, x.UID, 40);
+check("pardon prefers the worst linked grudge", life.pardonTarget(a) == x);
+life.queueDeath(b.UID, "test");
+life.queueDeath(b.UID, "test again");
+check("queued deaths are unique", m.State.PendingDeaths.len() == 1);
+a.Want <- { Type = "gift", Target = -1, Crowns = 300, ExpiresDay = 10 };
+check("gift want text", life.wantText(a) == "would welcome a gift of 300 crowns");
+check("days left", life.wantDaysLeft(a) == 9);
+check("grudge floor below R8.1 threshold", ::Contacts.Config.Life.GrudgeDriftFloor <= ::Contacts.Config.Life.HunterFavor);
+check("pardon is a service", ::Contacts.Config.ServiceOrder.find("Pardon") != null && ::Contacts.UI.serviceIcon("Pardon") != null);
+check("situation table keys look like vanilla IDs", (function() { foreach (k, v in ::Contacts.SituationInfluence) if (k.find("situation.") != 0) return false; return true; })());
+
+// --- slice 2a: power gate, world-driven base shift with cap
+local g = mk(2, "prior");
+g.Favor = -40.0; g.Influence = 30.0;
+check("2a power gate: a prior holds a grudge without hunters", !life.isHostile(g) && life.holdsGrudge(g));
+g.Influence = 55.0;
+check("2a power gate: anyone with Influence 50+ can hire hunters", life.isHostile(g));
+local lord = mk(2, "lord");
+lord.Favor = -40.0; lord.Influence = 30.0;
+check("2a power gate: a lord can hire hunters", life.isHostile(lord));
+local s0 = mk(2, "elder");
+s0.Influence = 30.0; s0.InfluenceBase = 35.0;
+m.addInfluence(s0.UID, -4.0, "town trouble", false);
+check("2a world shift moves the base a quarter", s0.InfluenceBase == 35.0 - 1.0 && s0.Influence == 26.0);
+for (local i = 0; i < 20; i++)
+	m.addInfluence(s0.UID, -3.0, "town trouble", false);
+check("review: world changes land in full", s0.Influence == 0.0);
+check("review: the usual level moves at most 10 per 30 days", s0.WorldShift.Sum == -10.0 && s0.InfluenceBase == 25.0);
+m.addInfluence(s0.UID, 8.0, "good harvest", false);
+check("review: a gain after the cap still moves the usual level back", s0.InfluenceBase > 25.0 && s0.WorldShift.Sum > -10.0);
+local sp0 = mk(2, "guildmaster");
+sp0.Influence = 40.0; sp0.InfluenceBase = 28.0;
+m.addInfluence(sp0.UID, -6.0, "paid for a situation", false, false);
+check("review: a deliberate spend leaves the usual level alone", sp0.Influence == 34.0 && sp0.InfluenceBase == 28.0);
+
+// --- council bugs: B1 world gains aren't held; B2 reset clears the dialog queue
+local w = mk(2);
+w.Influence = 30.0;
+m.addInfluence(w.UID, 3.0, "town situation", false);
+check("B1 world gain raises influence", w.Influence > 30.0);
+check("B1 world gain is not held", !("LastHelpedDay" in w));
+m.addInfluence(w.UID, 3.0, "contract");
+check("B1 player help is held", ("LastHelpedDay" in w));
+::Contacts.UI.Queue.push({ Kind = "news", WorldOnly = true, Data = {} });
+::Contacts.UI.QueuedHunters["hunt1"] <- true;
+m.reset();
+check("B2 reset clears the dialog queue", ::Contacts.UI.Queue.len() == 0 && ::Contacts.UI.QueuedHunters.len() == 0);
+
+// --- slice 2b: tastes, gift Favor, the ceiling, repeats, text hygiene, item wants
+m.State = m.newState();
+local st = ::Contacts.Stash;
+local T = ::Const.Items.ItemType;
+local function item( _id, _value, _types = 4 )
+{
+	return { getID = @() _id, getName = @() "Item " + _id, getValue = @() _value, isItemType = @(_t) (_types & _t) != 0, getIcon = @() "x.png" };
+}
+local hunt = mk(2, "huntmaster");
+check("2b huntmaster loves pelts", st.tasteOf(hunt, item("misc.werewolf_pelt", 500)).Level == "love");
+check("2b huntmaster is polite about silverware", st.tasteOf(hunt, item("misc.silverware", 350)).Level == "neutral");
+local prior = mk(2, "prior");
+check("2b prior refuses happy powder", st.tasteOf(prior, item("misc.happy_powder", 400)).Level == "refuse");
+check("2b prior loves a chalice", st.tasteOf(prior, item("misc.golden_chalice", 980)).Level == "love");
+local pious = mk(2, "elder");
+pious.Traits.push({ ID = "pious", Known = false, Param = -1 });
+local pt = st.tasteOf(pious, item("misc.golden_chalice", 980));
+check("2b a hidden pious trait loves relics, unknown to the player", pt.Level == "love" && !pt.Known && pt.Trait.ID == "pious");
+check("2b offer ranking ignores hidden tastes", (pt.Known ? pt.Level : "neutral") == "neutral");
+check("2b named gear is a category", st.categoriesOf(item("weapon.named_sword", 3000, T.Named)).find("named") != null);
+check("2b neutral gift Favor", st.giftFavor(hunt, item("misc.silverware", 500), { Level = "neutral" }) == 1.5);
+check("2b loved gift Favor", st.giftFavor(hunt, item("misc.werewolf_pelt", 500), { Level = "love" }) == 4.0);
+check("2b gift Favor is capped at 8", st.giftFavor(hunt, item("misc.witch_hair", 5000), { Level = "love" }) == 8.0);
+hunt.Favor = 38.0;
+check("2b gifts never lift Favor above 40", st.giftFavor(hunt, item("misc.werewolf_pelt", 500), { Level = "love" }) == 2.0);
+hunt.Favor = 45.0;
+check("2b gifts above the ceiling earn nothing", st.giftFavor(hunt, item("misc.werewolf_pelt", 500), { Level = "love" }) == 0.0);
+hunt.Favor = 0.0;
+hunt.GiftDays <- [1];
+check("2b a second gift within 7 days counts half", st.giftFavor(hunt, item("misc.werewolf_pelt", 500), { Level = "love" }) == 2.0);
+hunt.GiftDays.push(1);
+check("2b a third counts a quarter", st.giftFavor(hunt, item("misc.werewolf_pelt", 500), { Level = "love" }) == 1.0);
+check("2b food is not a gift", !st.isGiftable(item("supplies.bread", 65, T.Food)));
+check("2b plainText strips color", ::Contacts.UI.plainText("[color=#ffffff]Bob[/color] the Bold") == "Bob the Bold");
+check("2b plainText keeps link text", ::Contacts.UI.plainText("Ally of [House Gota|Concept.Faction]") == "Ally of House Gota");
+check("soak: Reforged's event-actor markup is stripped", ::Contacts.UI.plainText("[116111111108116105112=109111100095114101102111114103101100046069118101110116065099116111114043052055051048049]Berthold of Erlach[/116111111108116105112]") == "Berthold of Erlach");
+check("2b plainText leaves plain names alone", ::Contacts.UI.plainText("Lydersted") == "Lydersted");
+hunt.Want <- { Type = "items", Target = -1, Crowns = 0, ExpiresDay = 20, Count = 2, ItemID = "misc.werewolf_pelt", ItemName = "Werewolf Pelt", Icon = "x.png", Value = 500 };
+check("2b item want text", life.wantText(hunt) == "wants 2 Werewolf Pelts (you have 0)");
+check("2b counted mass nouns", ::Contacts.UI.counted(3, "Gossamer") == "3 Gossamer" && ::Contacts.UI.counted(2, "Valuable Furs") == "2 Valuable Furs");
+check("2b no hand-over without the items", !st.canHandOver(hunt));
+foreach (k, v in ::Contacts.SituationWants)
+	check("2b situation want archetypes exist: " + k, v.Archetypes.filter(@(_i, _a) !(_a in ::Contacts.Archetypes)).len() == 0);
+foreach (a, list in ::Contacts.ItemWants)
+	check("2b item want archetype exists: " + a, a in ::Contacts.Archetypes);
+
+// --- slice 2c: ladder thresholds, sponsors, rank text, voices, chronicle text
+m.State = m.newState();
+local R = ::Contacts.Ranks;
+local lordR = mk(1, "lord");
+local cast = mk(1, "castellan");
+local elderR = mk(2, "elder");
+check("2c a village elder has no ranks to give", "Reason" in R.nextFor(elderR));
+local n1 = R.nextFor(lordR);
+check("2c a lord offers rank 1 first", ("Rank" in n1) && n1.Rank == 1 && n1.Def.Name == "Hired Blades");
+local st1 = { Reason = "", FavorCost = 0.0, Crowns = 0, Target = null };
+lordR.Favor = 10.0;
+check("2c rank 1 needs Standing 20", !R.checkStatus(lordR, st1) && st1.Reason.find("Standing") != null);
+m.State.Ranks <- { f1 = { Rank = 2, SponsorUID = lordR.UID, Day = 1, BelowSince = -1 } };
+check("2c rank is read back", R.get(1) == 2);
+check("2c a castellan can't grant rank 3", "Reason" in R.nextFor(cast));
+check("2c a lord can grant rank 3", ("Rank" in R.nextFor(lordR)) && R.nextFor(lordR).Rank == 3);
+check("2c rank text", R.rankText(::World.FactionManager.getFaction(1)).find("Retained Company") == 0);
+check("2c perks grow with rank", R.perkLines(::World.FactionManager.getFaction(1), 4).len() > R.perkLines(::World.FactionManager.getFaction(1), 1).len());
+check("2c decay halves from rank 3 only", R.decayMult(::World.FactionManager.getFaction(1)) == 1.0);
+m.State.Ranks.f1.Rank = 4;
+check("2c rank 4 halves contract failures", R.beforeRelation(::World.FactionManager.getFaction(1), -10.0, "Failed to deliver cargo") == -5.0);
+check("2c other losses are untouched", R.beforeRelation(::World.FactionManager.getFaction(1), -10.0, "Killed their men") == -10.0);
+check("2c voice bands", ::Contacts.Voices.band(-60.0) == 0 && ::Contacts.Voices.band(0.0) == 2 && ::Contacts.Voices.band(60.0) == 4);
+foreach (a, lines in ::Contacts.Voices.Lines)
+	check("2c voices: 5 bands x 2 for " + a, lines.len() == 5 && lines.filter(@(_i, _b) _b.len() != 2).len() == 0 && (a in ::Contacts.Archetypes));
+check("2c every archetype has a voice", ::Contacts.Archetypes.keys().filter(@(_i, _a) !(_a in ::Contacts.Voices.Lines)).len() == 0);
+check("2c no percent signs in voices", (function() { foreach (a, l in ::Contacts.Voices.Lines) foreach (b in l) foreach (x in b) if (x.find("%") != null) return false; return true; })());
+check("2c greeting", typeof ::Contacts.Voices.greeting(lordR) == "string");
+local ch = ::Contacts.Chronicle;
+check("2c chronicle death text", ch.text({ K = "death", AN = "Old Hubert", BN = "Young Hubert", T = "died in his sleep", S = -1 }) == "Old Hubert died in his sleep. Young Hubert takes their place.");
+check("2c chronicle pardon text", ch.text({ K = "pardon", AN = "A", BN = "B", S = -1 }) == "A talked B out of their grudge against your company.");
+
+// --- 2b stretch: heirloom names, document roles
+local H = ::Contacts.Heirlooms;
+check("stretch family name, noble", H.familyName({ Name = "Count Erhard von Gota" }) == "The von Gota Family");
+check("stretch family name, commoner", H.familyName({ Name = "Ruprecht of Hollowbrook" }) == "Ruprecht's Family");
+check("stretch kind word", H.kindWord({ getID = @() "weapon.named_greatsword" }) == "Sword" && H.kindWord({ getID = @() "shield.named_kite" }) == "Shield");
+check("stretch kind word from categories", H.kindWord({ getID = @() "weapon.named_billhook", m = { Categories = "Polearm, Two-Handed" } }) == "Polearm");
+check("stretch heirloom names in a sentence", H.ref("The von Gota Family Sword") == "the von Gota Family Sword" && H.ref("Ruprecht's Family Axe") == "Ruprecht's Family Axe" && H.ref("Golden Chalice") == "the Golden Chalice");
+check("stretch document role text", ::Contacts.Documents.roleText("liege", { getFlags = @() { get = @(_k) "writ" } }) == "Their liege should see this");
+
+// --- pass 3a: feuds (P-5)
+m.State = m.newState();
+local F = ::Contacts.Feuds;
+local la = mk(1, "lord"); local lb = mk(2, "lord"); local lc = mk(2, "lord");
+la.HomeID = -1; lb.HomeID = -1;
+local fd = F.start("blood", la, lb, "test");
+check("3a a blood feud starts", fd != null && F.active().len() == 1 && F.feudOf(la.UID) == fd);
+check("3a one feud per person", F.start("intrigue", la, lc, "test") == null);
+check("3a sides", F.sideOf(fd, la.UID) == 1 && F.sideOf(fd, lb.UID) == -1);
+F.onContract(la.UID, -1, "success");
+check("3a work for a side pushes it", fd.Score == 20.0 && fd.PlayerSide == 1);
+F.onContract(lc.UID, lb.UID, "success");
+check("3a work against a side pushes the other way", fd.Score == 30.0);
+la.Favor = 0.0; lb.Favor = 0.0; la.Influence = 50.0; lb.Influence = 50.0;
+F.push(fd, 80.0, 1);
+check("3a a feud resolves at 100", F.active().len() == 0);
+check("3a the winner you backed is grateful", la.Favor == 15.0 && la.Influence > 50.0);
+check("3a the loser you opposed remembers", lb.Favor == -20.0 && lb.Influence < 50.0);
+check("3a a fresh rivalry at -80 starts a feud", (function() { F.onLinkChanged(la.UID, lc.UID, -75, -85); return F.feudOf(la.UID) != null; })());
+check("review: an ended feud cools the pair and blocks a rematch", (function() {
+	local f2 = F.feudOf(la.UID);
+	F.end(f2, 0, "a stalemate");
+	local lk = m.linkKey(la.UID, lc.UID);
+	return F.active().len() == 0 && (!(lk in m.State.Links) || m.State.Links[lk].Score >= 0) && F.start("intrigue", la, lc, "again") == null;
+})());
+
+// --- review: patron arcs drop quietly when their step is gone
+local A = ::Contacts.Arcs;
+local ac = mk(1, "lord");
+A.st().Arc = { UID = ac.UID, Step = 2, Day = 0 };
+ac.Want <- null;
+A.dropIfStale();
+check("review: a stale arc is dropped", A.st().Arc == null);
+A.st().Arc = { UID = 99999, Step = 2, Day = 0 };
+A.dropIfStale();
+check("review: an arc whose contact is gone is dropped", A.st().Arc == null);
+
+// --- pass 3c: warrants, scheme dice, titles
+local I = ::Contacts.Intrigue;
+::Const.Strings.MercenaryCompanyNames <- ["The Iron Wolves"];
+check("3c rival company named", I.rival().Name == "The Iron Wolves");
+local hunter = mk(1, "lord");
+hunter.Bounty <- { AttackDay = 5, PlacedDay = 1, Warned = false };
+hunter.Influence = 60.0;
+I.makeWarrant(hunter);
+check("3c warrant value 400 + 10 x Influence", hunter.Bounty.Value == 1000 && hunter.Bounty.Hunter != "");
+check("3c warrant text", I.warrantText(hunter).find("1000 crowns") != null);
+local snap = I.snapshot(hunter);
+check("3c strikes grow on the contact", snap.Strikes == 0 && hunter.Champion.Strikes == 1);
+check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
+
+// --- soak: a renewed town situation moves Influence by a quarter (raids in full)
+{
+	local gm = mk(1, "guildmaster");
+	gm.HomeID = 4242;
+	gm.Influence = 30.0;
+	local town = { getID = @() 4242, getName = @() "Testburg" };
+	local amb = { m = { Name = "Ambushed Trade Routes" }, getID = @() "situation.ambushed_trade_routes" };
+	::Contacts.Life.onSituationAdded(town, amb, false);
+	local first = 30.0 - gm.Influence;
+	local before = gm.Influence;
+	::Contacts.Life.onSituationAdded(town, amb, true);
+	local again = before - gm.Influence;
+	check("soak: new situation moves Influence in full", (first > 4.99 && first < 5.01));
+	check("soak: renewed situation moves a quarter", (again > 1.24 && again < 1.26));
+	gm.HomeID = -1;
+}
+
+
+// --- D83-D85 pinnacle services
+{
+	local H = ::Contacts.Hunts;
+	local part = @(_id) { getID = @() _id };
+	check("D85 parts: a lindwurm scale and a webknecht silk", H.points([part("misc.lindwurm_scales"), part("misc.spider_silk")]) == 14.0);
+	check("D85 parts: a lindwurm part is worth about eight spider parts", ::Contacts.BeastParts["misc.lindwurm_scales"] / ::Contacts.BeastParts["misc.spider_silk"] > 8.0);
+	check("D85 parts: undead parts don't count", !("misc.vampire_dust" in ::Contacts.BeastParts));
+	local bro = { getTalents = @() [0, 2, 0, 1, 3, 0, 0, 0] };
+	local one = H.pick(bro, 1);
+	local two = H.pick(bro, 2);
+	check("D84 the best talent first", one.len() == 1 && one[0] == 4);
+	check("D84 the best two at 85+", two.len() == 2 && two[0] == 4 && two[1] == 1);
+	local flags = { V = "4,1", has = function( _k ) { return _k == "ContactsKnownTalents"; }, get = function( _k ) { return this.V; } };
+	local recruit = { Tried = false, getTalents = @() [0, 2, 0, 1, 3, 0, 0, 0], getFlags = @() flags, isTryoutDone = function() { return this.Tried; } };
+	check("D84 nothing shown before the tryout", H.hireData(recruit) == null);
+	recruit.Tried = true;
+	local shown = H.hireData(recruit);
+	check("D84 after the tryout: names and stars", shown != null && shown.len() == 2 && shown[0].Name == "Melee Skill" && shown[0].Stars == 3 && shown[1].Name == "Resolve" && shown[1].Stars == 2);
+	check("D83/D84 services are registered", ::Contacts.Config.ServiceOrder.find("FamedArms") != null && ::Contacts.Config.ServiceOrder.find("TrainedEye") != null);
+}
+
+// --- D86 troubles: which hardships a win answers
+{
+	local B = ::Contacts.Battle;
+	local sit = @(_id) { getID = @() _id };
+	local town = { getID = @() 77, getSituations = @() [sit("situation.greenskins"), sit("situation.good_harvest")] };
+	check("D86 beating orcs answers Greenskins", B.troublesAnswered(town, [7]).len() == 1);
+	check("D86 beating a noble house answers nothing", B.troublesAnswered(town, [1]).len() == 0);
+	local beasts = { getID = @() 78, getSituations = @() [sit("situation.unhold_attacks")] };
+	check("D86 beating beasts answers Unhold Attacks", B.troublesAnswered(beasts, [9]).len() == 1 && B.troublesAnswered(beasts, [7]).len() == 0);
+	local sieged = { getID = @() 79, getSituations = @() [sit("situation.besieged")] };
+	check("D86 any enemy answers a siege", B.troublesAnswered(sieged, [1]).len() == 1);
+}
+
+// --- D87 trading: what a sale pays and a gift earns
+{
+	local T = ::Contacts.Trade;
+	local realTaste = ::Contacts.Stash.tasteOf;
+	local realHome = ::Contacts.Life.getHome;
+	::Contacts.Stash.tasteOf = function( _c, _item ) { return { Level = _item.L, Known = true, Trait = null }; };
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [] }; };
+	local item = function( _id, _value, _level, _looted ) {
+		local f = { has = @(_k) _looted && _k == "Contacts.From" };
+		return { L = _level, getID = @() _id, getValue = @() _value, getFlags = @() f };
+	};
+	local hm = mk(1, "huntmaster");
+	local gm = mk(1, "guildmaster");
+	local pelt = item("misc.werewolf_pelt", 500, "love", true);
+	local bought = item("misc.werewolf_pelt", 500, "love", false);
+	local cup = item("misc.golden_chalice", 1000, "love", false);
+	local junk = item("misc.junk", 200, "neutral", false);
+	check("D87 a huntmaster pays less for looted parts but adds Influence", T.offer(hm, pelt).SellCrowns == 200 && T.offer(hm, pelt).GiveInfluence == 2.0 && T.offer(hm, pelt).SellInfluence == 1.0);
+	check("D87 bought parts: an ordinary loved item, no Influence", T.offer(hm, bought).SellCrowns == 300 && T.offer(hm, bought).GiveInfluence == 0.0);
+	check("D87 a loved valuable sells at 60%", T.offer(gm, cup).SellCrowns == 600);
+	check("D87 they don't buy what they're neutral about", T.offer(gm, junk).SellCrowns == 0);
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [{ getID = @() "situation.unhold_attacks" }] }; };
+	check("D87 beast trouble at home: parts count half again", T.offer(hm, pelt).GiveInfluence == 3.0);
+	::Contacts.Stash.tasteOf = realTaste;
+	::Contacts.Life.getHome = realHome;
+}
+
+// --- D88 tavern rumors: what is told, how much it gives away, and what hearing it changes
+{
+	local R = ::Contacts.Rumors;
+	local L = ::Contacts.Life;
+	local I = ::Contacts.Intrigue;
+	local plain = @(_r) R.plain(_r.Text);
+	local has = @(_s, _what) _s.find(_what) != null;
+	// A small world: Aldburg (the tavern), Brunnen 10 tiles east, Farholm 100 tiles away.
+	local mkTown = function( _id, _name, _x ) {
+		local t = { X = _x, Sits = [], Flags = {} };
+		local tile = { X = _x, getDistanceTo = function( _o ) { return ::abs(this.X - _o.X); }, getDirection8To = function( _o ) { return _o.X >= this.X ? 2 : 6; } };
+		t.getID <- @() _id;
+		t.getName <- @() _name;
+		t.getTile <- @() tile;
+		t.isAlive <- @() true;
+		t.getSituations <- function() { return this.Sits; };
+		t.getFlags <- function() { local f = this.Flags; return { set = function( _k, _v ) { f[_k] <- _v; } }; };
+		return t;
+	};
+	local here = mkTown(9001, "Aldburg", 0);
+	local near = mkTown(9002, "Brunnen", 10);
+	local far = mkTown(9003, "Farholm", 100);
+	local towns = { [9001] = here, [9002] = near, [9003] = far };
+	local realByID = ::World.getEntityByID;
+	local realSettlements = ::World.EntityManager.getSettlements;
+	local realEntity = m.getEntity;
+	local realRoster = ::World.getPlayerRoster;
+	local realRand = ::Math.rand;
+	::World.getEntityByID = function( _id ) { return _id in towns ? towns[_id] : null; };
+	::World.EntityManager.getSettlements = function() { return [here, near, far]; };
+	m.getEntity = function( _c ) { return {}; };
+	m.State = m.newState();
+	R.Errors = 0;
+	local at = function( _c, _town, _name ) { _c.HomeID = _town.getID(); _c.Name = _name; return _c; };
+	local x = @(_paid) R.context(here, _paid);
+	local cat = @(_name, _paid) R.candidates(R.context(here, _paid), _name);
+
+	check("D88 an empty world has nothing to tell", R.candidates(x(true)).len() == 0 && R.pick(here, true) == null);
+
+	// Rich text.
+	check("D88 names lose markup and template characters", R.clean("[color=#fff]Odo[/color] {the|a} 50%") == "Odo thea 50");
+	local odo = at(mk(2, "elder"), here, "Odo");
+	check("D88 without the tooltip system a name is only coloured", R.person(odo) == "[color=" + R.Cfg.Colors.Person + "]Odo[/color]");
+	::Contacts.Mod <- { Tooltips = { parseString = function( _s ) { local bar = _s.find("|"); return "[T=" + _s.slice(bar + 1, _s.len() - 1) + "]" + _s.slice(1, bar) + "[/T]"; } } };
+	check("D88 a known name is a tooltip link with the colour inside", R.person(odo) == "[T=Contact+" + odo.UID + "][color=" + R.Cfg.Colors.Person + "]Odo[/color][/T]");
+	check("D88 a town links to its map tooltip", R.town(near) == "[T=WorldEntity+9002][color=" + R.Cfg.Colors.Place + "]Brunnen[/color][/T]");
+	odo.Known = false;
+	check("D88 someone unknown gets no tooltip", R.person(odo).find("[T=") == null);
+	odo.Known = true;
+	delete ::Contacts.Mod;
+
+	// Reach and tiers.
+	check("D88 tiers: free 0, paid 1", x(false).Tier == 0 && x(true).Tier == 1);
+	check("D88 a paid rumor reaches further", x(true).Radius > x(false).Radius);
+
+	// Wants: a hint for free, a name when paid; far towns stay out of it.
+	odo.Known = false;
+	odo.Want <- { Type = "food", Count = 4, ExpiresDay = 6 };
+	local farWant = at(mk(2, "elder"), far, "Fara");
+	farWant.Want <- { Type = "gift", Crowns = 100, ExpiresDay = 6 };
+	local w0 = cat("want", false);
+	local w1 = cat("want", true);
+	check("D88 want: only people within reach", w0.len() == 1 && w1.len() == 1);
+	check("D88 want, free: someone here, no name", has(plain(w0[0]), "Someone here is begging provisions") && !has(plain(w0[0]), "Odo"));
+	check("D88 want, paid: the name and the amount", has(plain(w1[0]), "Odo here is begging provisions for the town: 4 sacks"));
+	odo.Known = true;
+	farWant.Want = null;
+
+	// A friend at the bar: better odds, further reach, more detail.
+	local fence = at(mk(2, "fence"), here, "Sly");
+	fence.Favor = 10.0;
+	check("D88 friend: a fence who is merely neutral doesn't count", R.friendAt(here) == null);
+	fence.Favor = 30.0;
+	check("D88 friend: a fence who likes you does", R.friendAt(here) == fence);
+	local gossip = at(mk(2, "elder"), here, "Gossip");
+	gossip.Favor = 50.0;
+	check("D88 friend: an elder doesn't, however fond", R.friendAt(here) == fence);
+	gossip.Traits = [{ ID = "underworld", Known = false }];
+	check("D88 friend: unless they have the trait for it; the fondest wins", R.friendAt(here) == gossip);
+	gossip.HomeID = far.getID();
+	check("D88 friend: tier, reach and odds", x(true).Tier == 2 && x(false).Tier == 1 && x(true).Radius == R.Cfg.PaidTiles + R.Cfg.FriendTiles
+		&& R.chance(x(true)) == R.Cfg.PaidChance + R.Cfg.FriendBonus && R.chance(x(false)) == R.Cfg.FreeChance + R.Cfg.FriendBonus);
+	check("D88 want, with a friend: the days left", has(plain(cat("want", true)[0]), "They won't wait past 5 days."));
+	odo.Want = null;
+	fence.Favor = 0.0;
+
+	// Hidden contacts: a hint that leaves a trail, then the name.
+	local hm = at(mk(2, "huntmaster"), here, "Wolfram");
+	hm.Known = false;
+	local h0 = cat("hidden", false);
+	check("D88 hidden, free: a hint without the name", h0.len() == 1 && h0[0].Key == "hint:" + hm.UID + "~" && has(plain(h0[0]), "tracker") && !has(plain(h0[0]), "Wolfram"));
+	local h1 = cat("hidden", true);
+	check("D88 hidden, paid and no trail: still a hint", h1.len() == 1 && has(plain(h1[0]), "Buy another round") && !has(plain(h1[0]), "Wolfram"));
+	check("D88 hidden: candidates change nothing", !hm.Known && R.st().Trail.len() == 0);
+	R.tell(h0[0], x(false));
+	check("D88 hidden: a told hint leaves a trail, and they stay hidden", !hm.Known && ("c" + hm.UID) in R.st().Trail);
+	check("D88 hidden: the same hint isn't told again", cat("hidden", false).len() == 0);
+	check("D88 repeats: a free hint doesn't use up the paid rumor, but the paid one covers the hint", ("hint:" + hm.UID + "~") in R.st().Heard && !(("hint:" + hm.UID) in R.st().Heard));
+	local h2 = cat("hidden", true);
+	check("D88 hidden, paid with a trail: the name", h2.len() == 1 && has(plain(h2[0]), "you want Wolfram. Knows every beast"));
+	R.tell(h2[0], x(true));
+	check("D88 hidden: now known, with a memory of where", hm.Known && hm.Memory.top().Text == "First heard of in the tavern at Aldburg");
+	check("D88 hidden: nothing more to hint at", cat("hidden", true).len() == 0);
+	// A friend at the bar skips the trail.
+	local sch = at(mk(2, "scholar"), here, "Anselm");
+	sch.Known = false;
+	fence.Favor = 30.0;
+	local h3 = cat("hidden", true);
+	check("D88 hidden, with a friend: named at once, in the friend's name", h3.len() == 1 && has(plain(h3[0]), "you want Anselm.") && has(plain(h3[0]), "Say Sly sent you."));
+	check("D88 hidden, free with a friend: still only a hint", !has(plain(cat("hidden", false)[0]), "Anselm"));
+	fence.Favor = 0.0;
+	sch.HomeID = -1;
+
+	// Someone of note in another town.
+	local herb = at(mk(2, "herbalist"), near, "Hilda");
+	herb.Known = false;
+	local farHidden = at(mk(2, "fence"), far, "Nobody");
+	farHidden.Known = false;
+	local a0 = cat("away", false);
+	local a1 = cat("away", true);
+	check("D88 away: only towns within reach", a0.len() == 1 && a1.len() == 1);
+	check("D88 away, free: the town and the way", plain(a0[0]) == "They say there's someone worth knowing in Brunnen, off to the east. Keeps out of sight.");
+	check("D88 away, paid: what they are, never who", has(plain(a1[0]), "someone of note up in Brunnen, off to the east: a healer folk trust") && !has(plain(a1[0]), "Hilda"));
+	R.tell(a1[0], x(true));
+	check("D88 away: leaves a trail and isn't repeated", !herb.Known && ("c" + herb.UID) in R.st().Trail && cat("away", true).len() == 0);
+	local there = R.candidates(R.context(near, true), "hidden");
+	check("D88 away: the tavern there then gives the name", there.len() == 1 && has(plain(there[0]), "you want Hilda."));
+	herb.HomeID = -1;
+	farHidden.HomeID = -1;
+
+	// Company talents.
+	local thief = { getBackground = @() { getID = @() "background.thief" } };
+	local hiddenFence = at(mk(2, "fence"), here, "Mags");
+	hiddenFence.Known = false;
+	check("D88 talent: nothing without the right brother", cat("talent", true).len() == 0);
+	::World.getPlayerRoster = function() { return { getAll = function() { return [thief]; } }; };
+	check("D88 talent: nothing for free", cat("talent", false).len() == 0);
+	local line = ::Contacts.Talents.fenceRumor(here);
+	check("D88 talent: the thief points out the fence", line != null && has(line, "Your thief leans over") && has(line, "That's Mags.") && hiddenFence.Known);
+	::World.getPlayerRoster = realRoster;
+
+	// Schemes.
+	local plotter = at(mk(1, "lord"), near, "Raban");
+	local victim = at(mk(2, "elder"), here, "Emich");
+	local scheme = { ID = 1, A = plotter.UID, B = victim.UID, FuseDay = 9, Warned = false, Abetted = false, Lethal = true, Heard = false };
+	I.st().Schemes.push(scheme);
+	local s0 = cat("scheme", false);
+	check("D88 scheme, free: the target, not the schemer", s0.len() == 1 && has(plain(s0[0]), "watch Emich's door") && !has(plain(s0[0]), "Raban") && s0[0].Do == null);
+	R.tell(s0[0], x(false));
+	check("D88 scheme, free: you can't act on a hint", !scheme.Heard);
+	fence.Favor = 30.0;
+	local s2 = cat("scheme", true);
+	check("D88 scheme, paid with a friend: both names, the day and the stakes", has(plain(s2[0]), "Raban is paying men to watch Emich's comings and goings") && has(plain(s2[0]), "within 8 days") && has(plain(s2[0]), "end in blood"));
+	fence.Favor = 0.0;
+	R.st().Heard = {};
+	check("D88 scheme: the old entry point tells it and lets you act", has(I.rumorFor(here), "Raban is paying men") && scheme.Heard);
+	I.st().Schemes.clear();
+
+	// Feuds, contested seats, the rival company.
+	::Contacts.Feuds.st().List.push({ ID = 7, Type = "blood", A = plotter.UID, B = victim.UID, Score = 40, EndDay = 21, PlayerSide = 0 });
+	local f1 = cat("feud", true);
+	check("D88 feud, paid: who, what and who leads", f1.len() == 1 && has(plain(f1[0]), "Raban and Emich are locked in a blood feud. Raban has the upper hand."));
+	victim.Known = false;
+	check("D88 feud, free and not known to you: no names", !has(plain(cat("feud", false)[0]), "Raban") && has(plain(cat("feud", false)[0]), "a blood feud"));
+	victim.Known = true;
+	::Contacts.Feuds.st().List.clear();
+	I.st().Contests.push({ Heir = victim.UID, Claimant = plotter.UID, EndDay = 11, Backed = -1, Seat = "Old Gero", Influence = 50.0 });
+	check("D88 contest, paid: claimant against heir", has(plain(cat("contest", true)[0]), "Raban contests Emich's claim to Old Gero's seat."));
+	check("D88 contest, free: only that there is one", plain(cat("contest", false)[0]) == "There's a quarrel over who sits in Old Gero's chair now. It isn't settled.");
+	I.st().Contests.clear();
+	I.st().Rivals.push({ Name = "Iron Crows", Ties = { ["c" + victim.UID] = 30, ["c" + plotter.UID] = 10 } });
+	local rv = cat("rival", true);
+	check("D88 rival: only those close to them", rv.len() == 1 && has(plain(rv[0]), "the Iron Crows, has been drinking with Emich here"));
+	I.st().Rivals.clear();
+
+	// Danger: warrants, grudges, a rank slipping.
+	local foe = at(mk(1, "lord"), far, "Gunther");
+	foe.Favor = -80.0;
+	foe.Influence = 60.0;
+	check("D88 grudge: too far away to hear of", cat("grudge", true).len() == 0);
+	foe.HomeID = near.getID();
+	check("D88 grudge: named, with the means to act", has(plain(cat("grudge", true)[0]), "Gunther in Brunnen curses your company's name") && has(plain(cat("grudge", true)[0]), "more than curse"));
+	foe.HomeID = far.getID();
+	foe.Bounty <- { AttackDay = 4, PlacedDay = 1, Warned = false, Value = 1000, Hunter = "Black Ulf", Company = "", Strikes = 0, Honorable = false };
+	check("D88 warrant: travels any distance; free gives no name", cat("warrant", false).len() == 1 && !has(plain(cat("warrant", false)[0]), "Gunther") && cat("grudge", true).len() == 0);
+	local wr = cat("warrant", true)[0];
+	check("D88 warrant, paid: who, how much and who carries it", has(plain(wr), "Gunther has sworn 1000 crowns on your company's head. A blade called Black Ulf carries the warrant."));
+	check("D88 warrant: the crown icon", has(wr.Text, "[img]gfx/ui/tooltips/money.png[/img]"));
+	fence.Favor = 30.0;
+	check("D88 warrant, with a friend: when they come", has(plain(cat("warrant", true)[0]), "within 3 days"));
+	fence.Favor = 0.0;
+	foe.Bounty = null;
+	foe.Favor = 0.0;
+	m.State.Ranks <- { f1 = { Rank = 2, SponsorUID = -1, Day = 1, BelowSince = -1 } };
+	check("D88 rank: nothing while the house is content", cat("rank", true).len() == 0);
+	m.State.Ranks.f1.BelowSince = -2;
+	local rk = cat("rank", true);
+	check("D88 rank: the title and the days left", rk.len() == 1 && has(plain(rk[0]), "won't be the Retained Company of House 1 much longer") && has(plain(rk[0]), "within 4 days"));
+	m.State.Ranks = {};
+
+	// Summons, power, troubles, famed arms, news.
+	victim.Summons <- { Until = 4, Town = here.getID() };
+	check("D88 summons", plain(cat("summons", false)[0]) == "Emich has been asking after your company here. They'll wait 3 days more, no longer.");
+	victim.Summons = null;
+	plotter.Influence = 90.0;
+	victim.Influence = 5.0;
+	local pw = cat("power", true);
+	local pwText = "";
+	foreach (r in pw)
+		pwText += plain(r) + "\n";
+	check("D88 power: the mighty, the fallen and the one who runs the town", has(pwText, "Raban's word is law in Brunnen") && has(pwText, "Emich is all but finished in this town") && has(pwText, "Nothing much moves in this town without"));
+	check("D88 power, free: no word on who runs the town", cat("power", false).filter(@(_i, _r) _r.Key.find("top:") == 0).len() == 0);
+	plotter.Influence = 50.0;
+	victim.Influence = 50.0;
+	near.Sits = [{ getID = @() "situation.greenskins", getName = @() "Greenskins" }, { getID = @() "situation.good_harvest", getName = @() "Good Harvest" }];
+	local nearElder = at(mk(2, "elder"), near, "Bertha");
+	local tr = cat("trouble", true);
+	check("D88 trouble: only hardships a win can answer", tr.len() == 1 && has(plain(tr[0]), "Brunnen is suffering: greenskins. Beat what's behind it"));
+	fence.Favor = 30.0;
+	check("D88 trouble, with a friend: who it is hurting", has(plain(cat("trouble", true)[0]), "Bertha is losing sway by the day"));
+	fence.Favor = 0.0;
+	near.Sits = [];
+	local hadServices = "Services" in ::Contacts;
+	if (!hadServices)
+		::Contacts.Services <- {};
+	local realFamed = ::Contacts.Hunts.famedTarget;
+	local lair = { getID = @() 555, getName = @() "Secret Hollow", getFaction = @() 7, getTile = @() near.getTile() };
+	::Contacts.Hunts.famedTarget = function( _town ) { return { Location = lair, Item = { getID = @() "weapon.named_sword", m = {} }, Distance = 10 }; };
+	local fm0 = plain(cat("famed", false)[0]);
+	local fm1 = plain(cat("famed", true)[0]);
+	check("D88 famed arms, free: a direction and no more", has(fm0, "off to the east") && !has(fm0, "Secret Hollow") && !has(fm0, "sword"));
+	check("D88 famed arms, paid: who holds what, never where", has(fm1, "House 7, off to the east, keep a sword with a name") && !has(fm1, "Secret Hollow") && has(fm1, "huntmaster"));
+	::Contacts.Hunts.famedTarget = realFamed;
+	if (!hadServices)
+		delete ::Contacts.Services;
+	::Contacts.Chronicle.add({ K = "custom", A = victim.UID, T = "Emich has fallen from grace. Few listen to them now." });
+	::Contacts.Chronicle.add({ K = "custom", A = farWant.UID, T = "Fara did something far away." });
+	local nw = cat("news", false);
+	check("D88 news: the region's, not the world's", nw.len() == 1 && plain(nw[0]) == "Have you heard? Emich has fallen from grace. Few listen to them now.");
+	check("D88 news: the name is highlighted", has(nw[0].Text, "[color=" + R.Cfg.Colors.Person + "]Emich[/color]"));
+	R.tell(nw[0], x(false));
+	check("D88 news: told once", cat("news", false).len() == 0);
+	m.State.Chronicle = [];
+
+	// Choosing: weights, repeats, and the old entry point.
+	check("D88 choose: nothing from nothing", R.choose([]) == null);
+	::Math.rand = function( _a, _b ) { return _b; };
+	check("D88 choose: the roll walks the weights", R.choose([{ W = 1.0 }, { W = 3.0, Last = true }]).W == 3.0);
+	::Math.rand = function( _a, _b ) { return _a; };
+	check("D88 choose: a low roll takes the first", R.choose([{ W = 1.0 }, { W = 3.0 }]).W == 1.0);
+	::Math.rand = realRand;
+	R.st().Heard = {};
+	victim.Want <- { Type = "medicine", Count = 3, ExpiresDay = 9 };
+	foe.Bounty <- { AttackDay = 4, PlacedDay = 1, Warned = false, Value = 500, Hunter = "Black Ulf", Company = "Iron Crows", Strikes = 0, Honorable = false };
+	local all = R.candidates(x(true));
+	local total = 0.0;
+	local byCat = {};
+	foreach (r in all)
+	{
+		byCat[r.Cat] <- (r.Cat in byCat ? byCat[r.Cat] : 0.0) + r.W;
+		check("D88 every rumor is free of template characters: " + r.Key, r.Text.find("%") == null && r.Text.find("{") == null && r.Text.find("|") == null);
+	}
+	check("D88 weights: a warrant outweighs a want", ("warrant" in byCat) && ("want" in byCat) && byCat.warrant > byCat.want);
+	check("D88 weights: a category shares its weight among its rumors", byCat.warrant == R.Cfg.Weights.warrant);
+	local first = ::Contacts.Chronicle.rumorFor(here, true);
+	check("D88 the Chronicle's old entry point returns plain text", first != null && first.find("[") == null);
+	local told = 1;
+	while (R.pick(here, true) != null)
+		told++;
+	check("D88 repeats: every rumor is told once, then the tavern runs dry", told == all.len() && R.candidates(x(true)).len() == 0);
+	local realDays = ::World.getTime;
+	::World.getTime = function() { return { Days = 1 + R.Cfg.RepeatDays }; };
+	check("D88 repeats: after a while they come round again", R.candidates(x(true)).len() != 0);
+	::World.getTime = realDays;
+	R.st().Heard = {};
+
+	// The tavern hook.
+	local tavern = { m = { LastRumor = "", RumorsGiven = 1, MV_LastRumorFlag = "MV_LastRumorFlag" }, getSettlement = @() here, buildText = @(_t) _t };
+	local realPaid = R.Cfg.PaidChance;
+	R.Cfg.PaidChance = 100;
+	local out = R.onRumor(tavern, true, "vanilla", "");
+	check("D88 hook: our rumor, in the patrons' voice", out != "vanilla" && has(out, "The patrons nod approvingly.\n\n[color=#bcad8c]\"") && has(out, "\"[/color]\n\n"));
+	check("D88 hook: remembered as the last rumor, for Modular Vanilla too", tavern.m.LastRumor == out && here.Flags.MV_LastRumorFlag == out);
+	check("D88 hook: the same rumor again is left alone", R.onRumor(tavern, false, out, out) == out);
+	tavern.m.RumorsGiven = 4;
+	check("D88 hook: nothing after three rounds", R.onRumor(tavern, true, "enough", out) == "enough");
+	tavern.m.RumorsGiven = 1;
+	check("D88 hook: vanilla's refusal stands", R.onRumor(tavern, true, null, out) == null);
+	R.Cfg.PaidChance = 0;
+	check("D88 hook: vanilla when the roll says so", R.onRumor(tavern, true, "vanilla", out) == "vanilla");
+	R.Cfg.PaidChance = 100;
+	fence.Favor = 30.0;
+	check("D88 hook: a friend at the bar is the one who opens mouths", has(::Contacts.UI.plainText(R.onRumor(tavern, true, "vanilla", out)), "Sly's people at the bar make room"));
+	fence.Favor = 0.0;
+	R.st().Heard = {};
+	foreach (c in m.State.Contacts)
+	{
+		c.Want <- null;
+		c.Bounty <- null;
+		c.Known = true;
+	}
+	local realFree = R.Cfg.FreeChance;
+	R.Cfg.FreeChance = 100;
+	tavern.m.LastRumor = "";
+	check("D88 hook: vanilla when there is nothing to tell", R.candidates(x(false)).len() == 0 && R.onRumor(tavern, false, "vanilla", "") == "vanilla" && tavern.m.LastRumor == "");
+	R.Cfg.FreeChance = realFree;
+	R.Cfg.PaidChance = realPaid;
+	check("D88 no category threw", R.Errors == 0);
+
+	::World.getEntityByID = realByID;
+	::World.EntityManager.getSettlements = realSettlements;
+	m.getEntity = realEntity;
+}
+
+print(fails == 0 ? "ALL PASS\n" : fails + " FAILED\n");
+if (fails != 0)
+	throw "headless tests failed";

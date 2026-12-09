@@ -1,0 +1,685 @@
+// M4 pass 2, slice 2a: the battlefield. Who you fight now matters to the people who know you (#1 fights near towns, #2 every warband has an owner, #3 whose men you kill / fight beside, Writ; plumbing PB, PC).
+
+::Contacts.Battle <- {
+	CurrentAction = null,   // runtime: the faction action running right now (party stamps read it)
+	Record = {},            // runtime: party ID -> { Killed, ByPlayer } for the battle being fought
+	InPlayerBattle = false, // runtime: set while vanilla closes the player's battle (party losses there are ours)
+
+	function cfg()
+	{
+		return ::Contacts.Config.Battle;
+	}
+
+	// ---------------------------------------------------------------- party stamps (PB)
+	function onActionExecute( _action )
+	{
+		local id = _action.getID();
+		if (!(id in ::Contacts.PartyKinds))
+		{
+			this.CurrentAction = null;
+			return;
+		}
+		local k = ::Contacts.Contracts;
+		local home = k.getM(_action, "Start");
+		if (::MSU.isNull(home))
+			home = k.getM(_action, "Settlement");
+		this.CurrentAction = { Kind = ::Contacts.PartyKinds[id], Home = ::MSU.isNull(home) ? null : home };
+	}
+
+	function onPartySpawned( _faction, _party, _tile )
+	{
+		local a = this.CurrentAction;
+		local m = ::Contacts.Manager;
+		if (a == null || m.State == null || ::MSU.isNull(_party) || !m.isContactFaction(_faction))
+			return;
+		local home = a.Home;
+		if (home == null)
+			home = this.nearestSettlementOf(_faction, _tile);
+		local owner = this.pickOwner(_faction, a.Kind, home);
+		if (owner == null)
+			return;
+		local flags = _party.getFlags();
+		flags.set("Contacts.Owner", owner.UID);
+		flags.set("Contacts.Kind", a.Kind);
+		flags.set("Contacts.From", home == null ? -1 : home.getID());
+	}
+
+	// Parties that existed before contacts did (world creation, or the mod added mid-campaign) get owners too,
+	// guessed from what vanilla already marks on them.
+	function stampExistingParties()
+	{
+		local m = ::Contacts.Manager;
+		local n = 0;
+		foreach (f in ::World.FactionManager.getFactions())
+		{
+			if (f == null || !m.isContactFaction(f))
+				continue;
+			foreach (u in f.getUnits())
+			{
+				if (::MSU.isNull(u) || !u.isAlive() || u.getFlags().has("Contacts.Owner"))
+					continue;
+				local name = u.getName();
+				local kind = u.getFlags().get("IsCaravan") == true ? "caravan"
+					: (name.find("Militia") != null ? "militia"
+					: (name.find("Peasant") != null || name.find("Refugee") != null ? "peasants"
+					: (name.find("Company") != null ? "patrol" : "troops")));
+				this.CurrentAction = { Kind = kind, Home = null };
+				this.onPartySpawned(f, u, u.getTile());
+				this.CurrentAction = null;
+				n += u.getFlags().has("Contacts.Owner") ? 1 : 0;
+			}
+		}
+		if (n > 0)
+			::Contacts.Debug.log("Stamped " + n + " existing parties with owners");
+	}
+
+	function nearestSettlementOf( _faction, _tile )
+	{
+		local best = null;
+		local bestDist = 0;
+		foreach (s in _faction.getSettlements())
+		{
+			if (!::Contacts.Manager.isAlive(s))
+				continue;
+			local d = s.getTile().getDistanceTo(_tile);
+			if (best == null || d < bestDist)
+			{
+				best = s;
+				bestDist = d;
+			}
+		}
+		return best;
+	}
+
+	function pickOwner( _faction, _kind, _home )
+	{
+		local m = ::Contacts.Manager;
+		local fid = _faction.getID();
+		local hid = _home == null ? -1 : _home.getID();
+		foreach (arch in ::Contacts.PartyOwners[_kind])
+		{
+			local any = arch == "lord" || arch == "vizier";
+			local best = null;
+			foreach (c in m.State.Contacts)
+			{
+				if (c.Archetype != arch || (!any && c.HomeID != hid) || (any && c.FactionID != fid))
+					continue;
+				if (best == null || c.Influence > best.Influence)
+					best = c;
+			}
+			if (best != null)
+				return best;
+		}
+		return null;
+	}
+
+	function ownerOf( _party )
+	{
+		if (::MSU.isNull(_party))
+			return null;
+		local flags = _party.getFlags();
+		return flags.has("Contacts.Owner") ? ::Contacts.Manager.getContact(flags.get("Contacts.Owner")) : null;
+	}
+
+	// "Ulrich the Castellan's men, out of Redwall Keep" (map tooltip, council #19 / #2).
+	function describeParty( _party )
+	{
+		local c = this.ownerOf(_party);
+		if (c == null)
+			return null;
+		local flags = _party.getFlags();
+		local kind = flags.has("Contacts.Kind") ? flags.get("Contacts.Kind") : "troops";
+		local noun = kind in ::Contacts.PartyNouns ? ::Contacts.PartyNouns[kind] : "men";
+		local from = flags.has("Contacts.From") ? ::World.getEntityByID(flags.get("Contacts.From")) : null;
+		local where = ::Contacts.Manager.isAlive(from) ? ", out of " + from.getName() : "";
+		if (!c.Known)
+			return "They answer to someone in " + ::Contacts.Debug.homeName(c) + " you haven't met";
+		return c.Name + "'s " + noun + where;
+	}
+
+	// ---------------------------------------------------------------- battle record (PC)
+	function onActorKilled( _actor, _killer )
+	{
+		if (::Contacts.Manager.State == null)
+			return;
+		::Contacts.safeCall("champion kill", @() ::Contacts.Champions.onActorKilled(_actor, _killer));   // M5 #17
+		local wt = _actor.getWorldTroop();
+		if (wt == null || !("Party" in wt) || wt.Party == null || wt.Party.isNull())
+			return;
+		local id = wt.Party.getID();
+		if (!(id in this.Record))
+			this.Record[id] <- { Killed = 0, ByPlayer = 0 };
+		this.Record[id].Killed++;
+		if (_killer != null && !::MSU.isNull(_killer) && _killer.isPlayerControlled())
+			this.Record[id].ByPlayer++;
+	}
+
+	// Before vanilla closes the battle: what was in it, and on which side.
+	function snapshot( _parties )
+	{
+		local ret = [];
+		local player = ::World.State.getPlayer();
+		foreach (p in _parties)
+		{
+			if (::MSU.isNull(p))
+				continue;
+			ret.push({
+				Party = ::MSU.asWeakTableRef(p),
+				ID = p.getID(),
+				Name = ::Contacts.UI.plainText(p.getName()),   // Reforged party names carry tooltip markup
+				Faction = p.getFaction(),
+				Allied = p.isAlliedWithPlayer(),
+				IsLocation = p.isLocation(),
+				Owner = this.ownerOf(p),
+				IsCaravan = p.getFlags().get("IsCaravan") == true,
+				Tile = p.getTile()
+			});
+		}
+		return { Parties = ret, PlayerTile = player == null ? null : player.getTile() };
+	}
+
+	// PE: "Brigand Raiders near Lydersted" or "Manfred the Younger's people near Lydersted": the beaten party
+	// that lost the most men, while vanilla still holds the battle's parties (tactical_state.gatherLoot).
+	function lootSource()
+	{
+		local parties = ::Contacts.Contracts.getM(::World.State, "PartiesInCombat", null);
+		if (parties == null)
+			return null;
+		local best = null;
+		local bestKilled = -1;
+		foreach (p in parties)
+		{
+			if (::MSU.isNull(p) || p.isAlliedWithPlayer())
+				continue;
+			local id = p.getID();
+			local killed = id in this.Record ? this.Record[id].Killed : 0;
+			if (killed > bestKilled)
+			{
+				best = p;
+				bestKilled = killed;
+			}
+		}
+		if (best == null)
+			return null;
+		local owner = this.ownerOf(best);
+		local who = owner != null ? owner.Name + "'s people" : ::Contacts.UI.plainText(best.getName());
+		local town = this.nearestTown(best.getTile(), 12);
+		return town == null ? who : who + " near " + town.getName();
+	}
+
+	function nearestTown( _tile, _maxDist )
+	{
+		local best = null;
+		local bestD = _maxDist + 1;
+		foreach (s in ::World.EntityManager.getSettlements())
+		{
+			local d = s.getTile().getDistanceTo(_tile);
+			if (d < bestD)
+			{
+				best = s;
+				bestD = d;
+			}
+		}
+		return best;
+	}
+
+	function isWild( _factionID )
+	{
+		local f = ::World.FactionManager.getFaction(_factionID);
+		if (f == null)
+			return false;
+		foreach (n in this.cfg().WildFactions)
+			if (f.getType() == ::Const.FactionType[n]) return true;
+		return false;
+	}
+
+	function resolve( _snap )
+	{
+		local m = ::Contacts.Manager;
+		if (m.State == null || _snap == null)
+			return;
+		local cfg = this.cfg();
+		local savedCaravan = ::World.Statistics.getFlags().get("LastCombatSavedCaravan") == true;
+		m.Report = [];
+		local notes = [];
+		local playerWon = true;
+		local wildBeaten = null;
+		local defended = null;
+		local writsEarned = {};
+
+		foreach (e in _snap.Parties)
+		{
+			local alive = !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0;
+			local rec = e.ID in this.Record ? this.Record[e.ID] : { Killed = 0, ByPlayer = 0 };
+			if (!e.Allied && alive)
+				playerWon = false;
+			if (!e.Allied && !alive && this.isWild(e.Faction))
+				wildBeaten = e;
+			// Writ: the house's enemies you beat earn the writ-giver's thanks.
+			if (!e.Allied && !alive)
+			{
+				::Contacts.Feuds.onEnemiesBeaten(e.Faction);   // pass 3a: an elder's reprisal against raiders
+				foreach (fid, w in ::Contacts.Writs.active())
+				{
+					if (fid != e.Faction && !::World.FactionManager.isAllied(fid, e.Faction))
+						writsEarned[fid] <- (fid in writsEarned ? writsEarned[fid] : 0) + 1;
+				}
+			}
+			local c = e.Owner;
+			if (c == null)
+				continue;
+			if (!e.Allied && rec.ByPlayer > 0)
+			{
+				local loss = ::Math.minf(cfg.KillFavorCap, cfg.KillFavor + cfg.KillFavorPerKill * rec.ByPlayer);
+				m.addFavor(c.UID, -loss, "you killed " + rec.ByPlayer + " of their men", true);
+				m.remember(c, format("You killed %d of their men", rec.ByPlayer), -loss);
+				if (!alive)
+					m.addInfluence(c.UID, cfg.DestroyedInfluence, "their " + e.Name + " destroyed by you");
+				notes.push(c.UID);
+			}
+			else if (e.Allied && alive)
+			{
+				local gain = (e.IsCaravan && savedCaravan) ? cfg.SavedCaravanFavor : cfg.BesideFavor;
+				m.addFavor(c.UID, gain, e.IsCaravan && savedCaravan ? "you saved their caravan" : "you fought beside their men", true);
+				m.remember(c, e.IsCaravan && savedCaravan ? "You saved their caravan" : "You fought beside their men", gain);
+				notes.push(c.UID);
+			}
+		}
+
+		// Council #1: a win near a town against bandits, beasts, greenskins or the dead is the town's win too.
+		if (playerWon && wildBeaten != null && _snap.PlayerTile != null)
+		{
+			local town = null;
+			local best = 0;
+			foreach (s in ::World.EntityManager.getSettlements())
+			{
+				if (!m.isAlive(s))
+					continue;
+				local d = s.getTile().getDistanceTo(_snap.PlayerTile);
+				if (d <= cfg.DefenseRadius && (town == null || d < best))
+				{
+					town = s;
+					best = d;
+				}
+			}
+			if (town != null)
+			{
+				defended = town;
+				::Contacts.Chronicle.add({ K = "defended", S = town.getID(), T = wildBeaten.Name });
+				local tid = town.getID();
+				foreach (c in m.contactsWhere(@(_c) _c.HomeID == tid))
+				{
+					if (cfg.DefenseArchetypes.find(c.Archetype) == null)
+						continue;
+					m.addFavor(c.UID, cfg.DefenseFavor, "you drove off " + wildBeaten.Name + " near " + town.getName(), false);
+					m.addInfluence(c.UID, cfg.DefenseInfluence, "the company drove off " + wildBeaten.Name);
+					m.remember(c, "You drove off " + wildBeaten.Name + " near " + town.getName(), cfg.DefenseFavor);
+					notes.push(c.UID);
+				}
+			}
+		}
+
+		// D86: troubles, trade wars and feuds.
+		if (playerWon && _snap.PlayerTile != null)
+		{
+			local beaten = [];
+			foreach (e in _snap.Parties)
+			{
+				local alive2 = !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0;
+				if (!e.Allied && !alive2)
+					beaten.push(e.Faction);
+			}
+			::Contacts.safeCall("troubles", @() ::Contacts.Battle.troubles(beaten, _snap.PlayerTile, notes));
+		}
+		::Contacts.safeCall("trade wars", @() ::Contacts.Battle.tradeAndFeuds(_snap, savedCaravan, notes));
+
+		foreach (fid, n in writsEarned)
+			::Contacts.Writs.onEnemiesBeaten(fid, n);
+		::Contacts.Writs.restoreRelations();
+
+		local report = m.Report;
+		m.Report = null;
+		this.Record = {};
+		if (notes.len() != 0 && report.len() != 0)
+		{
+			::Contacts.UI.queueNews({
+				Title = "Word Travels",
+				Text = defended != null
+					? "Word of the fight near " + defended.getName() + " spreads. The people there won't soon forget who drove off the " + wildBeaten.Name + "."
+					: "Word of the battle spreads. Some of the people who know the %companyname% take note.",
+				Characters = [notes[0]],
+				List = [],
+				Changes = report
+			}, false);
+		}
+	}
+
+	// A stamped party lost somewhere the company wasn't (AI battles, combat_manager).
+	// ---------------------------------------------------------------- D86 troubles and trade wars
+	function factionIs( _fid, _names )
+	{
+		local f = ::World.FactionManager.getFaction(_fid);
+		if (f == null)
+			return false;
+		foreach (n in _names)
+			if ((n in ::Const.FactionType) && f.getType() == ::Const.FactionType[n]) return true;
+		return false;
+	}
+
+	// The troubles of _town that the beaten factions answer: a list of situations (or "crisis").
+	function troublesAnswered( _town, _beaten )
+	{
+		local cfg = this.cfg();
+		local ret = [];
+		foreach (sit in _town.getSituations())
+		{
+			local id = sit.getID();
+			if (!(id in cfg.TroubleSituations))
+				continue;
+			local who = cfg.TroubleSituations[id];
+			foreach (fid in _beaten)
+			{
+				local hit = false;
+				if (who.find("*") != null)
+					hit = true;   // every party you beat was an enemy
+				else if (who.find("raider") != null)
+				{
+					local g = ::Contacts.Feuds.st().Grievances;
+					local key = "s" + _town.getID();
+					if (key in g)
+						foreach (gr in g[key]) hit = hit || gr.By == fid;
+					hit = hit || this.isWild(fid);
+				}
+				else
+					hit = this.factionIs(fid, who);
+				if (hit)
+				{
+					ret.push(sit);
+					break;
+				}
+			}
+		}
+		local fm = ::World.FactionManager;
+		if (fm.getGreaterEvilPhase() == ::Const.World.GreaterEvilPhase.Live)
+		{
+			foreach (name, who in cfg.TroubleCrises)
+			{
+				if (fm.getGreaterEvilType() != ::Const.World.GreaterEvilType[name])
+					continue;
+				foreach (fid in _beaten)
+				{
+					if (this.factionIs(fid, who))
+					{
+						ret.push("crisis");
+						break;
+					}
+				}
+			}
+		}
+		return ret;
+	}
+
+	// Beat what a town's hardship is about, within TroubleRadius: every contact there you know is grateful, those the
+	// hardship hurt get some sway back, and the hardship's remaining days are cut. Once per town per few days.
+	function troubles( _beaten, _tile, _notes )
+	{
+		if (_beaten.len() == 0)
+			return;
+		local m = ::Contacts.Manager;
+		local cfg = this.cfg();
+		local day = ::World.getTime().Days;
+		local st = m.State;
+		if (!("TroubleDays" in st) || st.TroubleDays == null)
+			st.TroubleDays <- {};
+		foreach (town in ::World.EntityManager.getSettlements())
+		{
+			if (!m.isAlive(town) || town.getTile().getDistanceTo(_tile) > cfg.TroubleRadius)
+				continue;
+			local key = "t" + town.getID();
+			if ((key in st.TroubleDays) && day - st.TroubleDays[key] < cfg.TroubleCooldownDays)
+				continue;
+			local answered = this.troublesAnswered(town, _beaten);
+			if (answered.len() == 0)
+				continue;
+			st.TroubleDays[key] <- day;
+			local names = [];
+			local hurt = {};
+			foreach (sit in answered)
+			{
+				if (sit == "crisis")
+				{
+					names.push("the crisis");
+					continue;
+				}
+				local label = ::Contacts.UI.plainText(::Contacts.Contracts.getM(sit, "Name", sit.getID()));
+				names.push(label);
+				if (sit.getID() in ::Contacts.SituationInfluence)
+					foreach (arch, d in ::Contacts.SituationInfluence[sit.getID()]) if (d < 0) hurt[arch] <- true;
+				// Relief: the hardship passes sooner (contract-bound ones keep their own clock).
+				local until = sit.getValidUntil();
+				local now = ::Time.getVirtualTimeF();
+				if (until > now)
+					sit.m.ValidUntil = now + (until - now) * cfg.TroubleCut;
+			}
+			local what = names.reduce(@(_a, _b) _a + " and " + _b);
+			local tid = town.getID();
+			foreach (c in m.contactsWhere(@(_c) _c.HomeID == tid && _c.Known))
+			{
+				m.addFavor(c.UID, cfg.TroubleFavor, "you struck back at " + what.tolower() + " near " + town.getName(), false);
+				if (c.Archetype in hurt)
+					m.addInfluence(c.UID, cfg.TroubleInfluence, "the company eased " + what.tolower(), false);
+				_notes.push(c.UID);
+			}
+			::Contacts.Chronicle.add({ K = "custom", S = tid, T = "The company struck back at " + what.tolower() + " near " + town.getName() + "." });
+			::Contacts.Debug.log("Troubles: " + town.getName() + " answered (" + what + ")");
+		}
+	}
+
+	// Caravans raided or saved by the company sway fences, guildmasters and thief-takers nearby; destroying a feud
+	// side's men helps the other side, and fighting beside them helps them (in a Trade Dispute, that's a trade war).
+	function tradeAndFeuds( _snap, _savedCaravan, _notes )
+	{
+		local m = ::Contacts.Manager;
+		local cfg = this.cfg();
+		foreach (e in _snap.Parties)
+		{
+			local alive = !e.Party.isNull() && e.Party.isAlive() && e.Party.getTroops().len() != 0;
+			local rec = e.ID in this.Record ? this.Record[e.ID] : { Killed = 0, ByPlayer = 0 };
+			local raided = e.IsCaravan && !e.Allied && !alive && rec.ByPlayer > 0;
+			local saved = e.IsCaravan && e.Allied && alive && _savedCaravan;
+			if ((raided || saved) && _snap.PlayerTile != null)
+			{
+				local ownerUID = e.Owner == null ? -1 : e.Owner.UID;
+				foreach (c in m.State.Contacts)
+				{
+					if (c.UID == ownerUID || !c.Known)
+						continue;
+					local home = ::Contacts.Life.getHome(c);
+					if (home == null || home.getTile().getDistanceTo(_snap.PlayerTile) > cfg.TradeRadius)
+						continue;
+					local favor = 0.0;
+					local why = "";
+					if (c.Archetype == "fence")
+					{
+						favor = raided ? cfg.RaidFenceFavor : cfg.SaveFenceFavor;
+						why = raided ? "you raided a caravan: goods for them to move" : "you saved a caravan they'd have liked to see robbed";
+						if (raided)
+							m.addInfluence(c.UID, cfg.RaidFenceInfluence, "goods from a raided caravan", false);
+					}
+					else if (c.Archetype == "guildmaster")
+					{
+						favor = raided ? cfg.RaidGuildFavor : cfg.SaveGuildFavor;
+						why = raided ? "you raided a caravan on their roads" : "you saved a caravan on their roads";
+					}
+					else if (c.Archetype == "thieftaker" && raided)
+					{
+						favor = cfg.RaidLawFavor;
+						why = "you raided a caravan";
+					}
+					if (favor != 0.0)
+					{
+						m.addFavor(c.UID, favor, why, false);
+						_notes.push(c.UID);
+					}
+				}
+			}
+			// Feuds through battle.
+			if (e.Owner != null)
+			{
+				local f = ::Contacts.Feuds.feudOf(e.Owner.UID);
+				if (f != null)
+				{
+					local side = ::Contacts.Feuds.sideOf(f, e.Owner.UID);
+					if (!e.Allied && rec.ByPlayer > 0 && !alive)
+						::Contacts.Feuds.push(f, -side * cfg.FeudBattlePush, -side);   // their losses are the rival's gain
+					else if (e.Allied && alive)
+						::Contacts.Feuds.push(f, side * cfg.FeudBattlePush, side);
+				}
+			}
+		}
+	}
+
+	function onPartyLostOffscreen( _party )
+	{
+		if (this.InPlayerBattle || ::Contacts.Manager.State == null)
+			return;
+		local c = this.ownerOf(_party);
+		if (c == null)
+			return;
+		local m = ::Contacts.Manager;
+		m.addInfluence(c.UID, this.cfg().LostPartyInfluence, "their " + ::Contacts.UI.plainText(_party.getName()) + " was lost", false);
+		// Council quick win 3: a caravan robbed off-screen hurts its town's trade (D40's rules do the rest).
+		local flags = _party.getFlags();
+		if (flags.get("IsCaravan") == true && flags.has("Contacts.From"))
+		{
+			local from = ::World.getEntityByID(flags.get("Contacts.From"));
+			if (m.isAlive(from) && !from.hasSituation("situation.safe_roads"))   // its onAdded would strip a (perhaps contract-bound) Safe Roads
+			{
+				local has = null;
+				foreach (s in from.getSituations())
+					if (s.getID() == "situation.ambushed_trade_routes") { has = s; break; }
+				if (has == null)
+					from.addSituation(::new("scripts/entity/world/settlements/situations/ambushed_trade_routes_situation"), this.cfg().LostCaravanAmbushDays);
+				else
+				{
+					// Review fix: it used to be added with no days, deleted by vanilla within seconds, and re-added at full
+					// cost by every lost caravan. Now it lasts, and a further loss renews it as old news.
+					if (has.getValidUntil() != 0)
+						has.setValidForDays(this.cfg().LostCaravanAmbushDays);
+					::Contacts.Life.onSituationAdded(from, has, true);
+				}
+			}
+		}
+		::Contacts.Debug.log("Party lost off-screen: " + _party.getName() + " of " + c.Name);
+	}
+};
+
+// ---------------------------------------------------------------- Writ (PRD F5, P1)
+::Contacts.Writs <- {
+	function list()
+	{
+		local s = ::Contacts.Manager.State;
+		if (!("Writs" in s) || s.Writs == null)
+			s.Writs <- {};
+		return s.Writs;
+	}
+
+	// Writs still running: faction ID (string key) -> writ.
+	function active()
+	{
+		local ret = {};
+		if (::Contacts.Manager.State == null)
+			return ret;
+		local day = ::World.getTime().Days;
+		foreach (k, w in this.list())
+		{
+			if (w.UntilDay >= day)
+				ret[w.FactionID] <- w;
+		}
+		return ret;
+	}
+
+	function grant( _c, _days )
+	{
+		local w = { FactionID = _c.FactionID, GiverUID = _c.UID, UntilDay = ::World.getTime().Days + _days, Earned = 0.0 };
+		this.list()["f" + _c.FactionID] <- w;
+		return w;
+	}
+
+	function expire( _day )
+	{
+		local l = this.list();
+		local gone = [];
+		foreach (k, w in l)
+			if (w.UntilDay < _day) gone.push(k);
+		foreach (k in gone)
+			delete l[k];
+	}
+
+	function forFaction( _fid )
+	{
+		local l = this.list();
+		local k = "f" + _fid;
+		return (k in l && l[k].UntilDay >= ::World.getTime().Days) ? l[k] : null;
+	}
+
+	function onEnemiesBeaten( _fid, _n )
+	{
+		local w = this.forFaction(_fid);
+		local cfg = ::Contacts.Config.Battle;
+		if (w == null || w.Earned >= cfg.WritFavorCap)
+			return;
+		local gain = ::Math.minf(cfg.WritFavorCap - w.Earned, cfg.WritFavorPerParty * _n);
+		w.Earned += gain;
+		local m = ::Contacts.Manager;
+		m.addFavor(w.GiverUID, gain, "enemies of the house beaten under their writ", false);
+		local c = m.getContact(w.GiverUID);
+		if (c != null)
+			m.remember(c, "You fought the house's enemies under their writ", gain);
+	}
+
+	// Relation shield: under a writ from house A, attacking A's enemies (not allied with A) costs no lasting relation
+	// with them. Vanilla's "Attacked them" wipe must still happen (it is what makes their men hostile in battle), so
+	// the old relation is restored once the battle is over; the -0.5 per kill (no reason text) is skipped outright.
+	// Returns true when the change should be skipped.
+	Refunds = {},   // runtime: faction ID -> relation before the attack
+
+	function beforeRelation( _faction, _r, _reason )
+	{
+		if (::Contacts.Manager.State == null || _r >= 0)
+			return false;
+		local isWipe = _reason == "Attacked them";
+		local isKill = _reason == "" && _r == ::Const.World.Assets.RelationUnitKilled;
+		if (!isWipe && !isKill)
+			return false;
+		local target = _faction.getID();
+		foreach (fid, w in this.active())
+		{
+			if (fid == target || ::World.FactionManager.isAllied(fid, target))
+				continue;
+			if (isWipe)
+			{
+				if (!(target in this.Refunds))
+					this.Refunds[target] <- _faction.getPlayerRelation();
+				::Contacts.Debug.log("Writ: relation with " + _faction.getName() + " will be restored after the battle");
+				return false;
+			}
+			return true;
+		}
+		return false;
+	}
+
+	function restoreRelations()
+	{
+		foreach (fid, rel in this.Refunds)
+		{
+			local f = ::World.FactionManager.getFaction(fid);
+			if (f == null)
+				continue;
+			f.setPlayerRelation(rel);
+			f.updatePlayerRelation();
+			::Contacts.Debug.log(format("Writ: relation with %s restored to %.1f", f.getName(), rel));
+		}
+		this.Refunds = {};
+	}
+};

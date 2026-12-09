@@ -1,0 +1,264 @@
+// M5: champion bounties, patron arcs, and the fence's back room (black market).
+
+::Contacts.Champions <- {
+	Cfg = {
+		Archetypes = ["thieftaker", "castellan", "lord"],
+		MinInfluence = 30.0,
+		Radius = 20,
+		Crowns = [200, 500],
+		Days = 30,
+		ChanceWeight = 2,
+		Titles = ["the Flayer", "the Butcher", "Bloodhand", "the Wolf", "Ironjaw", "the Scourge", "Crowsbane", "the Red"]
+	},
+	KilledThisBattle = [],   // runtime: champion names killed by the company in the current battle
+
+	function today()
+	{
+		return ::World.getTime().Days;
+	}
+
+	// A hostile band near the contact's home (outlaws, raiders, greenskins).
+	function findParty( _c )
+	{
+		if (this.Cfg.Archetypes.find(_c.Archetype) == null || _c.Influence < this.Cfg.MinInfluence)
+			return null;
+		local home = ::Contacts.Life.getHome(_c);
+		if (home == null)
+			return null;
+		local best = null;
+		local bestD = this.Cfg.Radius + 1;
+		foreach (type in ["Bandits", "Barbarians", "OrientalBandits", "Orcs", "Goblins"])
+		{
+			foreach (f in ::World.FactionManager.getFactionsOfType(::Const.FactionType[type]))
+			{
+				foreach (u in f.getUnits())
+				{
+					if (::MSU.isNull(u))
+						continue;
+					local p = (typeof u == "instance" && (u instanceof ::WeakTableRef)) ? u.get() : u;
+					if (p.isLocation() || !p.isAlive() || p.getTroops().len() < 3)
+						continue;
+					local d = p.getTile().getDistanceTo(home.getTile());
+					if (d < bestD)
+					{
+						best = p;
+						bestD = d;
+					}
+				}
+			}
+		}
+		return best;
+	}
+
+	// The band's champion, or one we name (as vanilla's addTroop does) when it has none.
+	function findTarget( _c )
+	{
+		local best = this.findParty(_c);
+		if (best == null)
+			return null;
+		local champ = null;
+		foreach (t in best.getTroops())
+		{
+			if (t.Variant > 0 && ("Name" in t) && t.Name != "")
+				champ = t;
+		}
+		if (champ == null)
+		{
+			champ = best.getTroops()[0];
+			champ.Variant = ::Math.rand(1, 255);
+			champ.Strength = ::Math.round(champ.Strength * 1.35);
+			local first = ::Const.Strings.CharacterNames[::Math.rand(0, ::Const.Strings.CharacterNames.len() - 1)];
+			champ.Name <- first + " " + this.Cfg.Titles[::Math.rand(0, this.Cfg.Titles.len() - 1)];
+			best.updateStrength();
+		}
+		return { Party = best, Name = champ.Name };
+	}
+
+	function makeWant( _c, _day )
+	{
+		local t = this.findTarget(_c);
+		if (t == null)
+			return null;
+		local share = ::Math.minf(1.0, _c.Influence / 100.0);
+		local crowns = ((this.Cfg.Crowns[0] + share * (this.Cfg.Crowns[1] - this.Cfg.Crowns[0])) / 50.0).tointeger() * 50;
+		::World.uncoverFogOfWar(t.Party.getTile().Pos, 500.0);
+		t.Party.setDiscovered(true);
+		::Contacts.Debug.log(format("Champion bounty: %s posts %d crowns on %s (%s)", _c.Name, crowns, t.Name, t.Party.getName()));
+		return { Type = "champion", Target = t.Party.getID(), Champion = t.Name, Crowns = crowns, ExpiresDay = _day + this.Cfg.Days };
+	}
+
+	function wantText( _w )
+	{
+		local p = ::World.getEntityByID(_w.Target);
+		return format("has posted %d crowns on %s%s", _w.Crowns, _w.Champion, ::MSU.isNull(p) ? "" : ", who rides with " + ::Contacts.UI.plainText(p.getName()));
+	}
+
+	// PC: who the company killed (called from the battle record).
+	function onActorKilled( _actor, _killer )
+	{
+		if (_killer == null || ::MSU.isNull(_killer) || !_killer.isPlayerControlled())
+			return;
+		local name = _actor.getName();
+		foreach (c in ::Contacts.Manager.State.Contacts)
+		{
+			if (::Contacts.Life.hasWant(c) && c.Want.Type == "champion" && c.Want.Champion == name)
+			{
+				this.KilledThisBattle.push(name);
+				local crowns = c.Want.Crowns;
+				::World.Assets.addMoney(crowns);
+				::Contacts.Life.fulfillWant(c, "you killed " + name + " (and collected " + crowns + " crowns)");
+			}
+		}
+	}
+
+	// Their gear remembers who carried it (PE).
+	function tagProof( _container )
+	{
+		if (this.KilledThisBattle.len() == 0)
+			return;
+		local name = this.KilledThisBattle[0];
+		this.KilledThisBattle = [];
+		foreach (it in _container.getItems())
+		{
+			if (it != null && it.isItemType(::Const.Items.ItemType.Named))
+				it.getFlags().set("Contacts.From", name + ", the champion you were paid to kill");
+		}
+	}
+
+	// Daily: a band gone (someone else got him) ends the bounty.
+	function checkWants()
+	{
+		foreach (c in ::Contacts.Manager.State.Contacts)
+		{
+			if (!::Contacts.Life.hasWant(c) || c.Want.Type != "champion")
+				continue;
+			local p = ::World.getEntityByID(c.Want.Target);
+			if (::MSU.isNull(p) || !p.isAlive())
+			{
+				c.Want = null;
+				::Contacts.Manager.remember(c, "Someone else dealt with the champion they had posted coin on", 0.0);
+			}
+		}
+	}
+};
+
+// ---------------------------------------------------------------- patron arcs
+// A contact who thinks well of you asks three favors over a season; the third earns lasting patronage.
+::Contacts.Arcs <- {
+	Rolling = false,   // runtime: true while an arc step rolls its want
+	Cfg = {
+		StartChance = 30,
+		MinFavor = 30.0,
+		MinInfluence = 35.0,
+		FinalFavor = 15.0,
+		FinalInfluence = 6.0,
+		FinalCrowns = [600, 1000],
+		FailFavor = -5.0,
+		PatronCostMult = 0.75
+	},
+
+	function st()
+	{
+		local s = ::Contacts.Manager.State;
+		if (!("Arc" in s))
+			s.Arc <- null;
+		return s;
+	}
+
+	// Review fix: an arc whose contact is gone, or whose step want ended any other way (a camp burned, a band
+	// scattered, an heirloom sold, an heir inheriting the want), used to block every future arc. It is now dropped
+	// quietly: daily, and before a new one could start.
+	function dropIfStale()
+	{
+		local s = this.st();
+		if (s.Arc == null || this.Rolling)
+			return;
+		local c = ::Contacts.Manager.getContact(s.Arc.UID);
+		if (c != null && ::Contacts.Life.hasWant(c) && ("Arc" in c.Want))
+			return;
+		::Contacts.Debug.log("Arc dropped: " + (c == null ? "contact gone" : c.Name + "'s step ended without them"));
+		s.Arc = null;
+	}
+
+	// After a want is fulfilled: start, advance or finish an arc.
+	function onWantFulfilled( _c, _step )
+	{
+		local s = this.st();
+		if (_step == 0)
+			this.dropIfStale();
+		if (_step == 0)
+		{
+			if (s.Arc != null || _c.IsExtra || _c.Favor < this.Cfg.MinFavor || _c.Influence < this.Cfg.MinInfluence || ("Patron" in _c && _c.Patron)
+				|| ::Math.rand(1, 100) > this.Cfg.StartChance)
+				return;
+			s.Arc = { UID = _c.UID, Step = 2, Day = ::World.getTime().Days };
+			this.nextStep(_c, 2);
+			return;
+		}
+		if (s.Arc == null || s.Arc.UID != _c.UID)
+			return;
+		if (_step < 3)
+		{
+			s.Arc.Step = _step + 1;
+			this.nextStep(_c, _step + 1);
+			return;
+		}
+		this.finish(_c);
+	}
+
+	function nextStep( _c, _step )
+	{
+		this.Rolling = true;   // the arc's own letter carries the ask: no separate want letter or summons
+		try
+		{
+			::Contacts.Life.rollWant(_c, ::World.getTime().Days);
+		}
+		catch (e)
+		{
+			this.Rolling = false;
+			throw e;
+		}
+		this.Rolling = false;
+		if (!::Contacts.Life.hasWant(_c))
+		{
+			this.st().Arc = null;   // nothing to ask for after all: no letter, and the slot stays free
+			::Contacts.Debug.log("Arc: " + _c.Name + " had nothing to ask at step " + _step + "; arc dropped");
+			return;
+		}
+		_c.Want.Arc <- _step;
+		_c.Want.ExpiresDay += 10;   // a little more time for a patron's asks
+		::Contacts.Letters.post("arc", _c.UID, { Step = _step }, true);
+		::Contacts.Debug.log("Arc: " + _c.Name + " step " + _step);
+	}
+
+	function finish( _c )
+	{
+		local m = ::Contacts.Manager;
+		local s = this.st();
+		s.Arc = null;
+		local crowns = (::Math.rand(this.Cfg.FinalCrowns[0], this.Cfg.FinalCrowns[1]) / 50).tointeger() * 50;
+		::World.Assets.addMoney(crowns);
+		m.addFavor(_c.UID, this.Cfg.FinalFavor, "three favors done", true);
+		m.addInfluence(_c.UID, this.Cfg.FinalInfluence, "the company's patron");
+		_c.Patron <- true;
+		m.remember(_c, "Became your company's patron", this.Cfg.FinalFavor);
+		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = _c.Name + " has taken your company under their wing." });
+		::Contacts.Letters.post("arcdone", _c.UID, { Crowns = crowns }, true);
+		::Contacts.Debug.log("Arc finished: " + _c.Name + " is the company's patron");
+	}
+
+	function onWantExpired( _c, _step )
+	{
+		local s = this.st();
+		if (_step == 0 || s.Arc == null || s.Arc.UID != _c.UID)
+			return;
+		s.Arc = null;
+		::Contacts.Manager.addFavor(_c.UID, this.Cfg.FailFavor, "you let them down", false);
+		::Contacts.Manager.remember(_c, "Gave up on you after you let them down", this.Cfg.FailFavor);
+	}
+
+	function costMult( _c )
+	{
+		return ("Patron" in _c) && _c.Patron ? this.Cfg.PatronCostMult : 1.0;
+	}
+};

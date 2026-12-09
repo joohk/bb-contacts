@@ -1,0 +1,335 @@
+/* Contacts ledger. The container also has vanilla's .world-relations-screen class, so the dialog, two panel
+   columns, list skin and selection highlight come from vanilla; these rules only adjust our parts. */
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .contacts-ledger-toolbar
+{
+    position: absolute;
+    top: 0;
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0;
+}
+
+.contacts-ledger-screen .contacts-ledger-search
+{
+    float: left;
+    width: 16.0rem;
+    height: 3.2rem;
+    margin-top: 0.9rem;
+    margin-right: 1.0rem;
+    position: relative;
+}
+
+.contacts-ledger-screen .contacts-ledger-search input
+{
+    width: 100%;
+    height: 100%;
+    padding-left: 0.8rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-filter
+{
+    float: left;
+    width: 13.5rem;
+    height: 3.4rem;
+    margin-top: 0.8rem;
+    margin-right: 0.8rem;
+    position: relative;
+    line-height: 3.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-filter.is-sort,
+.contacts-ledger-screen .contacts-ledger-filter.is-ready
+{
+    width: 13.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-star
+{
+    position: absolute;
+    bottom: 0.4rem;
+    right: 0.4rem;
+    width: 9.0rem;
+    height: 3.4rem;
+    line-height: 3.0rem;
+}
+
+/* The vanilla tab strip is 88rem wide: search 17 + 2 x 14.3 + 2 x 13.8 + 11 = 84.2rem */
+.contacts-ledger-screen .contacts-ledger-filter.is-chronicle
+{
+    width: 11.0rem;
+    margin-right: 0;
+}
+
+/* list rows: shorter than the faction rows */
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .scroll-container .l-row
+{
+    height: 8.6rem;
+}
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .l-row .column.is-left
+{
+    width: 7.5rem;
+    overflow: hidden;
+}
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .l-row .column.is-right
+{
+    left: 7.5rem;
+}
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .l-row .row.is-top
+{
+    top: 0.6rem;
+    height: 3.0rem;
+}
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .l-row .row.is-top .contacts-ledger-name
+{
+    left: 3.2rem;
+    right: 0.5rem;
+}
+
+.contacts-ledger-screen .contacts-type-icon
+{
+    width: 2.6rem;
+    height: 2.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-sub
+{
+    position: absolute;
+    top: 3.6rem;
+    left: 0;
+    right: 1.0rem;
+    height: 2.0rem;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.world-relations-screen.contacts-ledger-screen > .l-relations-dialog-container .content .l-row .row.contacts-ledger-bottom
+{
+    top: 5.6rem;
+    height: 2.6rem;
+}
+
+/* vanilla relation bar, resized */
+.contacts-ledger-screen .contacts-ledger-bar
+{
+    position: relative;
+    float: left;
+    width: 20.0rem;
+    height: 2.6rem;
+    background-size: 100% 100%;
+}
+
+.contacts-ledger-screen .contacts-ledger-bar .stats-progressbar
+{
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background-size: 20.0rem 2.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-bar .stats-progressbar-label
+{
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    text-align: center;
+    line-height: 2.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-ready
+{
+    float: left;
+    height: 2.6rem;
+    margin-left: 0.8rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-ready img
+{
+    width: 2.4rem;
+    height: 2.4rem;
+    margin-right: 0.3rem;
+    margin-top: 0.1rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-count
+{
+    position: absolute;
+    left: 1.6rem;
+    bottom: 1.0rem;
+}
+
+/* details */
+.contacts-ledger-screen .contacts-ledger-details-frame
+{
+    position: absolute;
+    top: 1.0rem;
+    left: 1.0rem;
+    right: 1.5rem;
+    bottom: 1.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-details-frame .ui-control.list
+{
+    width: 100%;
+    height: 100%;
+}
+
+.contacts-ledger-screen .contacts-ledger-details-frame .scroll-container
+{
+    padding-right: 1.2rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-header
+{
+    position: relative;
+    min-height: 17.0rem;   /* grows with long names and descriptions (the text is in flow) */
+}
+
+.contacts-ledger-screen .contacts-ledger-header-portrait
+{
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 12.0rem;
+    height: 17.0rem;
+    overflow: hidden;
+    background-image: radial-gradient(circle at 50% 55%, rgba(0, 0, 0, 0.55) 0%, transparent 70%);
+}
+
+.contacts-ledger-screen .contacts-ledger-header-portrait img
+{
+    position: absolute;
+}
+
+.contacts-ledger-screen .contacts-ledger-banner
+{
+    position: absolute;
+    right: 0.5rem;
+    top: 0;
+    max-width: 5.0rem;
+    max-height: 8.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-header-text
+{
+    position: relative;
+    margin-left: 12.5rem;
+    margin-right: 6.0rem;
+    padding-top: 0.5rem;
+    padding-bottom: 4.0rem;   /* room for the Star button */
+}
+
+.contacts-ledger-screen .contacts-ledger-header-name img
+{
+    vertical-align: middle;
+    margin-right: 0.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-bars
+{
+    margin-top: 1.0rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-bar-row
+{
+    height: 3.0rem;
+    margin-bottom: 0.3rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-bar-label
+{
+    float: left;
+    width: 8.0rem;
+    line-height: 2.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-standing
+{
+    margin-top: 0.3rem;
+    color: #bcad8c;
+}
+
+.contacts-ledger-screen .contacts-ledger-section
+{
+    margin-top: 1.2rem;
+    padding-top: 0.6rem;
+    border-top: 0.1rem solid rgba(140, 110, 70, 0.45);
+}
+
+.contacts-ledger-screen .contacts-ledger-section-title
+{
+    margin-bottom: 0.5rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-line
+{
+    min-height: 2.6rem;
+    line-height: 2.6rem;
+    margin-bottom: 0.2rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-line img
+{
+    width: 2.4rem;
+    height: 2.4rem;
+    vertical-align: middle;
+    margin-right: 0.6rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-line.is-muted
+{
+    opacity: 0.7;
+}
+
+.contacts-ledger-screen .contacts-ok { color: #6fbf4a; }
+.contacts-ledger-screen .contacts-no { color: #bcad8c; }
+.contacts-ledger-screen .contacts-bad { color: #c04a3a; }
+
+.contacts-ledger-screen .contacts-ledger-chips
+{
+    overflow: hidden;
+}
+
+.contacts-ledger-screen .contacts-ledger-chip
+{
+    float: left;
+    height: 2.8rem;
+    line-height: 2.8rem;
+    padding-left: 0.5rem;
+    padding-right: 0.8rem;
+    margin-right: 0.6rem;
+    margin-bottom: 0.6rem;
+    background-color: rgba(0, 0, 0, 0.45);
+    border: 0.1rem solid #5a4a36;
+    color: #d8ccb0;
+}
+
+.contacts-ledger-screen .contacts-ledger-chip img
+{
+    width: 2.0rem;
+    height: 2.0rem;
+    vertical-align: middle;
+    margin-right: 0.4rem;
+}
+
+.contacts-ledger-screen .contacts-ledger-chip.is-ally  { border-color: #3fa53f; }
+.contacts-ledger-screen .contacts-ledger-chip.is-friend { border-color: #7f9f4f; }
+.contacts-ledger-screen .contacts-ledger-chip.is-rival { border-color: #b0703a; }
+.contacts-ledger-screen .contacts-ledger-chip.is-enemy { border-color: #c03030; }
+.contacts-ledger-screen .contacts-ledger-chip.is-clickable:hover
+{
+    background-color: rgba(90, 70, 40, 0.6);
+}
+
+.contacts-ledger-screen .contacts-ledger-empty
+{
+    margin-top: 4.0rem;
+    text-align: center;
+}

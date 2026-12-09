@@ -1,0 +1,26 @@
+name: Balance and feedback
+description: Too generous, too stingy, too chatty, too grindy? Tell us.
+labels: ["feedback"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The current numbers are on the wiki's [Trade and Economy (work in progress)](https://github.com/joohk/bb-contacts/wiki/Trade-Economy-WIP) page. Pointing at a line there helps a lot.
+  - type: input
+    id: mechanic
+    attributes:
+      label: Which mechanic
+      placeholder: "e.g. selling beast parts to a huntmaster, letters, tavern rumors, rank fees"
+    validations:
+      required: true
+  - type: textarea
+    id: feel
+    attributes:
+      label: What felt off, and when
+      description: How far into the campaign, and what you were doing.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would feel right

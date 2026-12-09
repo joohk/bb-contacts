@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Compile-only syntax check of every .nut file in mod/ with the official Squirrel 3.2 compiler.
+# BB runs Squirrel 3.0.x; 3.2 accepts a superset, so this catches syntax errors, not 3.0 incompatibilities.
+#
+#   tools/check_syntax.sh           (builds third_party/squirrel/bin/sq on first run)
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SQ_DIR="$REPO/third_party/squirrel"
+SQ="$SQ_DIR/bin/sq"
+
+if [ ! -x "$SQ" ]; then
+  [ -d "$SQ_DIR/.git" ] || git clone --quiet --depth 1 --branch v3.2 https://github.com/albertodemichelis/squirrel "$SQ_DIR"
+  (cd "$SQ_DIR" && make sq64 CC=clang CXX=clang++ >/dev/null 2>&1)
+fi
+
+tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
+fail=0; n=0
+while IFS= read -r -d '' f; do
+  n=$((n+1))
+  if ! out="$("$SQ" -c -o "$tmp/out.cnut" "$f" 2>&1)"; then
+    echo "FAIL ${f#$REPO/}"; echo "$out" | sed 's/^/    /'; fail=$((fail+1))
+  elif [ -n "$out" ]; then
+    echo "WARN ${f#$REPO/}: $out"
+  fi
+done < <(find "$REPO/mod" -name '*.nut' -print0)
+# UI scripts: plain syntax check with node, when installed.
+if command -v node >/dev/null 2>&1; then
+  while IFS= read -r -d '' f; do
+    n=$((n+1))
+    if ! out="$(node --check "$f" 2>&1)"; then
+      echo "FAIL ${f#$REPO/}"; echo "$out" | sed 's/^/    /'; fail=$((fail+1))
+    fi
+  done < <(find "$REPO/mod" -name '*.js' -print0)
+fi
+echo "checked $n files, $fail failed"
+[ "$fail" -eq 0 ]

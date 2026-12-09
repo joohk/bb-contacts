@@ -1,0 +1,112 @@
+/* Same size as the vanilla button bar, shifted left so the button sits beside "Leave". */
+.world-town-screen > .l-main-dialog-container .footer .contacts-button-bar
+{
+    top: 0;
+    left: -40.0rem;
+    right: 0;
+    bottom: 0;
+    width: 16.0rem;
+    height: 4.3rem;
+    position: absolute;
+    margin: auto;
+}
+
+.world-town-screen > .l-main-dialog-container .footer .contacts-button-bar .contacts-l-button
+{
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 17.5rem;
+    position: absolute;
+
+    line-height: 3.0rem;
+}
+
+/* Favor dot at the top-right corner of a contract icon; the column comes from vanilla's .contractN class. */
+.world-town-screen > .l-main-dialog-container .contacts-favor-badge
+{
+    position: absolute;
+    z-index: 2;              /* vanilla puts every town image (art and contracts) at z-index 1 */
+    top: 1.5rem;
+    margin-left: 3.9rem;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    border: 0.15rem solid #1a1410;
+    box-shadow: 0 0 0.3rem rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+
+.world-town-screen > .l-main-dialog-container .contacts-favor-badge.is-disabled
+{
+    opacity: 0.45;
+}
+
+/* Relations screen badges (registered here to keep one stylesheet for vanilla-screen tweaks). */
+.world-relations-screen .contacts-relations-badge
+{
+    position: absolute;
+    bottom: 3.2rem;          /* above the panel's clipped bottom edge */
+    width: 2.6rem;
+    height: 2.6rem;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.world-relations-screen .contacts-relations-badge.is-type { left: 2.0rem; }
+.world-relations-screen .contacts-relations-badge.is-mood { left: 4.8rem; }
+.world-relations-screen .contacts-relations-badge.is-mood.is-crowded { left: 4.7rem; }
+
+/* D84 A Trained Eye: talents beside the costs on the hiring screen (right of the cost rows, which are free after a tryout). */
+.world-town-screen > .l-hire-dialog-container .content .details-container .row.is-costs-container > .contacts-known-talents
+{
+	position: absolute;
+	left: 28.5rem;
+	right: 1.0rem;
+	top: 4.0rem;
+	height: 8.0rem;
+}
+.world-town-screen > .l-hire-dialog-container .content .details-container .row.is-costs-container > .contacts-known-talents.is-hint
+{
+	top: 8.0rem;
+	height: 4.0rem;
+}
+.contacts-known-talents .contacts-talent-line
+{
+	position: relative;
+	height: 3.8rem;
+}
+.contacts-known-talents .contacts-talent-icon
+{
+	position: absolute;
+	left: 0;
+	top: 0.5rem;
+	width: 2.4rem;
+	height: 2.4rem;
+}
+.contacts-known-talents .contacts-talent-stars
+{
+	position: absolute;
+	left: 2.8rem;
+	top: 0.8rem;
+	width: 3.6rem;
+	height: 1.8rem;
+}
+.contacts-known-talents .contacts-talent-name
+{
+	position: absolute;
+	left: 7.0rem;
+	top: 0.6rem;
+	right: 0;
+	white-space: nowrap;
+	overflow: hidden;
+}
+.contacts-known-talents .contacts-talent-hint
+{
+	position: absolute;
+	left: 0;
+	top: 1.0rem;
+	right: 0;
+	white-space: nowrap;
+	overflow: hidden;
+}

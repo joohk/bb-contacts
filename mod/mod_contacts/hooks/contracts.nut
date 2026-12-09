@@ -1,0 +1,180 @@
+// F4 hooks. Our code is guarded so a bug in the mod logs an error instead of breaking vanilla contracts.
+::Contacts.HooksMod.hook("scripts/contracts/contract_manager", function(q) {
+	// We load after Reforged, so this runs before Reforged's addContract wrapper (C1: patron set before RF_fakeStart).
+	q.addContract = @(__original) function( _contract, _isNewContract = true )
+	{
+		if (_isNewContract)
+			::Contacts.safeCall("assignPatron", @() ::Contacts.Contracts.assignPatron(_contract));
+		return __original(_contract, _isNewContract);
+	}
+
+	q.setActiveContract = @(__original) function( _contract, _alreadyStarted = false )
+	{
+		::Contacts.safeCall("ensureSynced", @() ::Contacts.Manager.ensureSynced("contract accepted"));
+		local ret = __original(_contract, _alreadyStarted);
+		if (this.m.Active == _contract)
+			::Contacts.safeCall("onAccepted", @() ::Contacts.Contracts.onAccepted(_contract));
+		return ret;
+	}
+
+	q.finishActiveContract = @(__original) function( _isCancelled = false )
+	{
+		local active = this.m.Active;
+		::Contacts.safeCall("ensureSynced", @() ::Contacts.Manager.ensureSynced("contract finished"));
+		if (active != null)
+			::Contacts.safeCall("onFinished", @() ::Contacts.Contracts.onFinished(active, _isCancelled));
+		return __original(_isCancelled);
+	}
+});
+
+// R4.6: intro tone follows Standing with the patron instead of faction relation.
+::Contacts.HooksMod.hook("scripts/contracts/contract", function(q) {
+	// F3: mark when a contract's own code runs, so relation changes from elsewhere aren't counted as its outcome.
+	q.processInput = @(__original) function( _option )
+	{
+		::Contacts.Contracts.CallStack.push(this.getID());
+		try
+		{
+			local ret = __original(_option);
+			::Contacts.Contracts.CallStack.pop();
+			return ret;
+		}
+		catch (e)
+		{
+			::Contacts.Contracts.CallStack.pop();
+			throw e;
+		}
+	}
+
+	q.update = @(__original) function()
+	{
+		::Contacts.Contracts.CallStack.push(this.getID());
+		try
+		{
+			local ret = __original();
+			::Contacts.Contracts.CallStack.pop();
+			return ret;
+		}
+		catch (e)
+		{
+			::Contacts.Contracts.CallStack.pop();
+			throw e;
+		}
+	}
+
+	q.cancel = @(__original) function()
+	{
+		::Contacts.Contracts.CallStack.push(this.getID());
+		try
+		{
+			local ret = __original();
+			::Contacts.Contracts.CallStack.pop();
+			return ret;
+		}
+		catch (e)
+		{
+			::Contacts.Contracts.CallStack.pop();
+			throw e;
+		}
+	}
+
+	// R10.4 / C3: add the patron's contact line under Reforged's "Offered by ..." (contract tooltips and town list).
+	q.RF_getOfferedByText = @(__original) function()
+	{
+		local ret = __original();
+		local box = { Extra = "" };
+		local self = this;
+		::Contacts.safeCall("RF_getOfferedByText", function() { box.Extra = ::Contacts.UI.getOfferedByExtra(self); });
+		return ret + box.Extra;
+	}
+
+	q.importNobleIntro = @(__original) function()
+	{
+		local box = { Screens = null };
+		local self = this;
+		::Contacts.safeCall("importNobleIntro", function() { box.Screens = ::Contacts.Contracts.getIntroScreens(self, true); });
+		if (box.Screens == null)
+			return __original();
+		this.m.Screens.extend(box.Screens);
+	}
+
+	q.importSettlementIntro = @(__original) function()
+	{
+		local box = { Screens = null };
+		local self = this;
+		::Contacts.safeCall("importSettlementIntro", function() { box.Screens = ::Contacts.Contracts.getIntroScreens(self, false); });
+		if (box.Screens == null)
+			return __original();
+		this.m.Screens.extend(box.Screens);
+	}
+});
+
+// "Ask for work": while a request runs, the contact's faction may offer a contract outside vanilla's pacing.
+::Contacts.HooksMod.hookTree("scripts/factions/faction", function(q) {
+	q.isReadyForContract = @(__original) function()
+	{
+		if (::Contacts.Contracts.ForceReady || __original())
+			return true;
+		local self = this;
+		local box = { OK = false };
+		::Contacts.safeCall("rank contracts", function() { box.OK = ::Contacts.Ranks.allowsSecondContract(self); });   // noble rank 2+
+		return box.OK;
+	}
+
+	// Slice 2c: noble rank 3+ halves how fast good relations fade.
+	q.normalizeRelation = @(__original) function()
+	{
+		local self = this;
+		local box = { Mult = 1.0 };
+		::Contacts.safeCall("rank decay", function() { box.Mult = ::Contacts.Ranks.decayMult(self); });
+		if (box.Mult == 1.0)
+			return __original();
+		local old = this.m.RelationDecayPerDay;
+		this.m.RelationDecayPerDay = old * box.Mult;
+		try
+		{
+			__original();
+		}
+		catch (e)
+		{
+			this.m.RelationDecayPerDay = old;
+			throw e;
+		}
+		this.m.RelationDecayPerDay = old;
+	}
+});
+
+// Record the raw relation change each contract applies (leaf call, before settlement-size scaling), once per call.
+::Contacts.HooksMod.hookTree("scripts/factions/faction", function(q) {
+	q.addPlayerRelation = @(__original) function( _r, _reason = "" )
+	{
+		if (::Contacts.Contracts.InRelationHook)
+			return __original(_r, _reason);
+		// Writ (slice 2a): attacking the house's enemies costs no lasting relation with them.
+		local self = this;
+		local box = { Skip = false };
+		::Contacts.safeCall("writ shield", function() { box.Skip = ::Contacts.Writs.beforeRelation(self, _r, _reason); });
+		if (box.Skip)
+			return;
+		// Ranks (slice 2c): attacking a house you serve costs every rank; noble rank 4 halves contract-failure losses.
+		local rbox = { R = _r };
+		::Contacts.safeCall("rank relation", function() { rbox.R = ::Contacts.Ranks.beforeRelation(self, _r, _reason); });
+		_r = rbox.R;
+
+		::Contacts.Contracts.InRelationHook = true;
+		local self = this;
+		::Contacts.safeCall("onRelation", @() ::Contacts.Contracts.onRelation(self, _r, _reason));
+		::Contacts.safeCall("witness", @() ::Contacts.Witness.onRelation(self, _r, _reason));   // slice 2c, #11
+		try
+		{
+			local ret = __original(_r, _reason);
+			::Contacts.Contracts.InRelationHook = false;
+			return ret;
+		}
+		catch (e)
+		{
+			::Contacts.Contracts.InRelationHook = false;
+			throw e;
+		}
+	}
+});

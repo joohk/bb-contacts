@@ -1,0 +1,39 @@
+// Slice 2c letters (council #7, plumbing PH): a contact's letter, carried by vanilla's saved news. Lives in the event
+// pool (scripts/events/events/), so vanilla fires it on the road like its own news events (score 2000 while a letter
+// waits). Rendering is the news dialog's; ::Contacts.Letters.compose turns the saved entry into its data.
+this.contacts_letter_event <- this.inherit("scripts/events/contacts/contacts_news_event", {
+	m = {
+		News = null
+	},
+	function create()
+	{
+		this.contacts_news_event.create();
+		this.m.ID = "event.contacts_letter";
+		this.m.Title = "A Letter";
+		this.m.Cooldown = 0.5 * ::World.getTime().SecondsPerDay;
+	}
+
+	function onUpdateScore()
+	{
+		this.m.Score = 0;
+		if (::Contacts.Manager.State != null && ::World.Statistics.hasNews(::Contacts.Letters.NewsType))
+			this.m.Score = 2000;
+	}
+
+	function onPrepare()
+	{
+		this.m.News = ::World.Statistics.popNews(::Contacts.Letters.NewsType);
+		local box = { Data = null };   // a closure can't assign an outer local
+		local news = this.m.News;
+		::Contacts.safeCall("letter", function() { if (news != null) box.Data = ::Contacts.Letters.compose(news); });
+		if (box.Data == null)
+			box.Data = { Title = "A Letter", Text = "A letter arrives, but the ink has run and you can't make it out.", Characters = [], List = [] };
+		this.setNews("news", box.Data);
+	}
+
+	function onClear()
+	{
+		this.contacts_news_event.onClear();
+		this.m.News = null;
+	}
+});

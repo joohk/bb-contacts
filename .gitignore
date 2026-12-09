@@ -1,0 +1,11 @@
+# Build output
+dist/
+*.zip
+
+# Squirrel built locally by tools/check_syntax.sh
+third_party/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

@@ -1,0 +1,642 @@
+// F5 services (P-2): Discount, Recruits, Intel, Introduction. Each use costs Favor (no ripple) and starts a cooldown.
+// Town-scoped effects are custom situations (R5.2), so they show in the town UI, expire and save themselves.
+
+::Contacts.Services <- {
+	function today()
+	{
+		return ::World.getTime().Days;
+	}
+
+	function getDef( _id )
+	{
+		return ::Contacts.Config.Services[_id];
+	}
+
+	function getProfile( _c )
+	{
+		return ::Contacts.ServiceProfiles[_c.Archetype];
+	}
+
+	// Known contacts the player can speak to in this town: residents, plus the lords of the house that owns it.
+	function getTownContacts( _town )
+	{
+		local m = ::Contacts.Manager;
+		local ret = [];
+		if (m.State == null || ::MSU.isNull(_town))
+			return ret;
+		local owner = _town.getOwner();
+		local ownerID = ::MSU.isNull(owner) ? -1 : owner.getID();
+		foreach (c in m.State.Contacts)
+		{
+			if (c.Known && (c.HomeID == _town.getID() || (c.Archetype == "lord" && c.FactionID == ownerID)))
+				ret.push(c);
+		}
+		ret.sort(@(_a, _b) m.getStanding(_b) <=> m.getStanding(_a));
+		return ret;
+	}
+
+	function countUnknownHere( _town )
+	{
+		local m = ::Contacts.Manager;
+		if (m.State == null || ::MSU.isNull(_town))
+			return 0;
+		local tid = _town.getID();
+		return m.contactsWhere(@(_c) !_c.Known && _c.HomeID == tid).len();
+	}
+
+	// Whether this kind of contact can ever offer the service (lists hide the ones they can't, instead of a row of
+	// "Has no authority to grant that").
+	function offers( _c, _id )
+	{
+		local def = this.getDef(_id);
+		local profile = this.getProfile(_c);
+		if (_id == "Discount" && profile.Discount == null)
+			return false;
+		if (_id == "Intel" && profile.Intel == null)
+			return false;
+		return !("Archetypes" in def) || def.Archetypes.find(_c.Archetype) != null;
+	}
+
+	function influenceNeeded( _c, _id )
+	{
+		return this.getDef(_id).Influence * ::Contacts.Manager.traitMult(_c, "ServiceInfluenceMult");
+	}
+
+	function favorCost( _c, _id )
+	{
+		return this.getDef(_id).FavorCost * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") * ::Contacts.Arcs.costMult(_c);   // M5: a patron asks less
+	}
+
+	function cooldownLeft( _c, _id )
+	{
+		if (!("Cooldowns" in _c))
+			_c.Cooldowns <- {};
+		return (_id in _c.Cooldowns) ? ::Math.max(0, _c.Cooldowns[_id] - this.today()) : 0;
+	}
+
+	// ---------------------------------------------------------------- availability
+	// Returns { ID, Available, Reason, FavorCost, Crowns, Target }. Reason says what's missing ("Lacks the influence for this").
+	function getStatus( _c, _id, _town )
+	{
+		local m = ::Contacts.Manager;
+		local def = this.getDef(_id);
+		local profile = this.getProfile(_c);
+		local st = { ID = _id, Available = false, Reason = "", FavorCost = this.favorCost(_c, _id), Crowns = 0, Target = null };
+
+		if (_id == "Discount" && profile.Discount == null)
+		{
+			st.Reason = "Has no sway with the traders here";
+			return st;
+		}
+		if (_id == "Intel" && profile.Intel == null)
+		{
+			st.Reason = "Doesn't trade in information";
+			return st;
+		}
+		if ("Archetypes" in def && def.Archetypes.find(_c.Archetype) == null)
+		{
+			st.Reason = "Has no authority to grant that";
+			return st;
+		}
+		local needInf = this.influenceNeeded(_c, _id);
+		if (_c.Influence < needInf)
+		{
+			st.Reason = format("Lacks the influence for this (needs %d)", needInf.tointeger());
+			return st;
+		}
+		local standing = m.getStanding(_c);
+		if (standing < def.Standing)
+		{
+			st.Reason = format("Your Standing is too low (needs %+d, you have %+d)", def.Standing.tointeger(), standing.tointeger());
+			return st;
+		}
+		local wait = this.cooldownLeft(_c, _id);
+		if (wait > 0)
+		{
+			st.Reason = format("Not again so soon (%d more day%s)", wait, wait == 1 ? "" : "s");
+			return st;
+		}
+		// D83/D84 pinnacle services: something to point at, or someone to size up.
+		if (_id == "FamedArms")
+		{
+			local t = ::Contacts.Hunts.famedTarget(_town);
+			if (t == null)
+			{
+				st.Reason = format("Has heard of no famed arms within %d tiles", this.getDef(_id).Radius);
+				return st;
+			}
+			st.Target = t;
+		}
+		if (_id == "TrainedEye" && ::Contacts.Hunts.unread(_town).len() == 0)
+		{
+			st.Reason = ::Contacts.Hunts.recruitsIn(_town).len() == 0 ? "There are no recruits here to size up" : "Has already sized up the recruits here";
+			return st;
+		}
+
+		if (_id == "Intel")
+		{
+			st.Target = this.findIntel(_c, _town);
+			if (st.Target == null)
+			{
+				st.Reason = "Knows of nothing new nearby";
+				return st;
+			}
+			st.Crowns = st.Target.Crowns;
+			if (::World.Assets.getMoney() < st.Crowns)
+			{
+				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
+				return st;
+			}
+		}
+		else if (_id == "Introduction")
+		{
+			st.Target = this.findIntroduction(_c);
+			if (st.Target == null)
+			{
+				st.Reason = "Has no one new to introduce you to";
+				return st;
+			}
+		}
+		else if (_id == "Writ")
+		{
+			if (::Contacts.Writs.forFaction(_c.FactionID) != null)
+			{
+				st.Reason = "A writ from their house is already in force";
+				return st;
+			}
+			local share = ::Math.minf(1.0, _c.Influence / 100.0);
+			st.Crowns = ((def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			if (::World.Assets.getMoney() < st.Crowns)
+			{
+				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
+				return st;
+			}
+		}
+		else if (_id == "BlackMarket")
+		{
+			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			if (::World.Assets.getMoney() < st.Crowns)
+			{
+				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
+				return st;
+			}
+		}
+		else if (_id == "Rank")
+		{
+			if (!::Contacts.Ranks.checkStatus(_c, st))
+				return st;
+		}
+		else if (_id == "Pardon")
+		{
+			st.Target = ::Contacts.Life.pardonTarget(_c);
+			if (st.Target == null)
+			{
+				st.Reason = "Knows of no one they could talk out of a grudge";
+				return st;
+			}
+			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			// Stretch #4: their liege has seen the hunters' writ; settling it now costs half.
+			if (("PardonHalf" in st.Target) && st.Target.PardonHalf)
+			{
+				st.Crowns = (st.Crowns / 20).tointeger() * 10;
+				st.FavorCost *= 0.5;
+			}
+			if (::World.Assets.getMoney() < st.Crowns)
+			{
+				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
+				return st;
+			}
+		}
+
+		st.Available = true;
+		return st;
+	}
+
+	// One-line effect description for button tooltips.
+	function describeEffect( _c, _id, _town )
+	{
+		local def = this.getDef(_id);
+		switch (_id)
+		{
+			case "Rank":
+				return ::Contacts.Ranks.describe(_c);
+			case "FamedArms":
+				return format("Their trappers have seen what the camps around here keep. They point you to the nearest camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), mark it on your map and name the piece. It costs them some of their own sway too.", def.Radius);
+			case "TrainedEye":
+				return format("They size up the recruits in this town today. Try a man out in the hiring screen and you'll see his best talent (his two best if their Influence is %d or more). It costs them some of their own sway too.", def.SharpInfluence.tointeger());
+			case "PrivateJob":
+				return format("Work only %s offers: %d%% more pay, success counts half again toward their Favor and reveals something about them, and failure costs twice as much.", _c.Name, ((def.PayMult - 1.0) * 100).tointeger());
+			case "BlackMarket":
+				return format("For %d days, %s's back room in %s: loot sells for 15%% more, rarer goods are on the shelves, and purchases cost 5%% more.", def.Days, _c.Name, _town.getName());
+			case "Discount":
+				local t = this.getProfile(_c).DiscountText;
+				return format("For %d days in %s, %s.", def.Days, _town.getName(), t == null ? "local traders treat you well" : t);
+			case "Recruits":
+				return format("%d people from their circle join the hire list now, and more recruits come to %s for %d days.", def.Count, _town.getName(), def.Days);
+			case "Intel":
+				local kind = this.getProfile(_c).Intel;
+				return "Reveals " + (kind == null ? "what they know" : ::Contacts.IntelKinds[kind].Text) + " near " + _town.getName() + " on your map.";
+			case "Introduction":
+				return "They introduce you to one of their friends or allies, who starts out well disposed toward you.";
+			case "Work":
+				return "They offer you a contract of their own, usually the kind of work they care about. It appears with their faction's contracts.";
+			case "Writ":
+				return format("For %d days: beating the house's enemies earns this contact's Favor, and attacking a house that isn't allied with theirs costs no lasting relation with it.", def.Days);
+			case "Pardon":
+				local t = ::Contacts.Life.pardonTarget(_c);
+				return (t == null ? "They talk someone" : "They talk " + t.Name) + " out of a grudge against you. Any hunters sent after you are called off.";
+		}
+		return "";
+	}
+
+	// ---------------------------------------------------------------- use
+	// Returns { Text, List } for the result screen. Charges Favor and crowns, sets the cooldown.
+	function use( _c, _id, _town )
+	{
+		local st = this.getStatus(_c, _id, _town);
+		if (!st.Available)
+			return { Text = _c.Name + " can't help you with that right now: " + st.Reason + ".", List = [] };
+
+		local res = { Text = "", List = [] };
+		switch (_id)
+		{
+			case "Discount": this.doDiscount(_c, _town, res); break;
+			case "Recruits": this.doRecruits(_c, _town, res); break;
+			case "Intel": this.doIntel(_c, _town, st, res); break;
+			case "Introduction": this.doIntroduction(_c, st, res); break;
+			case "Work": this.doWork(_c, res); break;
+			case "Pardon": this.doPardon(_c, st, res); break;
+			case "Writ": this.doWrit(_c, res); break;
+			case "Rank": ::Contacts.Ranks.doRank(_c, st, res); break;
+			case "BlackMarket": this.doBlackMarket(_c, _town, res); break;
+			case "PrivateJob": this.doPrivateJob(_c, res); break;
+			case "FamedArms": ::Contacts.Hunts.doFamedArms(_c, _town, st, res); break;
+			case "TrainedEye": ::Contacts.Hunts.doTrainedEye(_c, _town, res); break;
+		}
+		if ("NoCharge" in res)
+		{
+			// Nothing happened: no cost. Review fix: "no work today" now waits a day, so Work and Private Job
+			// don't stay "ready" for good and hold the services screen's buttons.
+			if (_id == "Work" || _id == "PrivateJob")
+				_c.Cooldowns[_id] <- this.today() + 1;
+			return res;
+		}
+
+		local m = ::Contacts.Manager;
+		if (st.FavorCost > 0)
+		{
+			m.addFavor(_c.UID, -st.FavorCost, "service " + _id, false);
+			res.List.push({ id = 20, icon = "ui/icons/relations.png", text = format("%s's Favor: [color=%s]-%d[/color] (now %s)",
+				_c.Name, ::Const.UI.Color.NegativeEventValue, (st.FavorCost + 0.5).tointeger(), m.getFavorLabel(_c.Favor)) });
+		}
+		if (("InfluenceCost" in this.getDef(_id)) && this.getDef(_id).InfluenceCost > 0)
+		{
+			// Pinnacle services spend the contact's own sway too (they call in favors for you).
+			local inf0 = _c.Influence;
+			m.addInfluence(_c.UID, -this.getDef(_id).InfluenceCost, "spent their sway on your behalf", true);
+			res.List.push({ id = 22, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]-%d[/color] (they called in favors)",
+				_c.Name, ::Const.UI.Color.NegativeEventValue, ((inf0 - _c.Influence) + 0.5).tointeger()) });
+		}
+		if (st.Crowns > 0)
+		{
+			::World.Assets.addMoney(-st.Crowns);
+			res.List.push({ id = 21, icon = "ui/icons/asset_money.png", text = format("You spend [color=%s]%d[/color] crowns", ::Const.UI.Color.NegativeEventValue, st.Crowns) });
+		}
+		_c.Cooldowns[_id] <- this.today() + this.getDef(_id).CooldownDays;
+		::Contacts.safeCall("company reader", @() ::Contacts.People.onServiceUsed(_c, res));   // pass 3b: historians and monks read people
+		if (_id != "Rank")   // the rank keeps its own memory ("Sponsored your company as ...")
+			m.remember(_c, _id == "Work" ? "Gave you work" : "Did you a favor: " + this.getDef(_id).Name.tolower(), -st.FavorCost);
+		::Contacts.Debug.log(format("Service %s used with %s in %s (Favor -%.1f, crowns %d)", _id, _c.Name, _town.getName(), st.FavorCost, st.Crowns));
+		return res;
+	}
+
+	// M4 Pardon: they talk a kinsman, ally or friend out of a grudge against you; any bounty is called off.
+	function doPardon( _c, _st, _res )
+	{
+		local m = ::Contacts.Manager;
+		local t = _st.Target;
+		local settled = this.getDef("Pardon").SettledFavor;
+		local had = ::Contacts.Life.hasBounty(t);
+		if (t.Favor < settled)
+			m.addFavor(t.UID, settled - t.Favor, "grudge settled by " + _c.Name, false);
+		if (had)
+			t.Bounty = null;
+		t.PardonHalf <- false;
+		m.remember(t, "Made peace with you at " + _c.Name + "'s word", 0.0);
+		::Contacts.Chronicle.add({ K = "pardon", A = _c.UID, B = t.UID });
+		_res.Text = format("%s sends for %s, and the two talk long into the night. In the end %s agrees to let the matter rest%s.",
+			_c.Name, t.Name, t.Name, had ? ", and to call off the hunters" : "");
+		_res.List.push({ id = 10, icon = ::Contacts.UI.moodIcon(t.Favor), text = t.Name + " is now " + m.getFavorLabel(t.Favor) + " toward you" });
+		if (had)
+			_res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = "The price on your head is lifted" });
+	}
+
+	// Writ (PRD F5): a commission against the house's enemies for some days.
+	function doWrit( _c, _res )
+	{
+		local def = this.getDef("Writ");
+		local w = ::Contacts.Writs.grant(_c, def.Days);
+		local f = ::World.FactionManager.getFaction(_c.FactionID);
+		local house = f == null ? "the house" : f.getName();
+		_res.Text = format("%s seals a writ bearing the arms of %s. For %d days, the %s fights the house's enemies in its name: they will hear of every enemy band you break, and a house that isn't allied with %s can't hold your attacks against you for long.",
+			_c.Name, house, def.Days, "company", house);
+		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "Writ of " + house + " until day " + w.UntilDay });
+	}
+
+	function doWork( _c, _res )
+	{
+		local k = ::Contacts.Contracts.requestWork(_c);
+		if (k == null)
+		{
+			_res.Text = _c.Name + " thinks for a while, then shakes their head. There is nothing they need done right now. Ask again another day.";
+			_res.NoCharge <- true;
+			return;
+		}
+		local home = k.getHome();
+		local where = ::MSU.isNull(home) ? "" : " in " + home.getName();
+		_res.Text = format("%s has something in mind for your company. \"%s. Come see me%s and we'll talk terms.\"",
+			_c.Name, k.getName(), where);
+		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "New contract" + where + ": " + k.getName() });
+	}
+
+	// R4.7: a private job (contact-exclusive work): Ask for work's contract, on the contact's own terms.
+	function doPrivateJob( _c, _res )
+	{
+		local def = this.getDef("PrivateJob");
+		local k = ::Contacts.Contracts.requestWork(_c);
+		if (k == null)
+		{
+			_res.Text = _c.Name + " shakes their head. \"Nothing I'd trust to anyone else, not today.\"";
+			_res.NoCharge <- true;
+			return;
+		}
+		k.m.Flags.set("Contacts.Private", true);
+		k.m.PaymentMult *= def.PayMult;
+		// Review fix: with Reforged's Agent follower the contract was already started inside addContract, its pay
+		// pool fixed before the line above. Raise the pool itself then.
+		if (k.isStarted() && ("Payment" in k.m) && ("Pool" in k.m.Payment))
+			k.m.Payment.Pool *= def.PayMult;
+		local now = ::Time.getVirtualTimeF();
+		if (k.m.TimeOut > now)
+			k.m.TimeOut += ::World.getTime().SecondsPerDay * def.ExtraDays;
+		local home = k.getHome();
+		local where = ::MSU.isNull(home) ? "" : " in " + home.getName();
+		_res.Text = format("%s closes the door before saying a word. \"%s. This stays between us. Do it well and I won't forget it; botch it and I won't forget that either.\"", _c.Name, k.getName());
+		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "Private job" + where + ": " + k.getName() });
+		_res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("%d%% more pay than usual", ((def.PayMult - 1.0) * 100).tointeger()) });
+	}
+
+	// M5: the fence's back room (black market) in their town.
+	function doBlackMarket( _c, _town, _res )
+	{
+		local def = this.getDef("BlackMarket");
+		local home = ::Contacts.Life.getHome(_c);
+		local town = home != null ? home : _town;
+		local s = ::new("scripts/entity/world/settlements/situations/contacts_black_market_situation");
+		s.setFence(_c);
+		town.addSituation(s, def.Days);
+		_res.Text = format("%s looks you over, then nods at a door you hadn't noticed. \"For a few days, the back room is open to you. Don't make me regret it.\"", _c.Name);
+		_res.List.push({ id = 10, icon = s.getIcon(), text = town.getName() + " now has " + s.getName() });
+	}
+
+	function doDiscount( _c, _town, _res )
+	{
+		local def = this.getDef("Discount");
+		local s = ::new("scripts/entity/world/settlements/situations/contacts_patronage_situation");
+		s.setPatron(_c);
+		_town.addSituation(s, def.Days);
+		_res.Text = format("%s sends word to the traders of %s that your company is to be treated well. For the next %d days, %s.",
+			_c.Name, _town.getName(), def.Days, this.getProfile(_c).DiscountText);
+		_res.List.push({ id = 10, icon = s.getIcon(), text = _town.getName() + " now has " + s.getName() });
+	}
+
+	function getRecruitPool( _c )
+	{
+		local pool = clone this.getProfile(_c).Recruits;
+		foreach (t in _c.Traits)
+		{
+			local def = ::Contacts.Traits[t.ID];
+			if ("RecruitPool" in def)
+			{
+				foreach (bg in def.RecruitPool)
+				{
+					if (pool.find(bg) == null)
+						pool.push(bg);
+				}
+			}
+		}
+		return pool;
+	}
+
+	function doRecruits( _c, _town, _res )
+	{
+		local def = this.getDef("Recruits");
+		local pool = this.getRecruitPool(_c);
+		local s = ::new("scripts/entity/world/settlements/situations/contacts_recruits_situation");
+		s.setPatron(_c, pool, def.RecruitsMult);
+		_town.addSituation(s, def.Days);
+
+		local roster = ::World.getRoster(_town.getID());
+		local added = [];
+		for (local i = 0; i < def.Count; i++)
+		{
+			local bro = roster.create("scripts/entity/tactical/player");
+			bro.setStartValuesEx([pool[::Math.rand(0, pool.len() - 1)] + "_background"]);
+			added.push(bro);
+		}
+		// Origins filter hire lists (e.g. Peasant Militia keeps only lowborn): apply it like vanilla's updateRoster.
+		::World.Assets.getOrigin().onUpdateHiringRoster(roster);
+		local names = [];
+		local remaining = roster.getAll();
+		foreach (bro in added)
+		{
+			if (remaining.find(bro) != null)
+				names.push(bro.getName() + ", " + bro.getBackground().getNameOnly().tolower());
+		}
+		_res.Text = names.len() == 0
+			? format("%s puts the word out, but nobody they send is the kind your company takes on. More recruits will still come to %s over the next %d days.", _c.Name, _town.getName(), def.Days)
+			: format("%s puts the word out among people they trust. Before long, %d of them are waiting to speak with you, and more will come to %s over the next %d days.",
+				_c.Name, names.len(), _town.getName(), def.Days);
+		foreach (n in names)
+			_res.List.push({ id = 10, icon = "ui/icons/asset_brothers.png", text = n + " is available for hire" });
+		_res.List.push({ id = 11, icon = s.getIcon(), text = _town.getName() + " now has " + s.getName() });
+	}
+
+	// ---------------------------------------------------------------- intel
+	function findIntel( _c, _town )
+	{
+		local kindID = this.getProfile(_c).Intel;
+		if (kindID == null || ::MSU.isNull(_town))
+			return null;
+		local kind = ::Contacts.IntelKinds[kindID];
+		local def = this.getDef("Intel");
+		local mult = ::Contacts.Manager.traitMult(_c, "ServiceCostMult");
+
+		if ("Situations" in kind)
+			return this.findSituationNews(_c, _town, (def.CrownsMin * mult).tointeger());
+
+		local types = kind.Factions == null ? null : kind.Factions.map(@(_n) ::Const.FactionType[_n]);
+		local best = null;
+		local bestDist = 0;
+		foreach (loc in ::World.EntityManager.getLocations())
+		{
+			if (::MSU.isNull(loc) || !loc.isAlive() || loc.isDiscovered())
+				continue;
+			if (loc.isLocationType(::Const.World.LocationType.Settlement) || loc.isLocationType(::Const.World.LocationType.AttachedLocation))
+				continue;
+			if ("UniqueOnly" in kind)
+			{
+				if (!loc.isLocationType(::Const.World.LocationType.Unique))
+					continue;
+			}
+			else
+			{
+				local f = ::World.FactionManager.getFaction(loc.getFaction());
+				if (f == null || types.find(f.getType()) == null)
+					continue;
+			}
+			local d = loc.getTile().getDistanceTo(_town.getTile());
+			if (d > kind.Radius || (best != null && d >= bestDist))
+				continue;
+			best = loc;
+			bestDist = d;
+		}
+		// Council bug B3: vanilla has no beast camps; beasts roam as parties. Kinds that include beasts also
+		// consider the nearest roaming beast pack (told as a direction; packs move).
+		local party = null;
+		if (types != null && types.find(::Const.FactionType.Beasts) != null)
+		{
+			local beasts = ::World.FactionManager.getFactionOfType(::Const.FactionType.Beasts);
+			if (beasts != null)
+			{
+				foreach (u in beasts.getUnits())
+				{
+					if (::MSU.isNull(u) || !u.isAlive())
+						continue;
+					local d = u.getTile().getDistanceTo(_town.getTile());
+					if (d > kind.Radius || (best != null && d >= bestDist))
+						continue;
+					best = u;
+					bestDist = d;
+					party = u;
+				}
+			}
+		}
+		if (best == null)
+			return null;
+		local share = ::Math.minf(1.0, bestDist / kind.Radius.tofloat());
+		local crowns = (def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * mult;
+		return { Location = best, Distance = bestDist, Crowns = (crowns / 10.0).tointeger() * 10, IsParty = party != null && party == best };
+	}
+
+	// Guildmaster: news of situations in towns where their trade partners live.
+	function findSituationNews( _c, _town, _crowns )
+	{
+		local m = ::Contacts.Manager;
+		local towns = {};
+		foreach (l in m.getLinksOf(_c.UID))
+		{
+			local other = m.getContact(m.otherEnd(l, _c.UID));
+			if (other == null || other.HomeID == -1 || other.HomeID == _town.getID())
+				continue;
+			local s = ::World.getEntityByID(other.HomeID);
+			if (m.isAlive(s) && s.getSituations().len() != 0)
+				towns[s.getID()] <- s;
+		}
+		if (towns.len() == 0)
+			return null;
+		local list = [];
+		foreach (s in towns)
+			list.push(s);
+		return { Towns = list, Crowns = _crowns };
+	}
+
+	function doIntel( _c, _town, _st, _res )
+	{
+		local t = _st.Target;
+		if ("Towns" in t)
+		{
+			_res.Text = _c.Name + " shares the latest news from their trading partners.";
+			foreach (s in t.Towns)
+			{
+				foreach (sit in s.getSituations())
+					_res.List.push({ id = 10, icon = sit.getIcon(), text = s.getName() + ": " + sit.getName() });
+			}
+			return;
+		}
+
+		local loc = t.Location;
+		local dir = ::Const.Strings.Direction8[_town.getTile().getDirection8To(loc.getTile())];
+		local words = ::Const.Strings.Distance;
+		local dist = words[::Math.min(words.len() - 1, (t.Distance / 30.0 * (words.len() - 1)).tointeger())];
+		::World.uncoverFogOfWar(loc.getTile().Pos, 500.0);
+		if (("IsParty" in t) && t.IsParty)
+		{
+			_res.Text = format("%s has heard the farmers talk: %s roam %s, to the %s of %s. Packs move, so don't dawdle.",
+				_c.Name, ::Contacts.UI.plainText(loc.getName()), dist, dir, _town.getName());
+			_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Last seen: " + ::Contacts.UI.plainText(loc.getName()) + " (" + dir + " of " + _town.getName() + ")" });
+			return;
+		}
+		loc.setDiscovered(true);
+		_res.Text = format("%s lowers their voice. A place called %s lies %s, to the %s of %s. Few people know it's there. It is now marked on your map.",
+			_c.Name, ::Contacts.UI.plainText(loc.getName()), dist, dir, _town.getName());
+		_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Revealed: " + ::Contacts.UI.plainText(loc.getName()) + " (" + dir + " of " + _town.getName() + ")" });
+	}
+
+	function withArticle( _name )
+	{
+		local first = _name.slice(0, 1).tolower();
+		return ("aeiou".find(first) != null ? "an " : "a ") + _name;
+	}
+
+	// ---------------------------------------------------------------- introductions
+	// An unknown contact linked to _c, allies first (highest link score).
+	function findIntroduction( _c )
+	{
+		local m = ::Contacts.Manager;
+		local best = null;
+		local bestScore = 0;
+		foreach (l in m.getLinksOf(_c.UID))
+		{
+			if (l.Score < ::Contacts.Config.RippleMinLinkScore)
+				continue;
+			local other = m.getContact(m.otherEnd(l, _c.UID));
+			if (other == null || other.Known)
+				continue;
+			if (best == null || l.Score > bestScore)
+			{
+				best = { Contact = other, Link = l };
+				bestScore = l.Score;
+			}
+		}
+		return best;
+	}
+
+	function doIntroduction( _c, _st, _res )
+	{
+		local m = ::Contacts.Manager;
+		local def = this.getDef("Introduction");
+		local other = _st.Target.Contact;
+		local link = _st.Target.Link;
+		local start = ::Math.minf(def.StartFavorMax, ::Math.maxf(0.0, m.getStanding(_c) * def.StartFavorShare));
+		other.Known = true;
+		link.Known = true;
+		_res.Introduced <- other.UID;
+		local noble = ::Contacts.Talents.nobleIntroBonus(other);   // polish #23: a noble in the company
+		if (noble != null)
+			start += 10.0;
+		if (other.Favor < start)
+			m.addFavor(other.UID, start - other.Favor, "introduced by " + _c.Name, false);
+		m.remember(other, "Met you through " + _c.Name, 0.0);
+
+		local where = ::Contacts.Debug.homeName(other);
+		_res.Text = format("%s writes a letter of introduction to %s, %s %s in %s. \"Tell them I sent you. They'll hear you out.\"",
+			_c.Name, other.Name, m.linkKind(link.Score) == "ally" ? "a close ally" : "a friend", "of theirs", where);
+		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "You now know " + other.Name + " (" + ::Contacts.Archetypes[other.Archetype].Name + ", " + where + ")" });
+		if (start > 0)
+			_res.List.push({ id = 11, icon = "ui/icons/relations.png", text = format("%s's Favor starts at %s", other.Name, m.getFavorLabel(other.Favor)) });
+		if (noble != null)
+			_res.List.push({ id = 12, icon = "ui/icons/asset_brothers.png", text = noble.getName() + "'s noble blood opens the door a little wider" });
+		::Contacts.Debug.log("Introduced to " + other.Name + " by " + _c.Name);
+	}
+};
