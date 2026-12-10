@@ -35,7 +35,7 @@ Contacts fills the world with named people who remember your company. Each has a
 - **[Influence you build up](Core-Concepts.md#influence).** Gains you cause hold for 30 days before they fade, and shrink as Influence rises. Someone knocked down climbs back quickly at first.
 - **[A usual level that moves](Core-Concepts.md#influence).** Each contact drifts back to their usual Influence, but the world shifts that level a little: a guildmaster whose roads are always ambushed really does decline.
 - **[Standing](Core-Concepts.md#standing):** Favor mixed with their faction's view of you. It gates services and ranks and sets the tone of a patron's offer. Hardliners weigh the faction more, turncoats less.
-- **[Ripple](Core-Concepts.md#links-and-ripple):** when you move someone's Favor, half of it spreads one step: their friends move the same way, their rivals the other way.
+- **[Ripple](Core-Concepts.md#links-and-ripple):** when you move someone's Favor, up to half of it spreads one step, more the closer the tie: their friends move the same way, their rivals the other way.
 - **[Memories](Core-Concepts.md#memories):** each contact remembers the last five things you did to them ("You saved their caravan"), shown on their ledger card.
 - **[Learning who they are](Core-Concepts.md#known-and-hidden):** traits come out when you first succeed for them, meet their wants, give gifts they love or refuse, take their private jobs or win an intrigue against them, or when a historian or monk rides with you.
 - **[Grudges](Grudges-and-Hunters.md#hostility):** at −25 Favor or worse they hold a grudge that won't fade on its own.
@@ -93,12 +93,12 @@ Also:
 
 - **[Trade with them…](Gifts-Loot-and-Items.md#trading-with-a-contact)** lists what a contact would take from your stores, grouped by kind. Sell one or all, or give one or all, with the crowns, Favor and Influence shown before you choose.
 - **[Selling](Gifts-Loot-and-Items.md#trading-with-a-contact)** pays crowns for what they like (45% of its value) or love (60%), and doesn't change Favor. They won't buy what they don't care for.
-- **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A loved or refused gift reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know (at most every 10 days).
+- **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A gift they love, like or refuse reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know (at most every 10 days).
 - **[Beast parts for the huntmaster](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster).** Each part from your own hunts raises a huntmaster's Influence by the beast's strength: a lindwurm's counts eight times a webknecht's. Half again while their town has beast trouble.
 - **[Handing over a want](Wants-and-Favors.md#kinds-of-want).** When you carry what someone asked for, a hand-over button comes first on their page. Bought items count.
 - **[Papers taken from the dead](Gifts-Loot-and-Items.md#papers-taken-from-the-dead).** Sealed Dispatches, Gang Ledgers and Hunter's Writs. Shops won't buy them; the right person will, and some are worth more handed back.
 - **[Heirlooms](Gifts-Loot-and-Items.md#heirlooms).** A family's stolen weapon or armor, really held in a raiders' camp. Give it back, or sell it to their rival and hope word doesn't get back.
-- **[Heraldry](Gifts-Loot-and-Items.md#heraldry).** Selling a house's shields in its own town costs you; selling them where a lord hates that house pleases him.
+- **[Heraldry](Gifts-Loot-and-Items.md#heraldry).** Selling a house's shields in its own town costs you; selling them where someone hates that house pleases them.
 - **[Where loot came from](Gifts-Loot-and-Items.md#where-loot-came-from).** Loot remembers the battle: "Taken from Brigand Raiders near Lydersted, day 84".
 - **[Patronage trade](Gifts-Loot-and-Items.md#patronage-trade).** While a contact's patronage runs, your trade in their line builds their Influence.
 - **[The tuning sheet](Trade-Economy-WIP.md).** Every number that earns crowns, Favor or Influence, open for your comments.
@@ -193,4 +193,4 @@ Also:
 
 ---
 
-Version 0.19.0. For the numbers behind all of this, follow the links above.
+For the numbers behind all of this, follow the links above.

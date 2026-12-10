@@ -13,7 +13,7 @@ No. Everything is a hook (Modern Hooks), and tooltips are extended, not replaced
 Services need both **Standing** (how they and their faction see you) and **Influence** (how much sway they have). Their page and ledger card say which one is missing.
 
 **Why did someone I've never helped turn against me?**
-Ripple. When you help or hurt someone, half of it spreads one step: their rivals take the opposite view. Their memories say why ("Heard you helped their rival…").
+Ripple. When you help or hurt someone, up to half of it spreads one step (more to kin than to a trade partner): their rivals take the opposite view. Their memories say why ("Heard you helped their rival…").
 
 **I keep getting letters. Can I have fewer?**
 Letters only come from people you know, at most two waiting at once, ordinary ones five days apart. Knowing more people means more mail. If it still feels like too much, tell us. (Modders: the pacing is `Letters.SpacingDays` in `chronicle.nut`.)

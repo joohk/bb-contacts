@@ -110,10 +110,13 @@
 		local m = ::Contacts.Manager;
 		local a = m.getContact(_f.A);
 		local b = m.getContact(_f.B);
+		// Each side in both cases, for the start and the middle of a sentence (sweep 4: "someone has the upper hand").
 		local an = a == null ? "One side" : m.shownName(a, true);
 		local bn = b == null ? "the other" : m.shownName(b);
-		local lead = _f.Score > 20 ? an + " has the upper hand" : (_f.Score < -20 ? bn + " has the upper hand" : "Neither side has the upper hand yet");
-		local you = _f.PlayerSide == 0 ? "Your company has stayed out of it." : "Your company has sided with " + (_f.PlayerSide > 0 ? an : bn) + ".";
+		local anLow = a == null ? "one side" : m.shownName(a);
+		local bnCap = b == null ? "The other" : m.shownName(b, true);
+		local lead = _f.Score > 20 ? an + " has the upper hand" : (_f.Score < -20 ? bnCap + " has the upper hand" : "Neither side has the upper hand yet");
+		local you = _f.PlayerSide == 0 ? "Your company has stayed out of it." : "Your company has sided with " + (_f.PlayerSide > 0 ? anLow : bn) + ".";
 		local kind = this.Cfg.Types[_f.Type].Name.tolower();
 		return format("%s and %s are locked in %s %s. %s (%s). %s Work for one side pushes it their way.",
 			an, bn, ::Contacts.UI.article(kind), kind, lead, ::Contacts.UI.daysLeft(_f.EndDay - this.today()), you);
@@ -489,7 +492,8 @@
 			if (!has)
 			{
 				elder.Traits.push({ ID = "hates_house", Known = elder.Known, Param = fid });
-				m.remember(elder, "Swore never to forgive " + fname + " for the raids", 0.0);
+				if (elder.Known)   // a hidden trait isn't spelled out in a memory (sweep 4)
+					m.remember(elder, "Swore never to forgive " + fname + " for the raids", 0.0);
 				::Contacts.Debug.log("Grievance: " + elder.Name + " now hates " + fname);
 			}
 		}

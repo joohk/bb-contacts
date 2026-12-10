@@ -149,8 +149,11 @@
 				foreach (t in p.getTroops()) champ = champ || (("Name" in t) && t.Name == c.Want.Champion);
 			if (::MSU.isNull(p) || !p.isAlive() || !champ)
 			{
+				// Roaming bands go home and vanish after a few days, so "someone else dealt with him" was often
+				// untrue (sweep 4): say only what is known.
 				::Contacts.Life.endWant(c);
-				::Contacts.Manager.remember(c, "Someone else dealt with the champion they had posted coin on", 0.0);
+				::Contacts.Manager.remember(c, !champ && !::MSU.isNull(p) && p.isAlive() ? "Heard the champion they had posted coin on fell in some other fight"
+					: "The champion they had posted coin on is gone from the roads", 0.0);
 			}
 		}
 	}
@@ -197,14 +200,17 @@
 	}
 
 	// After a want is fulfilled: start, advance or finish an arc.
-	function onWantFulfilled( _c, _step )
+	// _pre: their Favor and Influence before the want's own reward (the wiki's "Favor 30+, Influence 35+").
+	function onWantFulfilled( _c, _step, _pre = null )
 	{
 		local s = this.st();
+		local favor = _pre != null ? _pre.Favor : _c.Favor;
+		local influence = _pre != null ? _pre.Influence : _c.Influence;
 		if (_step == 0)
 			this.dropIfStale();
 		if (_step == 0)
 		{
-			if (s.Arc != null || _c.IsExtra || _c.Favor < this.Cfg.MinFavor || _c.Influence < this.Cfg.MinInfluence || ("Patron" in _c && _c.Patron)
+			if (s.Arc != null || _c.IsExtra || favor < this.Cfg.MinFavor || influence < this.Cfg.MinInfluence || ("Patron" in _c && _c.Patron)
 				|| ::Math.rand(1, 100) > this.Cfg.StartChance)
 				return;
 			s.Arc = { UID = _c.UID, Step = 2, Day = ::World.getTime().Days, PendingStep = 2 };

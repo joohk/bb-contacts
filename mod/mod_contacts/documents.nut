@@ -222,10 +222,18 @@
 		// issuers carry the town's own faction, so no lord ever matched, and the south has no lords).
 		if (kind == "writ" && ruler && ["lord", "vizier"].find(author.Archetype) == null && this.isLiegeOf(_c, author))
 			return "liege";
+		// A role that rests on a link shows the link: the contact tells you why they want the paper, and the link is
+		// known from then on (sweep 4: the trade screen showed hidden links without saying so).
 		if (kind == "dispatch" && score >= 20 && _c.FactionID == author.FactionID)
+		{
+			m.State.Links[k].Known = true;
 			return "author";   // kin or an ally in the same house takes it back for them
+		}
 		if (score <= -20)
+		{
+			m.State.Links[k].Known = true;
 			return "buyer";
+		}
 		if (kind == "ledger" && _c.Archetype == "thieftaker")
 			return "buyer";
 		if (kind == "dispatch" && ["lord", "vizier"].find(_c.Archetype) != null && _c.FactionID != author.FactionID
@@ -575,7 +583,10 @@
 			return "return";
 		local m = ::Contacts.Manager;
 		local k = m.linkKey(_c.UID, owner.UID);
-		return (k in m.State.Links) && m.State.Links[k].Score <= -20 ? "rival" : null;
+		if (!(k in m.State.Links) || m.State.Links[k].Score > -20)
+			return null;
+		m.State.Links[k].Known = true;   // their interest shows the rivalry (sweep 4)
+		return "rival";
 	}
 
 	function roleText( _role )

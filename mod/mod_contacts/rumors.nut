@@ -12,9 +12,9 @@
 		PaidChance = 85,          // % of paid rumors that are ours when there is something to tell (vanilla otherwise)
 		FreeChance = 40,          // same for the free rumor shown on entering the tavern
 		FriendBonus = 15,         // a friend at the bar adds this to both
-		FreeTiles = 12,           // how far the talk reaches: free
-		PaidTiles = 20,           // paid
-		FriendTiles = 8,          // added by a friend at the bar
+		FreeTiles = 24,           // how far the talk reaches: free (doubled after sweep 4, decided: to be tuned)
+		PaidTiles = 40,           // paid (was 20)
+		FriendTiles = 16,         // added by a friend at the bar (was 8)
 		LocalMult = 1.5,          // talk about this town is more likely than talk about elsewhere
 		RepeatDays = 8,           // the same rumor isn't told again this soon
 		NewsDays = 20, NewsTiles = 15, NewsMax = 3,
@@ -244,7 +244,7 @@
 				continue;
 			local ok = cfg.FriendArchetypes.find(c.Archetype) != null;
 			foreach (t in c.Traits)
-				ok = ok || cfg.FriendTraits.find(t.ID) != null;
+				ok = ok || (t.Known && cfg.FriendTraits.find(t.ID) != null);   // a hidden trait isn't given away by naming them (sweep 4)
 			if (ok && (best == null || c.Favor > best.Favor))
 				best = c;
 		}
@@ -562,12 +562,16 @@
 			local here = s.getID() == _x.SID;
 			if (!here && s.getTile().getDistanceTo(_x.Tile) > _x.Radius)
 				continue;
+			local told = {};
 			foreach (sit in s.getSituations())
 			{
 				local id = sit.getID();
-				if (!(id in cfg.TroubleSituations))
+				if (!(id in cfg.TroubleSituations) || (id in told))
 					continue;
-				local text = (here ? "This town" : this.town(s)) + " is suffering: " + this.danger(this.clean(sit.getName()).tolower()) + ".";
+				told[id] <- true;   // a stacked hardship once
+				// Its own name: Reforged's getName adds "(xN)" counted from your last visit (sweep 4: "(x0)").
+				local name = ::Contacts.Contracts.getM(sit, "Name", id);
+				local text = (here ? "This town" : this.town(s)) + " is suffering: " + this.danger(this.clean(name).tolower()) + ".";
 				if (_x.Tier >= 1)
 					text += " Beat what's behind it within a day's ride of the walls, and everyone of note there will remember it.";
 				if (_x.Tier >= 2 && (id in ::Contacts.SituationInfluence))

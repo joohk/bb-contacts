@@ -20,7 +20,7 @@ Letters ride vanilla's own news system: they're saved with the game, and arrive 
 | **Bad blood / Back my claim** | A feud has started; a dead lord's seat is contested |
 | **A word in your ear** | A friend of someone being schemed against tips you off |
 | **Word from a house or city** | You lost a rank, and why |
-| **A cold letter** | A brother tied to a contact died in your service |
+| **A cold letter** | A brother with a warm tie to a contact died in your service |
 | **A new title** | A lord you helped was raised |
 
 **Pacing:**
@@ -43,7 +43,7 @@ The mod keeps the latest things that happened that you'd have heard of, up to 40
 
 ## Tavern talk
 
-In vanilla, many tavern rumors say nothing. Here a rumor is usually **real information** about the people and events around you: **85% of paid rumors** and **40% of free ones** when there's something to tell, with vanilla's and Reforged's rumors as the fallback. Free rumors reach 12 tiles and paid ones 20. Rumors about this town are likelier, and the same one isn't told again for 8 days.
+In vanilla, many tavern rumors say nothing. Here a rumor is usually **real information** about the people and events around you: **85% of paid rumors** and **40% of free ones** when there's something to tell, with vanilla's and Reforged's rumors as the fallback. Free rumors reach 24 tiles and paid ones 40 (a friend at the bar adds 16); a summons and a contested seat are told in every tavern, like warrants. Rumors about this town are likelier, and the same one isn't told again for 8 days.
 
 | Rumor | What you learn (paid) |
 |---|---|
@@ -54,7 +54,7 @@ In vanilla, many tavern rumors say nothing. Here a rumor is usually **real infor
 | **Rank** | that your rank with a house is slipping, and how long you have |
 | **Want** | someone of note here who needs something (provisions, pelts…) |
 | **Grudge** | who is cursing your company's name, and whether they can do more than curse |
-| **Summons** | who is waiting for you here, and for how long |
+| **Summons** | who is waiting for you, where, and for how long |
 | **Trouble** | a town's hardship that you could answer ([troubles](The-Battlefield.md#troubles-beat-what-a-town-is-suffering-from)) |
 | **News** | a Chronicle entry from the region |
 | **Famed arms** | that a camp keeps a named piece; a huntmaster would know the spot (the rumor never names the place) |
@@ -70,7 +70,7 @@ In vanilla, many tavern rumors say nothing. Here a rumor is usually **real infor
 2. A rumor elsewhere says which town and which way.
 3. A paid round in their town, once you have the trail, names them, and they become known.
 
-**A friend at the bar** is a contact who lives in town and likes you (Favor 20+): a fence, thief-taker or guildmaster, or anyone with the Underworld or Gambler trait. With one there:
+**A friend at the bar** is a contact who lives in town and likes you (Favor 20+): a fence, thief-taker or guildmaster, or anyone you know to have the Underworld or Gambler trait. With one there:
 - a paid round opens with "X's people at the bar make room for your company, and tongues loosen."
 - every rumor is one step more detailed
 - a paid rumor is always real when there's anything to tell

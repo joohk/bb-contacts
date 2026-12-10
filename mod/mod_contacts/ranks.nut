@@ -130,8 +130,8 @@
 			_st.Reason = format("%s needs relations of %d with %s (now %d)", d.Name, d.Relation.tointeger(), ::Contacts.UI.plainText(n.Faction.getName()), rel.tointeger());
 			return false;
 		}
-		_st.FavorCost = d.Favor * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") * ::Contacts.Arcs.costMult(_c);   // review fix: the patron discount applies here too
-		_st.Crowns = (d.Fee * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+		_st.FavorCost = d.Favor * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) * ::Contacts.Arcs.costMult(_c);   // review fix: the patron discount applies here too
+		_st.Crowns = (d.Fee * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;   // known traits only (sweep 4)
 		_st.Target = n;
 		if (::World.Assets.getMoney() < _st.Crowns)
 		{

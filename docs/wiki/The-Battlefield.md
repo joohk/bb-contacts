@@ -40,7 +40,7 @@ flowchart TB
 ![Word Travels after a fight near a town](images/word-travels.jpg)
 
 - **Defenders** are the town's castellan, drillmaster, elders, guildmaster, lord and vizier.
-- **Off-screen losses:** a party lost while you aren't there costs its owner 2 Influence. A robbed caravan also brings **Ambushed Trade Routes** to its town for 4 days; another robbed caravan renews it as old news. A new ambush can sour the town's guildmasters and elders on their trade partners and start a [trade dispute](The-Living-World.md#feuds).
+- **Parties lost to others:** a party lost to anyone but you (off-screen, or beside you in your battle) costs its owner 2 Influence. A robbed caravan also brings **Ambushed Trade Routes** to its town for 4 days; another robbed caravan renews it as old news. A new ambush can sour the town's guildmasters and elders on their trade partners and start a [trade dispute](The-Living-World.md#feuds).
 - **Loot** remembers the battle (see [Gifts, Loot and Items](Gifts-Loot-and-Items.md#where-loot-came-from)), and papers may drop.
 
 ## Troubles: beat what a town is suffering from
@@ -51,7 +51,8 @@ When you win within **10 tiles** of a town against what its hardship is about, t
 |---|---|
 | Greenskins | orcs or goblins |
 | Ambushed Trade Routes | bandits, nomads or barbarians |
-| Unhold Attacks, Disappearing Villagers, Terrified Villagers, Terrifying Nightmares | beasts |
+| Unhold Attacks, Disappearing Villagers, Terrifying Nightmares | beasts |
+| Terrified Villagers | the undead |
 | Abducted Children | beasts or the dead |
 | Raided | whoever raided the town |
 | Besieged | any enemy |
@@ -80,4 +81,4 @@ The world's own fights count too. When an owned party beats outlaws, its owner g
 
 ## Champion bounties
 
-Thief-takers, castellans and lords (Influence 30+) sometimes post coin, **200–500 crowns**, on the **named champion** of a raiding band near their home. The band is marked on your map. Kill the champion in battle and the coin is yours, along with the usual want reward; their named gear remembers who carried it. If someone else destroys the band first, the bounty lapses.
+Thief-takers, castellans and lords (Influence 30+) sometimes post coin, **200–500 crowns**, on the **named champion** of a raiding band near their home. The band is marked on your map. Kill the champion in battle and the coin is yours, along with the usual want reward; their named gear remembers who carried it. If the champion falls in someone else's fight, or the band leaves the roads (raiding bands go home after a few days), the bounty lapses.

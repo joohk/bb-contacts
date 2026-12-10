@@ -66,7 +66,7 @@ A contact with Influence 30+ and a rival may **plot** against them: about 5% a d
   - Success: the target loses 6 Influence and their link worsens.
   - Exposed: the schemer loses 3 and the link worsens more.
   - A link that falls to −80 starts a feud.
-- **Some schemes are deadly:** against a weak contact (Influence 15 or less, link −60 or worse, not warned), there's a 15% chance they die "in a suspicious accident".
+- **Some schemes are deadly:** against a weak contact (Influence 15 or less, link −60 or worse, not warned, no contract of theirs open), there's a 15% chance they die "in a suspicious accident".
 
 ## The rival company
 
@@ -106,5 +106,5 @@ It costs them Influence now, but 40% of the cost raises their usual level for go
 
 - **Rise:** a lord at Influence 85+ for 20 days, for whom you've had two successes, is **raised**: Baron → Count → Duke (one Duke per house). The name changes on the character, their rivals lose face, and they write to thank you.
 - **Fall:** a contact at Influence 5 or less for 15 days has fallen from grace, and the Chronicle notes it.
-- **Deaths:** councilmen can die when their town is raided (15%), patrons when a defense fails (30%), lords in lost blood feuds or schemes, and after the first 150 days lords, elders and viziers of old age. An **heir** takes their place, with half the goodwill you'd earned and every grudge. The heir also takes over their contracts, the brothers tied to them, wants that named them ("a job for a friend"), and papers or heirlooms that concern them.
+- **Deaths:** councilmen can die when their town is raided (15%), council patrons (lords, elders, viziers) when a defense fails (30%), lords in lost blood feuds, lords, elders and viziers in deadly schemes (never while a contract of theirs is on offer or under way), and after the first 150 days lords, elders and viziers of old age. An **heir** takes their place, with half the goodwill you'd earned and every grudge. The heir also takes over their contracts, the brothers tied to them, wants that named them ("a job for a friend"), and papers or heirlooms that concern them.
 - **Contested succession:** when a lord dies, a kinsman with 60% of the dead lord's Influence may contest the heir for 10 days. Both write to you. **Back a claim** on either page (+10 Favor with them, −10 with the other). Whoever you backed wins (otherwise the stronger): +50% of the dead lord's Influence, and lasting bad blood with the loser.

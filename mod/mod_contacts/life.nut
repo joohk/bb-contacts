@@ -239,6 +239,7 @@
 		_c.Want = null;
 		::Contacts.safeCall("summons", @() ::Contacts.Summons.clear(_c));
 		local outer = m.Report;   // review fix: a battle's resolve may be collecting its own report around this
+		local pre = { Favor = _c.Favor, Influence = _c.Influence };   // the arc thresholds are read before this want's reward (sweep 4)
 		m.Report = [];
 		m.addFavor(_c.UID, r.Favor, "want fulfilled", true);
 		local report = m.Report;
@@ -249,7 +250,7 @@
 		local t = m.revealTrait(_c);
 		m.remember(_c, "You did what they asked: " + _how, r.Favor);
 		::Contacts.Chronicle.add({ K = "want_met", A = _c.UID, T = _how });
-		::Contacts.safeCall("arc", @() ::Contacts.Arcs.onWantFulfilled(_c, arcStep));
+		::Contacts.safeCall("arc", @() ::Contacts.Arcs.onWantFulfilled(_c, arcStep, pre));
 		::Contacts.Debug.log("Want fulfilled: " + _c.Name + " (" + _how + ")");
 		local list = [];
 		if (gained >= 0.5)
@@ -340,6 +341,10 @@
 		{
 			if (this.hasWant(c) && c.Want.Type == "clear" && c.Want.Target == id)
 				this.fulfillWant(c, "you destroyed " + ::Contacts.UI.plainText(_entity.getName()));
+			// The heirloom's camp burned by the company: whatever becomes of the piece now is the company's doing
+			// (sweep 4: left in the loot, it was chronicled as "someone else burned the camp").
+			else if (this.hasWant(c) && c.Want.Type == "heirloom" && c.Want.Target == id && !("Seen" in c.Want))
+				c.Want.Seen <- true;
 		}
 	}
 
@@ -388,9 +393,10 @@
 	{
 		// A seat contest that named the dead is over (sweep 3: backing the claimant wrote to a dead contest while the
 		// live one went by Influence). A new contest for the heir is raised by onLordDied.
+		local deadUID = _dead.UID;   // sweep 4: this read an undefined _c, threw and dropped nothing
 		::Contacts.safeCall("contests", function() {
 			local st = ::Contacts.Intrigue.st();
-			st.Contests = st.Contests.filter(@(_i, _k) _k.Heir != _c.UID && _k.Claimant != _c.UID);
+			st.Contests = st.Contests.filter(@(_i, _k) _k.Heir != deadUID && _k.Claimant != deadUID);
 		});
 		local m = ::Contacts.Manager;
 		local uid = _dead.UID;
@@ -487,6 +493,7 @@
 		{
 			if (k.getPatronUID(contract) != _deadUID)
 				continue;
+			contract.m.Flags.remove("Contacts.Asked");   // the "asked for work" slight dies with the one who asked (decided after sweep 4)
 			local e = _heir == null ? null : m.getEntity(_heir);
 			if (e != null)
 			{

@@ -40,5 +40,5 @@ sequenceDiagram
 | **Show the [Hunter's Writ](Gifts-Loot-and-Items.md#papers-taken-from-the-dead) to their liege** | The next Pardon for that grudge costs half |
 | **Sell the writ back to them** | They pay 200–400 crowns, lift the bounty, and send no hunters for 60 days |
 | **Sell the writ to their rival** | They lose 8 Influence; the rival thinks better of you |
-| **Beat the hunters** | The warrant lapses for 30 days |
+| **Beat the hunters** | The warrant lapses for 30 days (any ambush pauses that contact's hunters for 30 days, beaten or paid off) |
 | **Invoke someone's name** | Doesn't stop hunters, but gets you out of trouble with lawmen. See [People You Bring](People-You-Bring.md#invoke-a-name) |

@@ -7,7 +7,7 @@
 | **Beast parts** | Parts looted from beasts; a huntmaster takes them for Influence, more for stronger beasts. See [Gifts](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster) |
 | **Champion** | A named elite enemy, made a miniboss; leads bounty hunters and can carry a contact's bounty |
 | **Chronicle** | The latest things you heard of (up to 40); in the town dialog and the ledger |
-| **Company talent** | A brother whose background helps with contacts: a historian or monk reads hidden traits; a noble-born brother warms introductions to lords; a thief or gambler spots hidden contacts; a thief, killer on the run or manhunter weakens hunters. See [People You Bring](People-You-Bring.md#company-talents) |
+| **Company talent** | A brother whose background helps with contacts: a historian or monk reads hidden traits; a noble-born brother warms introductions to lords; a thief or gambler spots the town's hidden fence or thief-taker in paid rumors; a thief, killer on the run or manhunter weakens hunters. See [People You Bring](People-You-Bring.md#company-talents) |
 | **Contact** | A person of note who can know your company |
 | **Defenders** | A town's castellan, drillmaster, elders, guildmaster, lord and vizier: who thanks you for a win near it |
 | **Extra** | A contact who isn't one of the factions' own characters: castellans, guildmasters, fences and others living in towns |
@@ -36,7 +36,7 @@
 | **Pinnacle service** | Famed Arms or A Trained Eye: the services that need the most Influence, and also spend some of it. See [Services](Services.md#pinnacle-services) |
 | **Private Job** | Work only one contact offers, on their terms |
 | **Rank** | Your company's standing in a house or city-state, four steps |
-| **Ripple** | Half of a Favor change spreading one step through a contact's links |
+| **Ripple** | Part of a Favor change (up to half, more the closer the tie) spreading one step through a contact's links |
 | **Rival company** | A named mercenary company that takes the work you pass up |
 | **Scheme** | One contact's plot against a rival, resolved by dice after five days |
 | **Sealed Dispatch** | Papers that sometimes drop after you beat a house's or city-state's troops; their author's rivals pay for them |

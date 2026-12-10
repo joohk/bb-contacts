@@ -36,7 +36,7 @@ flowchart LR
     P --> R
     F --> R
     C --> R
-    R --> RP[Half ripples to their friends and rivals]
+    R --> RP[Up to half ripples to their friends and rivals]
     R --> T[The contract's target, if any, loses Influence]
     RP --> W[Word Travels dialog]
     T --> W

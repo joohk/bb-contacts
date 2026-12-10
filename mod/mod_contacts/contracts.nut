@@ -369,6 +369,31 @@
 		return -1;
 	}
 
+	// Sweep 4: vanilla picks a delivery's recipient from the whole town roster, which holds our extras, so the
+	// objective could read "Deliver cargo to Wilfried the Fence" while he was still unmet. Re-pick among the rest.
+	function fixRecipient( _contract )
+	{
+		local m = ::Contacts.Manager;
+		if (m.State == null)
+			return;
+		local c = m.getContactByEntity(::Tactical.getEntityByID(this.getM(_contract, "RecipientID", 0)));
+		if (c == null || m.nameable(c))
+			return;
+		local dest = this.getM(_contract, "Destination");
+		if (::MSU.isNull(dest) || dest.getFactions().len() == 0)
+			return;
+		local fid = dest.getFactions()[0];
+		local ok = ::World.getRoster(fid).getAll().filter(function( _i, _x ) {
+			local cc = m.getContactByEntity(_x);
+			return cc == null || m.nameable(cc);
+		});
+		if (ok.len() == 0)
+			return;   // nobody else: the unmet contact stays (the beneficiary logic still credits them quietly)
+		local r = ok[::Math.rand(0, ok.len() - 1)];
+		_contract.m.RecipientID = r.getID();
+		_contract.m.Flags.set("RecipientName", r.getName());
+	}
+
 	// deliver_item: the recipient gains (a beneficiary, not a victim).
 	function getBeneficiaryUID( _contract )
 	{
@@ -478,8 +503,8 @@
 			return _rec.Reasons.find(::Contacts.Config.CancelReason) != null ? "cancel" : "fail";
 		if (_rec.Total < 0)
 			return "fail";
-		if (_rec.Total == 0)
-			return "success";   // completed, but the reward relation went to another faction
+		if (_rec.Total == 0)   // completed with the reward relation going to another faction; a zero of its own (a defense
+			return _rec.Reasons.len() == 0 ? "success" : "poor";   // that lost buildings and villagers) is a poor job (sweep 4)
 		local f = ::World.FactionManager.getFaction(_contract.getFaction());
 		local full = f.getType() == ::Const.FactionType.Settlement ? ::Const.World.Assets.RelationCivilianContractSuccess
 			: ::Const.World.Assets.RelationNobleContractSuccess;

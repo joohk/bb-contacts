@@ -767,6 +767,16 @@
 				{
 					foreach (s in _faction.getSettlements())
 					{
+						// A house passes half of a loss on to each of its towns' own factions (vanilla noble_faction /
+						// city_state_faction, through the unhooked addPlayerRelationEx): those come back too (sweep 4:
+						// the towns stayed down and could close).
+						local sf = s.getFaction();
+						if (sf != target && sf != fid && !(("f" + sf) in r))
+						{
+							local sfo = ::World.FactionManager.getFaction(sf);
+							if (sfo != null)
+								r["f" + sf] <- sfo.getPlayerRelation();
+						}
 						local owner = s.getOwner();
 						if (owner == null || owner.getID() == target || owner.getID() == fid || ::World.FactionManager.isAllied(fid, owner.getID()))
 							continue;

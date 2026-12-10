@@ -649,11 +649,12 @@
 		local week = day / 7;
 		foreach (c in ::Contacts.Services.getTownContacts(_town))
 		{
-			local hates = false;
+			local hates = null;
 			foreach (t in c.Traits)
-				hates = hates || (t.ID == "hates_house" && t.Param == hid);
-			if (!hates)
+				if (t.ID == "hates_house" && t.Param == hid) hates = t;
+			if (hates == null)
 				continue;
+			hates.Known = true;   // their delight gives it away, as a gift would (sweep 4: the memory named a hidden trait)
 			local key = c.UID + ":" + week;
 			local so_far = key in tally.HeraldryRival ? tally.HeraldryRival[key] : 0.0;
 			local d = ::Math.minf(cfg.HeraldryRivalWeeklyCap - so_far, cfg.HeraldryRivalFavor);

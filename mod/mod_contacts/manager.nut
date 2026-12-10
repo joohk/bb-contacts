@@ -338,10 +338,22 @@
 				local id1 = h1.getID();
 				local id2 = h2.getID();
 				local score = ::World.FactionManager.isAllied(id1, id2) ? s.HouseRival : s.HouseEnemy;
+				local lords1 = this.contactsWhere(@(_c) _c.FactionID == id1 && _c.Archetype == "lord");
 				local lords2 = this.contactsWhere(@(_c) _c.FactionID == id2 && _c.Archetype == "lord");
-				foreach (lord in this.contactsWhere(@(_c) _c.FactionID == id1 && _c.Archetype == "lord"))
+				foreach (lord in lords1)
 				{
 					local foe = this.pickRandom(lords2);
+					if (foe != null)
+						n += this.addLink(lord.UID, foe.UID, score) ? 1 : 0;
+				}
+				// The other way round, for lords nobody picked (sweep 4: about a third of the second house's lords
+				// had no rival in the first).
+				foreach (lord in lords2)
+				{
+					local has = false;
+					foreach (o in lords1)
+						has = has || (this.linkKey(lord.UID, o.UID) in this.State.Links);
+					local foe = has ? null : this.pickRandom(lords1);
 					if (foe != null)
 						n += this.addLink(lord.UID, foe.UID, score) ? 1 : 0;
 				}
@@ -474,16 +486,34 @@
 		return ::Math.maxf(::Contacts.Config.InfluenceMin, ::Math.minf(::Contacts.Config.InfluenceMax, _v));
 	}
 
-	function traitMult( _c, _field )
+	// _knownOnly: only traits the company knows (what may be quoted to the player; sweep 4, decided: services work
+	// like trade, quoting from known traits and revealing a hidden one when it changes the outcome).
+	function traitMult( _c, _field, _knownOnly = false )
 	{
 		local mult = 1.0;
 		foreach (t in _c.Traits)
 		{
+			if (_knownOnly && !t.Known)
+				continue;
 			local def = ::Contacts.Traits[t.ID];
 			if (_field in def)
 				mult *= def[_field];
 		}
 		return mult;
+	}
+
+	// Reveal the hidden traits that change _field, with a "You learn something about them" line each.
+	function revealTraitsFor( _c, _field, _res )
+	{
+		foreach (t in _c.Traits)
+		{
+			local def = ::Contacts.Traits[t.ID];
+			if (t.Known || !(_field in def) || def[_field] == 1.0)
+				continue;
+			t.Known = true;
+			if (_res != null)
+				_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });
+		}
 	}
 
 	function addFavor( _uid, _delta, _reason = "", _ripple = false )

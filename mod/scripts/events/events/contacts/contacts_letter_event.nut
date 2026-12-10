@@ -14,8 +14,10 @@ this.contacts_letter_event <- this.inherit("scripts/events/contacts/contacts_new
 
 	function onUpdateScore()
 	{
+		// Whenever one of ours waits, even with Contacts off after a failed load: vanilla holds back every other event
+		// while news waits, so it must be read (it falls back to "the ink has run"; sweep 4).
 		this.m.Score = 0;
-		if (::Contacts.Manager.State != null && ::World.Statistics.hasNews(::Contacts.Letters.NewsType))
+		if (::World.Statistics.hasNews(::Contacts.Letters.NewsType))
 			this.m.Score = 2000;
 	}
 

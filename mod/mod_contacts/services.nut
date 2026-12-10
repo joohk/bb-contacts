@@ -57,14 +57,23 @@
 		return !("Archetypes" in def) || def.Archetypes.find(_c.Archetype) != null;
 	}
 
+	// Requirements and quoted costs come from traits the company knows (decided after sweep 4: a hidden trait showed
+	// through as "needs 32" or a dearer price). The real price is charged on use, and the trait revealed then.
 	function influenceNeeded( _c, _id )
 	{
-		return this.getDef(_id).Influence * ::Contacts.Manager.traitMult(_c, "ServiceInfluenceMult");
+		return this.getDef(_id).Influence * ::Contacts.Manager.traitMult(_c, "ServiceInfluenceMult", true);
 	}
 
 	function favorCost( _c, _id )
 	{
-		return this.getDef(_id).FavorCost * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") * ::Contacts.Arcs.costMult(_c);   // M5: a patron asks less
+		return this.getDef(_id).FavorCost * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) * ::Contacts.Arcs.costMult(_c);   // M5: a patron asks less
+	}
+
+	// Real cost over quoted cost: hidden traits that change prices.
+	function hiddenCostRatio( _c )
+	{
+		local m = ::Contacts.Manager;
+		return m.traitMult(_c, "ServiceCostMult") / m.traitMult(_c, "ServiceCostMult", true);
 	}
 
 	function cooldownLeft( _c, _id )
@@ -165,7 +174,7 @@
 				return st;
 			}
 			local share = ::Math.minf(1.0, _c.Influence / 100.0);
-			st.Crowns = ((def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			st.Crowns = ((def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;
 			if (::World.Assets.getMoney() < st.Crowns)
 			{
 				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
@@ -174,7 +183,7 @@
 		}
 		else if (_id == "BlackMarket")
 		{
-			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;
 			if (::World.Assets.getMoney() < st.Crowns)
 			{
 				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
@@ -194,7 +203,7 @@
 				st.Reason = "Knows of no one they could talk out of a grudge";
 				return st;
 			}
-			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult") / 10.0).tointeger() * 10;
+			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;
 			// Stretch #4: their liege has seen the hunters' writ; settling it now costs half.
 			if (("PardonHalf" in st.Target) && st.Target.PardonHalf)
 			{
@@ -283,6 +292,14 @@
 		}
 
 		local m = ::Contacts.Manager;
+		// The real price: hidden traits that change it are revealed now, as a trade reveals a taste (sweep 4).
+		local ratio = this.hiddenCostRatio(_c);
+		if (ratio != 1.0 && (st.FavorCost > 0 || st.Crowns > 0))
+		{
+			st.FavorCost = st.FavorCost * ratio;
+			st.Crowns = ::Math.min(::World.Assets.getMoney(), (st.Crowns * ratio / 10.0).tointeger() * 10);
+			m.revealTraitsFor(_c, "ServiceCostMult", res);
+		}
 		if (st.FavorCost > 0)
 		{
 			m.addFavor(_c.UID, -st.FavorCost, "service " + _id, false);
@@ -294,6 +311,7 @@
 			// Pinnacle services spend the contact's own sway too (they call in favors for you).
 			local inf0 = _c.Influence;
 			m.addInfluence(_c.UID, -this.getDef(_id).InfluenceCost, "spent their sway on your behalf", true);
+			m.revealTraitsFor(_c, "InfluenceLossMult", res);   // a hidden Respected shows in how little it cost them (sweep 4)
 			res.List.push({ id = 22, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]-%d[/color] (they called in favors)",
 				_c.Name, ::Const.UI.Color.NegativeEventValue, ((inf0 - _c.Influence) + 0.5).tointeger()) });
 		}
@@ -303,7 +321,8 @@
 			res.List.push({ id = 21, icon = "ui/icons/asset_money.png", text = format("You spend [color=%s]%d[/color] crowns", ::Const.UI.Color.NegativeEventValue, st.Crowns) });
 		}
 		_c.Cooldowns[_id] <- this.today() + this.getDef(_id).CooldownDays;
-		::Contacts.safeCall("company reader", @() ::Contacts.People.onServiceUsed(_c, res));   // pass 3b: historians and monks read people
+		if (st.FavorCost > 0 || st.Crowns > 0)   // only paid services (sweep 4: the wiki says so; free asks read nobody)
+			::Contacts.safeCall("company reader", @() ::Contacts.People.onServiceUsed(_c, res));   // pass 3b: historians and monks read people
 		if (_id != "Rank")   // the rank keeps its own memory ("Sponsored your company as ...")
 			m.remember(_c, _id == "Work" ? "Gave you work" : "Did you a favor: " + this.getDef(_id).Name.tolower(), -st.FavorCost);
 		::Contacts.Debug.log(format("Service %s used with %s in %s (Favor -%.1f, crowns %d)", _id, _c.Name, _town.getName(), st.FavorCost, st.Crowns));
@@ -439,11 +458,31 @@
 
 		local roster = ::World.getRoster(_town.getID());
 		local added = [];
+		local picked = [];
 		for (local i = 0; i < def.Count; i++)
 		{
 			local bro = roster.create("scripts/entity/tactical/player");
-			bro.setStartValuesEx([pool[::Math.rand(0, pool.len() - 1)] + "_background"]);
+			local bg = pool[::Math.rand(0, pool.len() - 1)];
+			picked.push(bg);
+			bro.setStartValuesEx([bg + "_background"]);
 			added.push(bro);
+		}
+		// A recruit from a hidden trait's circle gives the trait away: say so (sweep 4).
+		local basePool = this.getProfile(_c).Recruits;
+		foreach (t in _c.Traits)
+		{
+			local td = ::Contacts.Traits[t.ID];
+			if (t.Known || !("RecruitPool" in td))
+				continue;
+			foreach (bg in picked)
+			{
+				if (basePool.find(bg) == null && td.RecruitPool.find(bg) != null)
+				{
+					t.Known = true;
+					_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });
+					break;
+				}
+			}
 		}
 		// Origins filter hire lists (e.g. Peasant Militia keeps only lowborn): apply it like vanilla's updateRoster.
 		::World.Assets.getOrigin().onUpdateHiringRoster(roster);
@@ -471,7 +510,7 @@
 			return null;
 		local kind = ::Contacts.IntelKinds[kindID];
 		local def = this.getDef("Intel");
-		local mult = ::Contacts.Manager.traitMult(_c, "ServiceCostMult");
+		local mult = ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true);   // quoted from known traits (sweep 4)
 
 		if ("Situations" in kind)
 			return this.findSituationNews(_c, _town, (def.CrownsMin * mult).tointeger());
@@ -561,7 +600,7 @@
 			foreach (s in t.Towns)
 			{
 				foreach (sit in s.getSituations())
-					_res.List.push({ id = 10, icon = sit.getIcon(), text = s.getName() + ": " + sit.getName() });
+					_res.List.push({ id = 10, icon = sit.getIcon(), text = s.getName() + ": " + ::Contacts.Contracts.getM(sit, "Name", sit.getID()) });   // not Reforged's "(xN)" name (sweep 4)
 			}
 			return;
 		}

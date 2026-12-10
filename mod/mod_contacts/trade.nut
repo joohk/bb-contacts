@@ -11,7 +11,7 @@
 	PartsSellInfluenceShare = 0.5,             // ...and half the Influence of giving them
 	SaleFavor = 0.0,                           // selling never changes Favor; giving does
 	PartsRelevanceMult = 1.5,                  // parts' Influence while the huntmaster's town has a beast hardship
-	RelevantSituations = ["situation.unhold_attacks", "situation.disappearing_villagers", "situation.terrified_villagers", "situation.terrifying_nightmares", "situation.hunting_season"],
+	RelevantSituations = ["situation.unhold_attacks", "situation.disappearing_villagers", "situation.terrifying_nightmares", "situation.hunting_season"],
 	PageSize = 4                               // groups per page (the footer holds six buttons: four, More, Back)
 };
 

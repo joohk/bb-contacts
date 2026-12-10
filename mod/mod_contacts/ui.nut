@@ -543,6 +543,9 @@
 		local leaving = townScreen != null && (townScreen.isVisible() || townScreen.isAnimating()) && (townScreen.isAnimating() || ::MSU.isNull(state.getCurrentTown()));
 		busy = busy || leaving;
 		local inTown = townScreen != null && townScreen.isVisible() && !leaving;
+		// On the map, any other screen up (pause menu, relations, the pre-battle dialog, the ledger) holds the queue
+		// and its clock (sweep 4: items ran out behind them).
+		busy = busy || (!inTown && state.getMenuStack().hasBacksteps());
 		// The first item that can show here: world-only items (ambushes, bounty warnings) wait for the map
 		// without holding up news that can show in town.
 		local index = -1;

@@ -31,7 +31,7 @@ Every contact has **tastes**, from their archetype (which you can see) and their
 | Greedy | valuables (gems, pearls, rings, coins, silverware…) | | |
 | Lord, Vizier, Guildmaster, Fence | | valuables, named arms | |
 | Underworld | | vice, valuables | |
-| A lord who hates a house | that house's heraldry | | |
+| A contact who hates a house | that house's heraldry | | |
 | Anyone of a house | | | their own house's shields ("That was carried by one of ours") |
 
 **How much Favor:** item value ÷ 250 × taste (love 2, like 1.25, other 0.75), between 1 and 8.
@@ -39,14 +39,14 @@ Every contact has **tastes**, from their archetype (which you can see) and their
 - A second gift within 7 days counts half, a third a quarter.
 - **Gifts never lift Favor above +40**: deeds make allies.
 - A loved gift worth 1,500 or more also gives +2 Influence (they show it off).
-- A loved or refused gift reveals the trait behind the reaction.
+- A gift they love, like or refuse reveals the trait behind the reaction (a sale does too).
 - Scholars, herbalists and priors who love a gift share what they know (a free Intel), at most once every 10 days each.
 
 The offer list ranks items only by what you could know (archetype tastes and known traits), so it never gives away a hidden trait.
 
 ## Beast parts for the huntmaster
 
-A **huntmaster** takes the beast parts your company looted (on their page: **Trade with them…**, pick the part, then give or sell one or all). Every part raises their **Influence** by the beast's strength in the game's own spawn tables (its Strength ÷ 8), so you can build a huntmaster up to their [Famed Arms](Services.md#pinnacle-services) service (Influence 50; a huntmaster's usual level is 18). Given, parts earn their full points and count as a gift for Favor (the usual [gift rules](#gifts): a second gift within 7 days counts half, and gifts never lift Favor above +40). Sold, they pay 40% of their value and earn half the points. Parts count **half again** while the huntmaster's own town suffers beast trouble (Unhold Attacks, Disappearing Villagers, Terrified Villagers, Terrifying Nightmares) or a Hunting Season.
+A **huntmaster** takes the beast parts your company looted (on their page: **Trade with them…**, pick the part, then give or sell one or all). Every part raises their **Influence** by the beast's strength in the game's own spawn tables (its Strength ÷ 8), so you can build a huntmaster up to their [Famed Arms](Services.md#pinnacle-services) service (Influence 50; a huntmaster's usual level is 18). Given, parts earn their full points and count as a gift for Favor (the usual [gift rules](#gifts): a second gift within 7 days counts half, and gifts never lift Favor above +40). Sold, they pay 40% of their value and earn half the points. Parts count **half again** while the huntmaster's own town suffers beast trouble (Unhold Attacks, Disappearing Villagers, Terrifying Nightmares) or a Hunting Season.
 
 | Parts | Beast (Strength) | Influence per part |
 |---|---|---|
@@ -78,8 +78,8 @@ Loot taken after a battle remembers it: *"Taken from Brigand Raiders near Lyders
 House shields and surcoats show **"Bears the colors of House X"**.
 
 - **Sold in a town of that house:** the people you meet there lose 2 Favor per item (at most 6 a day), and remember it once: "Saw you sell our dead men's shields in our own square".
-- **Sold where a lord hates that house:** that lord gains 1 Favor per item (at most 4 a week).
-- **Given to a lord who hates the house:** a loved gift.
+- **Sold where a contact hates that house:** they gain 1 Favor per item (at most 4 a week), and their hatred is known from then on.
+- **Given to a contact who hates the house:** a loved gift.
 
 ## Patronage trade
 

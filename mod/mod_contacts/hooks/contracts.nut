@@ -185,3 +185,13 @@
 		}
 	}
 });
+
+// Sweep 4: a delivery never names a contact the company hasn't met (see Contracts.fixRecipient).
+::Contacts.HooksMod.hook("scripts/contracts/contracts/deliver_item_contract", function(q) {
+	q.start = @(__original) function()
+	{
+		__original();
+		local self = this;
+		::Contacts.safeCall("delivery recipient", @() ::Contacts.Contracts.fixRecipient(self));
+	}
+});

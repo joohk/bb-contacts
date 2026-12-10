@@ -27,12 +27,12 @@ stateDiagram-v2
 
 | Want | Who asks | How you meet it | Extra reward |
 |---|---|---|---|
-| **A job for a friend** | anyone with a friend or ally | Finish any contract for that friend (or their heir, if the friend dies) | — |
+| **A job for a friend** | anyone with a friend or ally | Finish a contract for that friend successfully (or for their heir, if the friend dies) | — |
 | **Clear a camp** | anyone with a hostile camp within 15 tiles | Destroy that camp yourself (the camp is marked on your map) | — |
 | **A gift of crowns** | anyone (greedy, dishonest and fences most) | Hand over 200–600 crowns on their page | — |
 | **Bring me…** | by archetype: huntmasters (pelts, hides, gossamer), herbalists (poison glands, witch hair), priors (shimmering ashes, a golden chalice), castellans (rank insignia), scholars (tomes, amber, iconographs), guildmasters (silverware, furs), fences (valuables, gemstones), thief-takers (signet rings) | Hand them over on their page (bought items count) | Half the items' value in crowns |
 | **Supplies in hard times** | a town hit by a food shortage or drought (elder), sickness (prior or herbalist), a siege or greenskins (castellan) | Hand over provisions, medicine, or tools and supplies | +2 Influence, +2.5 relation with their faction, and the hardship ends early |
-| **A beast's trophy** | huntmasters (and priors for ghouls) when unholds, werewolves or ghouls trouble their town | Hand over the trophy | — |
+| **A beast's trophy** | huntmasters (and priors for ghouls) when unholds or ghouls trouble their town | Hand over the trophy | Half the trophy's value in crowns |
 | **Reprisal** | a raided town's elder or castellan | Beat the raiding faction's men within 15 days | — |
 | **Their family's heirloom** | lords, viziers and elders (Influence 30+) near a raiders' camp | Clear the camp, then give it back | +10 more Favor and +2 more Influence. See [Heirlooms](Gifts-Loot-and-Items.md#heirlooms) |
 | **A champion's head** | thief-takers, castellans and lords (Influence 30+) | Kill the named champion of a nearby raiding band | 200–500 crowns. See [The Battlefield](The-Battlefield.md#champion-bounties) |

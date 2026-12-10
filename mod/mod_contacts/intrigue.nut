@@ -419,6 +419,14 @@
 			try { e.setName(_c.Name.slice(next.len() + 1)); e.setTitle(""); } catch (x) {}
 			try { e.m.Name = _c.Name; } catch (x) {}
 		}
+		// A summons marker carries the name: rename it, or it outlives the summons (sweep 4).
+		if (("Summons" in _c) && _c.Summons != null)
+		{
+			local town = ::World.getEntityByID(_c.Summons.Town);
+			if (!::MSU.isNull(town))
+				foreach (sit in town.getSituations())
+					if (sit.getID() == "situation.contacts_summons" && ::Contacts.Contracts.getM(sit, "ContactName", "") == old) sit.setContact(_c);
+		}
 		_c.InfluenceBase = ::Math.minf(100.0, _c.InfluenceBase + 10.0);
 		foreach (l in m.getLinksOf(_c.UID))
 		{

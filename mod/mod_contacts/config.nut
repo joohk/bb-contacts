@@ -205,18 +205,19 @@
 // P-2 per-archetype service profiles. Discount: settlement modifier multipliers. Recruits: background IDs
 // (without "_background"). Intel: which locations they know about (see ::Contacts.IntelKinds) or null.
 ::Contacts.ServiceProfiles <- {
-	lord        = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["squire", "bastard", "adventurous_noble", "retired_soldier"], Intel = "enemy_camps",  DiscountText = "merchants give 10 percent off what you buy" },
-	elder       = { Discount = { FoodPriceMult = 0.7 },                             Recruits = ["farmhand", "militia", "daytaler", "shepherd"],              Intel = "lairs",        DiscountText = "food costs 30 percent less" },
-	vizier      = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["gladiator", "manhunter", "nomad", "caravan_hand_southern"], Intel = "nomads",       DiscountText = "merchants give 10 percent off what you buy" },
-	castellan   = { Discount = { RarityMult = 1.15, BuyPriceMult = 0.95 },          Recruits = ["retired_soldier", "militia", "sellsword", "squire"],        Intel = "greenskins",   DiscountText = "better stock and 5 percent off what you buy" },
-	guildmaster = { Discount = { BuyPriceMult = 0.85 },                             Recruits = ["caravan_hand", "peddler", "messenger", "mason"],            Intel = "situations",   DiscountText = "merchants give 15 percent off what you buy" },
-	fence       = { Discount = { SellPriceMult = 1.15 },                            Recruits = ["thief", "gambler", "killer_on_the_run", "ratcatcher"],      Intel = "bandits",      DiscountText = "merchants pay 15 percent more for what you sell" },
-	prior       = { Discount = { MedicalPriceMult = 0.75 },                         Recruits = ["monk", "flagellant", "witchhunter"],                        Intel = "undead",       DiscountText = "medicine costs 25 percent less" },
-	huntmaster  = { Discount = { BeastPartsPriceMult = 1.2 },                       Recruits = ["hunter", "poacher", "beast_hunter", "houndmaster", "lumberjack"], Intel = "beasts",  DiscountText = "beast trophies sell for 20 percent more" },
+	// Percentages are "about": the effect scales with the patron's Influence (0.75 + Influence/200; sweep 4).
+	lord        = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["squire", "bastard", "adventurous_noble", "retired_soldier"], Intel = "enemy_camps",  DiscountText = "merchants give about 10 percent off what you buy" },
+	elder       = { Discount = { FoodPriceMult = 0.7 },                             Recruits = ["farmhand", "militia", "daytaler", "shepherd"],              Intel = "lairs",        DiscountText = "food costs about 30 percent less" },
+	vizier      = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["gladiator", "manhunter", "nomad", "caravan_hand_southern"], Intel = "nomads",       DiscountText = "merchants give about 10 percent off what you buy" },
+	castellan   = { Discount = { RarityMult = 1.15, BuyPriceMult = 0.95 },          Recruits = ["retired_soldier", "militia", "sellsword", "squire"],        Intel = "greenskins",   DiscountText = "better stock and about 5 percent off what you buy" },
+	guildmaster = { Discount = { BuyPriceMult = 0.85 },                             Recruits = ["caravan_hand", "peddler", "messenger", "mason"],            Intel = "situations",   DiscountText = "merchants give about 15 percent off what you buy" },
+	fence       = { Discount = { SellPriceMult = 1.15 },                            Recruits = ["thief", "gambler", "killer_on_the_run", "ratcatcher"],      Intel = "bandits",      DiscountText = "merchants pay about 15 percent more for what you sell" },
+	prior       = { Discount = { MedicalPriceMult = 0.75 },                         Recruits = ["monk", "flagellant", "witchhunter"],                        Intel = "undead",       DiscountText = "medicine costs about 25 percent less" },
+	huntmaster  = { Discount = { BeastPartsPriceMult = 1.2 },                       Recruits = ["hunter", "poacher", "beast_hunter", "houndmaster", "lumberjack"], Intel = "beasts",  DiscountText = "beast trophies sell for about 20 percent more" },
 	drillmaster = { Discount = { RecruitsMult = 1.25 },                             Recruits = ["militia", "retired_soldier", "sellsword", "brawler"],       Intel = null,           DiscountText = "more recruits come to town" },
-	thieftaker  = { Discount = { SellPriceMult = 1.1 },                             Recruits = ["sellsword", "brawler", "hedge_knight"],                     Intel = "raiders",      DiscountText = "merchants pay 10 percent more for what you sell" },
+	thieftaker  = { Discount = { SellPriceMult = 1.1 },                             Recruits = ["sellsword", "brawler", "hedge_knight"],                     Intel = "raiders",      DiscountText = "merchants pay about 10 percent more for what you sell" },
 	scholar     = { Discount = null,                                                Recruits = ["historian", "apprentice", "minstrel"],                      Intel = "legendary",    DiscountText = null },
-	herbalist   = { Discount = { MedicalPriceMult = 0.8, MedicalRarityMult = 1.25 }, Recruits = ["vagabond", "shepherd", "cultist"],                         Intel = "beasts",       DiscountText = "more medicine in stock, and 20 percent cheaper" }
+	herbalist   = { Discount = { MedicalPriceMult = 0.8, MedicalRarityMult = 1.25 }, Recruits = ["vagabond", "shepherd", "cultist"],                         Intel = "beasts",       DiscountText = "more medicine in stock, and about 20 percent cheaper" }
 };
 
 // Intel kinds: enemy faction types whose camps a contact knows about. Radius in tiles from the town.
@@ -464,7 +465,7 @@
 		["situation.ambushed_trade_routes"] = ["Bandits", "OrientalBandits", "Barbarians"],
 		["situation.unhold_attacks"] = ["Beasts"],
 		["situation.disappearing_villagers"] = ["Beasts"],
-		["situation.terrified_villagers"] = ["Beasts"],
+		["situation.terrified_villagers"] = ["Undead", "Zombies"],   // vanilla raises it for undead raids only (sweep 4)
 		["situation.terrifying_nightmares"] = ["Beasts"],
 		["situation.abducted_children"] = ["Beasts", "Undead", "Zombies"],
 		["situation.raided"] = ["raider"],
@@ -476,7 +477,7 @@
 		["situation.ambushed_trade_routes"] = "the road ambushers",
 		["situation.unhold_attacks"] = "the unholds",
 		["situation.disappearing_villagers"] = "whatever took the villagers",
-		["situation.terrified_villagers"] = "whatever terrified the villagers",
+		["situation.terrified_villagers"] = "the dead that terrified the villagers",
 		["situation.terrifying_nightmares"] = "whatever haunted their nights",
 		["situation.abducted_children"] = "whatever took the children",
 		["situation.raided"] = "the raiders",
@@ -491,8 +492,8 @@
 	SaveGuildFavor = 2.0,       // the reverse when you save one
 	SaveFenceFavor = -1.0,
 	FeudBattlePush = 10.0,      // destroying a feud side's men helps the other side; fighting beside them helps them
-	LostPartyInfluence = -2.0,  // their party lost off-screen
-	LostCaravanAmbushDays = 4,  // a caravan lost off-screen puts Ambushed Trade Routes on its home town this long
+	LostPartyInfluence = -2.0,  // their party lost to anyone but the company (off-screen, or beside it in its battle)
+	LostCaravanAmbushDays = 4,  // a caravan lost that way puts Ambushed Trade Routes on its home town this long
 	WorldShiftShare = 0.25,     // council PA: world-driven Influence moves the base this much...
 	WorldShiftRange = 12.0,     // ...within this range of the archetype base (review balance: was 25, which let a guildmaster's usual level sink to 3)...
 	WorldShiftCap = 10.0,       // ...and the usual level moves at most this much per contact per 30 days
@@ -561,7 +562,6 @@
 	["situation.besieged"]               = { Archetypes = ["castellan"], Type = "armor_parts", Count = [20, 40], Days = [8, 14] },
 	["situation.greenskins"]             = { Archetypes = ["castellan"], Type = "armor_parts", Count = [20, 40], Days = [8, 14] },
 	["situation.unhold_attacks"]         = { Archetypes = ["huntmaster"], Type = "items", Item = "misc/unhold_hide_item", Count = [1, 1], Days = [12, 20] },
-	["situation.terrified_villagers"]    = { Archetypes = ["huntmaster"], Type = "items", Item = "misc/werewolf_pelt_item", Count = [1, 2], Days = [12, 20] },
 	["situation.disappearing_villagers"] = { Archetypes = ["huntmaster", "prior"], Type = "items", Item = "misc/ghoul_teeth_item", Count = [2, 3], Days = [12, 20] }
 };
 

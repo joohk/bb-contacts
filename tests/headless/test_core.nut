@@ -89,6 +89,11 @@ c4.Traits = [{ ID = "greedy", Known = true, Param = -1 }, { ID = "impatient", Kn
 local t = m.revealTrait(c4);
 check("reveal the hidden trait", t != null && t.ID == "impatient" && c4.Traits[1].Known);
 check("nothing left to reveal", m.revealTrait(c4) == null);
+c4.Traits = [{ ID = "greedy", Known = false, Param = -1 }, { ID = "influential", Known = true, Param = -1 }];
+check("sweep 4: quoted service costs use known traits only", m.traitMult(c4, "ServiceCostMult", true) == 1.0 && m.traitMult(c4, "ServiceCostMult") == 1.2);
+m.revealTraitsFor(c4, "ServiceCostMult", null);
+check("sweep 4: paying reveals the hidden trait behind the price", c4.Traits[0].Known && m.traitMult(c4, "ServiceCostMult", true) == 1.2);
+c4.Traits = [{ ID = "greedy", Known = true, Param = -1 }, { ID = "impatient", Known = true, Param = -1 }];
 
 // --- normalizeState: no Links invented (v1 detection), renames, unknown IDs dropped
 local s = m.newState();
@@ -508,6 +513,8 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	gossip.Favor = 50.0;
 	check("D88 friend: an elder doesn't, however fond", R.friendAt(here) == fence);
 	gossip.Traits = [{ ID = "underworld", Known = false }];
+	check("sweep 4: a hidden trait doesn't make them the friend (naming them would give it away)", R.friendAt(here) == fence);
+	gossip.Traits = [{ ID = "underworld", Known = true }];
 	check("D88 friend: unless they have the trait for it; the fondest wins", R.friendAt(here) == gossip);
 	gossip.HomeID = far.getID();
 	check("D88 friend: tier, reach and odds", x(true).Tier == 2 && x(false).Tier == 1 && x(true).Radius == R.Cfg.PaidTiles + R.Cfg.FriendTiles
@@ -599,6 +606,11 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	I.st().Contests.push({ Heir = victim.UID, Claimant = plotter.UID, EndDay = 11, Backed = -1, Seat = "Old Gero", Influence = 50.0 });
 	check("D88 contest, paid: claimant against heir", has(plain(cat("contest", true)[0]), "Raban contests Emich's claim to Old Gero's seat."));
 	check("D88 contest, free: only that there is one", plain(cat("contest", false)[0]) == "There's a quarrel over who sits in Old Gero's chair now. It isn't settled.");
+	I.st().Contests.push({ Heir = 999, Claimant = 998, EndDay = 11, Backed = -1, Seat = "Someone Else", Influence = 50.0 });
+	local passErr = null;
+	try { ::Contacts.Life.passOn(plotter, null); } catch (e) { passErr = e; }
+	check("sweep 4: a dead claimant's seat contest is dropped, others stay (the sweep 3 fix threw)", passErr == null
+		&& I.st().Contests.len() == 1 && I.st().Contests[0].Heir == 999);
 	I.st().Contests.clear();
 	I.st().Rivals.push({ Name = "Iron Crows", Ties = { ["c" + victim.UID] = 30, ["c" + plotter.UID] = 10 } });
 	local rv = cat("rival", true);
@@ -644,7 +656,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("D88 power, free: no word on who runs the town", cat("power", false).filter(@(_i, _r) _r.Key.find("top:") == 0).len() == 0);
 	plotter.Influence = 50.0;
 	victim.Influence = 50.0;
-	near.Sits = [{ getID = @() "situation.greenskins", getName = @() "Greenskins" }, { getID = @() "situation.good_harvest", getName = @() "Good Harvest" }];
+	near.Sits = [{ getID = @() "situation.greenskins", getName = @() "Greenskins (x0)", m = { Name = "Greenskins" } }, { getID = @() "situation.good_harvest", getName = @() "Good Harvest", m = { Name = "Good Harvest" } }];   // Reforged's "(x0)" must not show (sweep 4)
 	local nearElder = at(mk(2, "elder"), near, "Bertha");
 	local tr = cat("trouble", true);
 	check("D88 trouble: only hardships a win can answer", tr.len() == 1 && has(plain(tr[0]), "Brunnen is suffering: greenskins. Beat what's behind it"));

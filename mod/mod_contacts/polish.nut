@@ -75,7 +75,7 @@
 			{
 				this.clear(c);   // the town's marker goes with it (sweep 3)
 				::Contacts.Manager.addFavor(c.UID, this.Cfg.MissFavor, "you didn't come", false);
-				::Contacts.Manager.remember(c, "Sent for you; found another company", this.Cfg.MissFavor);
+				::Contacts.Manager.remember(c, "Sent for you; you never came", this.Cfg.MissFavor);   // the want may still be open (sweep 4)
 			}
 		}
 	}

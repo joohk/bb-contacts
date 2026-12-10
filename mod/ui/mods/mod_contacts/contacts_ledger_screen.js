@@ -31,7 +31,7 @@ ContactsLedgerScreen.SortModes = [
 	{ Name: 'Nearest', Fn: function (_a, _b) { return _a.Distance - _b.Distance; } },
 	{ Name: 'Influence', Fn: function (_a, _b) { return _b.Influence - _a.Influence; } },
 	{ Name: 'Name', Fn: function (_a, _b) { return _a.Name < _b.Name ? -1 : (_a.Name > _b.Name ? 1 : 0); } },
-	{ Name: 'Town', Fn: function (_a, _b) { return _a.Town < _b.Town ? -1 : (_a.Town > _b.Town ? 1 : 0); } }
+	{ Name: 'Town', Fn: function (_a, _b) { var a = _a.CourtName || _a.Town, b = _b.CourtName || _b.Town; return a < b ? -1 : (a > b ? 1 : 0); } }   // the town the row shows (sweep 4)
 ];
 
 ContactsLedgerScreen.contactTooltip = function (_uid)
@@ -135,6 +135,11 @@ ContactsLedgerScreen.prototype.loadData = function (_data)
 	this.mData = (_data !== null && _data !== undefined && 'Contacts' in _data) ? _data : { Contacts: [], Total: 0, Known: 0 };
 	this.mDialogContainer.findDialogSubTitle().html(this.mData.Known + ' of ' + this.mData.Total + ' people of note know your company');
 
+	// Filters are kept by value, not position: the lists are rebuilt and re-sorted each time (sweep 4: a new
+	// faction shifted "House Grauwall" onto another house).
+	var pick = function (_opts, _i) { return (_opts && _opts[_i] !== undefined) ? _opts[_i].Value : null; };
+	var prevType = pick(this.mTypeOptions, this.mFilters.Type);
+	var prevFaction = pick(this.mFactionOptions, this.mFilters.Faction);
 	var types = {};
 	var factions = {};
 	this.mTypeOptions = [{ Value: null, Name: 'All types' }];
@@ -147,8 +152,9 @@ ContactsLedgerScreen.prototype.loadData = function (_data)
 	}
 	this.mTypeOptions.sort(function (_a, _b) { return _a.Value === null ? -1 : (_b.Value === null ? 1 : (_a.Name < _b.Name ? -1 : 1)); });
 	this.mFactionOptions.sort(function (_a, _b) { return _a.Value === null ? -1 : (_b.Value === null ? 1 : (_a.Name < _b.Name ? -1 : 1)); });
-	if (this.mFilters.Type >= this.mTypeOptions.length) this.mFilters.Type = 0;
-	if (this.mFilters.Faction >= this.mFactionOptions.length) this.mFilters.Faction = 0;
+	var find = function (_opts, _v) { for (var j = 0; j < _opts.length; ++j) if (_opts[j].Value === _v) return j; return 0; };
+	this.mFilters.Type = find(this.mTypeOptions, prevType);
+	this.mFilters.Faction = find(this.mFactionOptions, prevFaction);
 	this.refreshList();
 	if (this.mShowingChronicle === true)
 		this.showChronicle();   // bug sweep 2: reopening showed the Chronicle as it was last time
@@ -175,7 +181,7 @@ ContactsLedgerScreen.prototype.passesFilters = function (_c)
 		return false;
 	if (f.Text !== '')
 	{
-		var hay = (_c.Name + ' ' + _c.TypeName + ' ' + _c.Town + ' ' + _c.FactionName).toLowerCase();
+		var hay = (_c.Name + ' ' + _c.TypeName + ' ' + _c.Town + ' ' + (_c.CourtName || '') + ' ' + _c.FactionName).toLowerCase();   // the shown court too (sweep 4)
 		if (hay.indexOf(f.Text) === -1)
 			return false;
 	}
