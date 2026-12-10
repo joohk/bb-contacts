@@ -362,7 +362,7 @@
 ::Contacts.Config.Life <- {
 	// Wants : known contacts sometimes ask for something, with a deadline.
 	WantChancePerDay = 3,        // percent per known contact without a want, per day
-	WantMaxActive = 6,           // world-wide cap, so wants stay special
+	WantMaxActive = 8,           // world-wide cap on wants of people you know, so wants stay special (6 until sweep 3)
 	WantDays = [10, 20],
 	WantReward = { Favor = 15.0, Influence = 4.0 },
 	GiftCrowns = [200, 600],     // scaled by the contact's Influence

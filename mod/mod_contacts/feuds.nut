@@ -181,6 +181,7 @@
 			}
 			if (found != null)
 			{
+				found.setFeud(_f.ID, t);   // sweep 3: a side met since then is named now
 				found.setValidForDays(days);
 				continue;
 			}
@@ -635,7 +636,7 @@
 			{
 				if (wn.Owner == -1 || ls.Faction == wn.Faction || ::World.FactionManager.isAllied(wn.Faction, ls.Faction))
 					continue;
-				local key = wn.Owner + ":" + ls.Name + ":" + ls.Faction;
+				local key = wn.Owner + ":" + ls.ID;   // per beaten party (sweep 3: two "Brigands" bands counted once)
 				if (key in done)
 					continue;
 				done[key] <- true;

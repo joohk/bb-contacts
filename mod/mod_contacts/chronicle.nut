@@ -47,19 +47,18 @@
 		e.BN = ::Contacts.UI.plainText(e.BN);
 		local l = this.list();
 		l.push(e);
-		// Over the cap, things you couldn't have heard go first (bug sweep 2: they pushed out what you did hear).
+		// Over the cap: first what may never be named, then town news past the age taverns still tell it, then the
+		// oldest (sweep 3: anything heard only in its own town was dropped the moment it was written).
+		local newsDays = ::Contacts.Rumors.Cfg.NewsDays;
 		while (l.len() > this.Max)
 		{
-			local drop = 0;
+			local drop = -1;
 			foreach (i, x in l)
-			{
-				if (!this.isVisible(x))
-				{
-					drop = i;
-					break;
-				}
-			}
-			l.remove(drop);
+				if (drop == -1 && !this.namesOk(x)) drop = i;
+			if (drop == -1)
+				foreach (i, x in l)
+					if (drop == -1 && !this.isVisible(x) && this.today() - x.D > newsDays) drop = i;
+			l.remove(drop == -1 ? 0 : drop);
 		}
 		::Contacts.Debug.log("Chronicle: " + this.text(e));
 	}
@@ -121,12 +120,11 @@
 		return "ui/icons/papers.png";
 	}
 
-	// What you'd have heard: entries about someone you know, about your company, or about this town.
-	function isVisible( _e, _town = null )
+	// Never an entry that names someone the company may not know of (bug sweep 2): each named side must be known
+	// now, or have been known or public when it happened.
+	function namesOk( _e )
 	{
 		local m = ::Contacts.Manager;
-		// Never an entry that names someone the company may not know of (bug sweep 2): each named side must be known
-		// now, or have been known or public when it happened.
 		foreach (side in [["A", "AN", "AK", "AP"], ["B", "BN", "BK", "BP"]])
 		{
 			if (_e[side[1]] == "")
@@ -136,6 +134,15 @@
 			if (!ok)
 				return false;
 		}
+		return true;
+	}
+
+	// What you'd have heard: entries about someone you know, about your company, or about this town.
+	function isVisible( _e, _town = null )
+	{
+		local m = ::Contacts.Manager;
+		if (!this.namesOk(_e))
+			return false;
 		if (_e.AK || _e.BK)
 			return true;
 		foreach (uid in [_e.A, _e.B])
@@ -144,7 +151,7 @@
 			if (c != null && c.Known)
 				return true;
 		}
-		if (["defended", "rank_lost", "rank_down", "conquest", "crisis"].find(_e.K) != null)
+		if (["defended", "struck", "rank_lost", "rank_down", "conquest", "crisis"].find(_e.K) != null)   // "struck": the company's own deed (sweep 3)
 			return true;
 		return _town != null && _e.S == _town.getID();
 	}
@@ -469,6 +476,12 @@
 			case "claim":
 				local o = m.getContact(_n.get("Other"));
 				d.Title = "Back My Claim";
+				if (c == null || ::Contacts.Intrigue.contestOf(c.UID) == null)
+				{
+					// Read after the seat was settled (sweep 3: it still gave a live deadline).
+					d.Text = format("A letter from %s about %s's seat. By now the matter has settled itself.", name, _n.get("Seat"));
+					break;
+				}
 				d.Text = format("%s writes about %s's seat: \"%s means to take what is mine. Stand with me, and I will not forget it.\"", name, _n.get("Seat"), o == null ? "Another" : o.Name);
 				local until = _n.has("Until") ? _n.get("Until") : this.today() + 10;
 				d.List.push({ id = 10, icon = ::Contacts.Icons.Services.Rank, text = "Back a claim by talking to either of them within " + ui.days(::Math.max(1, until - this.today())) });
@@ -492,6 +505,12 @@
 				break;
 			case "summons":
 				d.Title = "Sent For";
+				if (c == null || !("Summons" in c) || c.Summons == null)
+				{
+					// Read after you came, or after it lapsed or was settled (sweep 3).
+					d.Text = format("A message from %s asking the company to come to %s. By now the matter has settled itself.", name, _n.get("Town"));
+					break;
+				}
 				local left = _n.has("Until") ? ::Math.max(1, _n.get("Until") - this.today()) : _n.get("Days");
 				d.Text = format("A rider finds the company with a message from %s: \"Come to %s within %s. There's something I'd rather say in person.\"", name, _n.get("Town"), ui.days(left));
 				if (c != null && ::Contacts.Life.hasWant(c))

@@ -19,7 +19,7 @@
 		local days = ::Math.rand(this.Cfg.Days[0], this.Cfg.Days[1]);
 		local sit = ::new("scripts/entity/world/settlements/situations/contacts_summons_situation");
 		sit.setContact(_c);
-		home.addSituation(sit, days);
+		home.addSituation(sit, days + 1);   // shown through the last day it counts (sweep 3: it left a day early)
 		_c.Summons <- { Until = this.today() + days, Town = home.getID() };
 		::Contacts.Letters.post("summons", _c.UID, { Town = home.getName(), Days = days, Until = _c.Summons.Until }, true);
 		::Contacts.Debug.log("Summons: " + _c.Name + " awaits you in " + home.getName());
@@ -73,7 +73,7 @@
 		{
 			if (("Summons" in c) && c.Summons != null && _day > c.Summons.Until)
 			{
-				c.Summons = null;
+				this.clear(c);   // the town's marker goes with it (sweep 3)
 				::Contacts.Manager.addFavor(c.UID, this.Cfg.MissFavor, "you didn't come", false);
 				::Contacts.Manager.remember(c, "Sent for you; found another company", this.Cfg.MissFavor);
 			}

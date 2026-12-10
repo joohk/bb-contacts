@@ -204,14 +204,23 @@
 		local m = ::Contacts.Manager;
 		local f = _item.getFlags();
 		local author = this.resolveUID(f.get("Contacts.AuthorUID"));
-		if (author == null)
-			return null;
 		local kind = f.get("Contacts.Kind");
+		local ruler = ["lord", "vizier"].find(_c.Archetype) != null;
+		if (author == null)
+		{
+			// Its writer's line has ended: a thief-taker (a ledger) or a lord or vizier (a dispatch or a writ) takes it
+			// off your hands, for nothing (sweep 3: such papers were stuck in the stores for good).
+			if ((kind == "ledger" && _c.Archetype == "thieftaker") || (kind != "ledger" && ruler))
+				return "gone";
+			return null;
+		}
 		if (_c.UID == author.UID)
 			return "author";
 		local k = m.linkKey(_c.UID, author.UID);
 		local score = k in m.State.Links ? m.State.Links[k].Score : 0;
-		if (kind == "writ" && _c.FactionID == author.FactionID && _c.Archetype == "lord" && author.Archetype != "lord")
+		// The issuer's liege: a lord or vizier of their house, or of the house that holds their town (sweep 3: town
+		// issuers carry the town's own faction, so no lord ever matched, and the south has no lords).
+		if (kind == "writ" && ruler && ["lord", "vizier"].find(author.Archetype) == null && this.isLiegeOf(_c, author))
 			return "liege";
 		if (kind == "dispatch" && score >= 20 && _c.FactionID == author.FactionID)
 			return "author";   // kin or an ally in the same house takes it back for them
@@ -225,11 +234,21 @@
 		return null;
 	}
 
+	function isLiegeOf( _c, _author )
+	{
+		if (_c.FactionID == _author.FactionID)
+			return true;
+		local home = ::Contacts.Life.getHome(_author);
+		local owner = home == null ? null : home.getOwner();
+		return owner != null && owner.getID() == _c.FactionID;
+	}
+
 	function roleText( _role, _item )
 	{
 		local kind = _item.getFlags().get("Contacts.Kind");
 		switch (_role)
 		{
+			case "gone": return "Whoever wrote it is gone: they'd take it off your hands";
 			case "author": return kind == "writ" ? "They'd pay to have this back" : "It's theirs: they'd want it back";
 			case "liege": return "Their liege should see this";
 			case "buyer": return kind == "ledger" ? "They'd pay for this" : "They'd use this against a rival";   // only ledgers pay crowns (bug sweep 2)
@@ -256,6 +275,13 @@
 		local author = this.resolveUID(fl.get("Contacts.AuthorUID"));
 		local name = _item.getName();
 		local res = { Text = "", List = [] };
+		if (_role == "gone")
+		{
+			::World.Assets.getStash().remove(_item);
+			res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You hand over the " + name });
+			res.Text = format("%s glances over the %s and shrugs. \"Whoever wrote this is beyond caring now. I'll see it burned.\"", _c.Name, name);
+			return res;
+		}
 		if (_role == "buyer" && this.sold(_c) >= cfg.MaxPerBuyer)
 			return { Text = format("%s glances at the %s and pushes it back. \"I've bought enough of your papers for now.\"", _c.Name, name), List = [] };
 		if (_role == "buyer")
@@ -379,10 +405,28 @@
 		if (this.Cfg.Archetypes.find(_c.Archetype) == null || _c.Influence < this.Cfg.MinInfluence)
 			return null;
 		local home = ::Contacts.Life.getHome(_c);
-		local camp = home == null ? null : ::Contacts.Life.findCampNear(home, this.Cfg.CampRadius, this.Cfg.RaiderTypes);
+		local camp = this.campHolding(_c);   // where their piece already is, if an earlier want ran out (sweep 3)
+		if (camp == null)
+			camp = home == null ? null : ::Contacts.Life.findCampNear(home, this.Cfg.CampRadius, this.Cfg.RaiderTypes);
 		if (camp == null || this.isContractDestination(camp) || ::MSU.isNull(camp.getLoot()))
 			return null;
 		return camp;
+	}
+
+	function campHolding( _c )
+	{
+		foreach (loc in ::World.EntityManager.getLocations())
+		{
+			if (::MSU.isNull(loc) || !loc.isAlive() || ::MSU.isNull(loc.getLoot()))
+				continue;
+			foreach (it in loc.getLoot().getItems())
+			{
+				local o = it == null ? null : this.ownerOf(it);
+				if (o != null && o.UID == _c.UID)
+					return loc;
+			}
+		}
+		return null;
 	}
 
 	function isContractDestination( _loc )
@@ -410,6 +454,14 @@
 		foreach (it in loot.getItems())
 		{
 			if (!told && it != null && it.isItemType(::Const.Items.ItemType.Named) && !this.isHeirloom(it))
+				item = it;
+		}
+		// Their own piece from an earlier want that ran out is still here: it's the same heirloom (sweep 3: each new
+		// want planted another named piece in the camp).
+		foreach (it in loot.getItems())
+		{
+			local o = it == null ? null : this.ownerOf(it);
+			if (o != null && o.UID == _c.UID)
 				item = it;
 		}
 		if (item == null)
@@ -582,7 +634,7 @@
 		m.Report = outerReport;
 		res.List.extend(::Contacts.UI.changeLines(report));
 		if (::Contacts.Life.hasWant(owner) && owner.Want.Type == "heirloom")
-			owner.Want = null;
+			::Contacts.Life.endWant(owner);
 		return res;
 	}
 
@@ -593,7 +645,7 @@
 		if (owner == null)
 			return;
 		if (::Contacts.Life.hasWant(owner) && owner.Want.Type == "heirloom")
-			owner.Want = null;   // sold anywhere, it's gone (bug sweep: a far sale left the want to be "lost" by someone else)
+			::Contacts.Life.endWant(owner);   // sold anywhere, it's gone (bug sweep: a far sale left the want to be "lost" by someone else)
 		local home = ::Contacts.Life.getHome(owner);
 		if (home == null || home.getTile().getDistanceTo(_town.getTile()) > this.Cfg.SoldNearRadius)
 			return;
@@ -601,7 +653,7 @@
 		::Contacts.Manager.addFavor(owner.UID, this.Cfg.SoldNearFavor, "heirloom sold nearby", false);
 		::Contacts.Manager.remember(owner, "Saw our family's " + name + " in a market stall in " + _town.getName(), this.Cfg.SoldNearFavor);
 		if (::Contacts.Life.hasWant(owner) && owner.Want.Type == "heirloom")
-			owner.Want = null;
+			::Contacts.Life.endWant(owner);
 	}
 
 	// Daily: a camp burned by someone else takes the heirloom with it (unless you already have it).
@@ -622,7 +674,7 @@
 			if (::MSU.isNull(loc) || !loc.isAlive())
 			{
 				local yours = "Seen" in c.Want;
-				c.Want = null;
+				::Contacts.Life.endWant(c);
 				if (yours)
 				{
 					m.remember(c, "Heard you had their family's heirloom, and it never came home", 0.0);

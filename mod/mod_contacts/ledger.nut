@@ -6,9 +6,9 @@
 	{
 		local m = ::Contacts.Manager;
 		local ret = { Contacts = [], Total = 0, Known = 0, Day = ::World.getTime().Days };
+		m.ensureSynced("ledger");   // first, so a campaign the mod was just added to generates (sweep 3: "0 of 0")
 		if (m.State == null)
 			return ret;
-		m.ensureSynced("ledger");
 		foreach (c in m.State.Contacts)
 		{
 			ret.Total++;
@@ -176,6 +176,7 @@
 			IsHere = home != null && !::MSU.isNull(::World.State.getCurrentTown()) && ::World.State.getCurrentTown().getID() == home.getID(),
 			Distance = this.distanceTo(this.nearestCourt(_c, f, home)),
 			DistanceText = this.distanceText(this.nearestCourt(_c, f, home)),
+			CourtName = (function( _court ) { return _court == null ? "" : _court.getName(); })(this.nearestCourt(_c, f, home)),   // the town the distance is to (sweep 3)
 			VisitText = _c.Archetype == "lord" && f != null ? "any town of " + ::Contacts.UI.plainText(f.getName()) : (home == null ? "-" : home.getName())
 		};
 	}

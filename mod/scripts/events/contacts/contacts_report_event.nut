@@ -89,13 +89,13 @@ this.contacts_report_event <- this.inherit("scripts/events/event", {
 			local c = m.getContact(uid);
 			if (c == null)
 				continue;
+			if (uid != r.PatronUID && (e.Delta < 1.0 && e.Delta > -1.0))
+				continue;   // first, so a tiny ripple doesn't count as "someone you haven't met heard" (sweep 3)
 			if (!c.Known)
 			{
 				unknown++;
 				continue;
 			}
-			if (uid != r.PatronUID && (e.Delta < 1.0 && e.Delta > -1.0))
-				continue;
 			local before = m.getFavorLabel(e.Before);
 			local end = m.clampFavor(e.Before + e.Delta);   // bug sweep 2: this report's own end, not today's Favor
 			local after = m.getFavorLabel(end);

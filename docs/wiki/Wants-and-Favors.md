@@ -10,7 +10,7 @@ Every fulfilled want pays the same base reward, plus extras by kind:
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Asked: they ask (3 percent a day, at most 6 at once)
+    [*] --> Asked: they ask (3 percent a day, at most 8 at once among people you know)
     Asked --> Fulfilled: you deliver before the deadline
     Asked --> Expired: 10–20 days pass
     Asked --> Gone: the camp burns, the band dies, someone else does it

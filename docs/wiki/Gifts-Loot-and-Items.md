@@ -95,7 +95,7 @@ Three kinds of document drop after victories. Shops won't buy them; their worth 
 | **Gang Ledger** | 35% after burning a bandit or barbarian camp | **Buyers:** a thief-taker, or the fence's rivals | Names the nearest fence (you now know them, and one of their dealings). Buyer pays 100–300 crowns, +6 Favor; the fence loses face |
 | **Hunter's Writ** | Always, from bounty hunters you beat | **Rival** of the issuer, the issuer's **liege**, or the **issuer** | Rival: issuer −8 Influence, rival +6 Favor. Liege: a Pardon for the grudge costs half. Issuer: pays 200–400 crowns, lifts the bounty, no hunters for 60 days |
 
-Papers sold to a buyer lose value with age: about 3% of the effect a day, down to a quarter after about three weeks. Papers handed back to their author, and every Hunter's Writ, keep their full effect. One person takes at most three papers in 30 days.
+Papers sold to a buyer lose value with age: about 3% of the effect a day, down to a quarter after about three weeks. Papers handed back to their author, and every Hunter's Writ, keep their full effect. One buyer takes at most three papers in 30 days (handing papers back to their author has no limit). When whoever wrote a paper is gone with no heir, a thief-taker (a ledger) or a lord or vizier (a dispatch or writ) takes it off your hands for nothing.
 
 ## Heirlooms
 

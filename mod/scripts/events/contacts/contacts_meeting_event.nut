@@ -571,7 +571,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			local hint = isDoc ? ::Contacts.Documents.roleText(g.Special, it) : ::Contacts.Heirlooms.roleText(g.Special);
 			items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (g.Name) + ": " + ui.colorize(hint, ::Const.UI.Color.PositiveEventValue) });
 			this.addList("What it means to them", items);
-			local pays = !isDoc || it.getFlags().get("Contacts.Kind") == "ledger";
+			local pays = !isDoc || (it.getFlags().get("Contacts.Kind") == "ledger" && g.Special != "gone");
 			local verb = g.Special == "author" || g.Special == "return" ? "Give back " : (g.Special == "liege" ? "Show them " : (pays ? "Sell them " : "Hand them "));
 			this.m.Offer = [{ Item = it, Special = g.Special }];
 			_screen.Options.push({ Text = verb + (isDoc ? "the " + g.Name : ::Contacts.Heirlooms.ref(g.Name)) + ".", Tooltip = box.Tip,

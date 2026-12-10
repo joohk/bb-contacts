@@ -99,6 +99,9 @@
 			}
 		}
 		::Contacts.Chronicle.add({ K = "conquest", S = sid, T = ::Contacts.UI.plainText(_new.getName()), W = ::Contacts.UI.plainText(_old.getName()) });
+		// The house's people leave the fort now (sweep 3: until the next day the conqueror's patrols from it could
+		// be stamped to the old castellan).
+		::Contacts.safeCall("fix homes", @() ::Contacts.Manager.fixHomes());
 	}
 
 	// ---------------------------------------------------------------- skipped work (#16)

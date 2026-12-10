@@ -26,7 +26,7 @@
 		else if (t == "integer")
 			_out.push("i" + _v + ";");
 		else if (t == "float")
-			_out.push("d" + format("%.6f", _v) + ";");
+			_out.push("d" + format("%.6f", (_v != _v || _v > 3.0e38 || _v < -3.0e38) ? 0.0 : _v) + ";");   // sweep 3: inf/nan wouldn't read back
 		else if (t == "string")
 			_out.push("s" + _v.len() + ":" + _v);
 		else if (t == "array")
@@ -99,7 +99,10 @@
 		if (c == "i")
 			return this.number(_st, ";").tointeger();
 		if (c == "d")
-			return this.number(_st, ";").tofloat();
+		{
+			local text = this.number(_st, ";");
+			try { return text.tofloat(); } catch (e) { return 0.0; }   // a non-finite value from an older save
+		}
 		if (c == "s")
 		{
 			local n = this.number(_st, ":").tointeger();
@@ -136,11 +139,20 @@
 	function save( _id, _v, _flags = null )
 	{
 		local flags = _flags == null ? ::World.Flags : _flags;
+		local s = this.encode(_v);   // first: a failure leaves the flags as they were (sweep 3)
 		this.clear(_id, flags);
-		local s = this.encode(_v);
-		local n = s.len() == 0 ? 0 : (s.len() + this.ChunkSize - 1) / this.ChunkSize;
-		for (local i = 0; i < n; i++)
-			flags.set(this.chunkKey(_id, i), s.slice(i * this.ChunkSize, ::Math.min(s.len(), (i + 1) * this.ChunkSize)));
+		// Cuts never fall inside a multi-byte character, in case the engine's string writer isn't byte-transparent.
+		local n = 0;
+		local at = 0;
+		while (at < s.len())
+		{
+			local end = ::Math.min(s.len(), at + this.ChunkSize);
+			while (end < s.len() && end > at + 1 && (s[end] & 0xC0) == 0x80)
+				end--;
+			flags.set(this.chunkKey(_id, n), s.slice(at, end));
+			n++;
+			at = end;
+		}
 		flags.set(this.countKey(_id), n);
 		return s.len();
 	}
@@ -161,8 +173,11 @@
 		local parts = [];
 		for (local i = 0; i < n; i++)
 			parts.push(flags.get(this.chunkKey(_id, i)));
+		// Decoded before the flags go: if it fails, they stay in the save for a fixed version to read (sweep 3:
+		// a failure lost the whole state).
+		local v = this.decode(this.joinAll(parts));
 		this.clear(_id, flags);
-		return this.decode(this.joinAll(parts));
+		return v;
 	}
 
 	function clear( _id, _flags = null )

@@ -177,7 +177,7 @@ Also:
 
 - **[Requirements](Getting-Started.md#install).** Battle Brothers with the Reforged stack: Modern Hooks, MSU and Reforged 0.9.3 or later.
 - **[Changes no game files](FAQ.md).** Everything goes through hooks, and the game's tooltips are extended, not replaced.
-- **[Safe to add to a campaign](FAQ.md).** Contacts are created the first time the world updates after loading, and your origin's network is applied then.
+- **[Safe to add to a campaign](FAQ.md).** Contacts are created the first time the world updates after loading; origin networks apply to new campaigns only.
 - **[Saved with the game](For-Modders.md#state-and-saving).** Contacts, wants, letters, feuds, ranks and the rest live in your save, and saves from older versions are updated when they load. Removing the mod from a campaign you've saved with isn't supported.
 - **[Upgrading](Getting-Started.md#install).** Replace `mod_contacts.zip`; the file keeps its name in every release.
 - **[Keys](Getting-Started.md#keys).** **B** opens the ledger; Ctrl+Shift+6 opens the Contacts dialog in town; Ctrl+Shift+9 runs a self-check; Ctrl+Shift+1 writes every contact to the log. They are MSU keybinds.

@@ -345,8 +345,8 @@
 				::Contacts.Life.queueDeath(b.UID, "died in a suspicious accident");
 				died = true;
 			}
-			::Contacts.Chronicle.add({ K = "custom", A = a.UID, B = b.UID, T = died ? b.Name + " died in a suspicious accident. Some say " + a.Name + " knows more than they let on."
-				: a.Name + "'s scheme against " + b.Name + " worked." });
+			// The death itself comes tomorrow, with its own entry (sweep 3: this said "died" a day early, twice).
+			::Contacts.Chronicle.add({ K = "custom", A = a.UID, B = b.UID, T = a.Name + "'s scheme against " + b.Name + " worked." });
 		}
 		else
 		{

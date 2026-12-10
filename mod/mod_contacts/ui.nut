@@ -205,7 +205,7 @@
 			if (!l.Known)
 				continue;
 			local other = m.getContact(m.otherEnd(l, _c.UID));
-			if (other != null)
+			if (other != null && m.nameable(other))   // sweep 3: a known link to someone never met named them
 				ret.push({ Contact = other, Kind = m.linkKind(l.Score), Score = l.Score });
 		}
 		ret.sort(@(_a, _b) _b.Score <=> _a.Score);
@@ -217,8 +217,8 @@
 	{
 		local m = ::Contacts.Manager;
 		local c = m.getContact(_uid);
-		if (c == null)
-			return null;
+		if (c == null || !m.nameable(c))
+			return null;   // sweep 3: no card for someone the company may not know of
 		local ret = [
 			{ id = 1, type = "title", text = c.Name },
 			{ id = 2, type = "text", icon = this.archetypeIcon(c.Archetype), text = this.describe(c) }
@@ -334,6 +334,8 @@
 			foreach (ch in f.Characters)
 			{
 				local c = m.getContactByEntity(::Tactical.getEntityByID(ch.ID));
+				if (c != null && !m.nameable(c))
+					continue;   // sweep 3: the hidden cast of every town was shown and named from day 1
 				if (c != null)
 				{
 					ch.Contacts <- {
@@ -536,7 +538,11 @@
 		local ev = ::World.Events.m.ActiveEvent;
 		local ours = ev != null && ev.getID().find("event.contacts") == 0;   // reading one of our own dialogs
 		local townScreen = state.getTownScreen();
-		local inTown = townScreen != null && townScreen.isVisible();
+		// In town only while its screen is up for real: after Leave it stays "visible" through its fade with no town,
+		// and a dialog shown then opened over the map unpaused (sweep 3).
+		local leaving = townScreen != null && (townScreen.isVisible() || townScreen.isAnimating()) && (townScreen.isAnimating() || ::MSU.isNull(state.getCurrentTown()));
+		busy = busy || leaving;
+		local inTown = townScreen != null && townScreen.isVisible() && !leaving;
 		// The first item that can show here: world-only items (ambushes, bounty warnings) wait for the map
 		// without holding up news that can show in town.
 		local index = -1;
@@ -560,8 +566,8 @@
 			{
 				local it = this.Queue[i];
 				it.Tries++;
-				if (!("Since" in it) || ours || battle)
-					it.Since <- now;   // bug sweep 2: a dialog queued mid-battle no longer runs out before the battle ends
+				if (!("Since" in it) || ours || busy)
+					it.Since <- now;   // only time it could have shown counts (sweep 3: it ran out behind vanilla screens)
 				else if (!it.WorldOnly && now - it.Since >= 30.0)
 					this.Queue.remove(i);
 			}
@@ -613,12 +619,25 @@
 	}
 
 	// The town's main dialog only reloads its situation list on refresh: do that once the dialog has closed.
-	function refreshTownScreenSoon()
+	// After a service changes the town (a new contract, a situation): refresh once the dialog has fully closed. Its
+	// slide-out takes 400 ms, so a single check at 250 ms never refreshed (sweep 3). Polls for up to ~2 s; leaves
+	// the screen alone while a sub-dialog (shop, hiring) is open, since refresh() would close it.
+	function refreshTownScreenSoon( _tries = 0 )
 	{
-		::Time.scheduleEvent(::TimeUnit.Real, 250, function( _tag ) {
-			local ts = ::World.State.getTownScreen();
-			if (ts != null && ts.isVisible() && !::World.State.m.EventScreen.isVisible())
-				ts.refresh();
+		::Time.scheduleEvent(::TimeUnit.Real, 150, function( _tag ) {
+			::Contacts.safeCall("town refresh", function() {
+				local es = ::World.State.m.EventScreen;
+				if (es.isVisible() || es.isAnimating() || ::World.Events.m.ActiveEvent != null)
+				{
+					if (_tries < 13)
+						::Contacts.UI.refreshTownScreenSoon(_tries + 1);
+					return;
+				}
+				local ts = ::World.State.getTownScreen();
+				if (ts != null && ts.isVisible() && !::MSU.isNull(::World.State.getCurrentTown())
+					&& ::Contacts.Contracts.getM(ts, "LastActiveModule", null) == null)
+					ts.refresh();
+			});
 		}, null);
 	}
 };

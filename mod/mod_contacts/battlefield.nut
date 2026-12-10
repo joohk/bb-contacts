@@ -4,6 +4,7 @@
 	CurrentAction = null,   // runtime: the faction action running right now (party stamps read it)
 	Record = {},            // runtime: party ID -> { Killed, ByPlayer } for the battle being fought
 	InPlayerBattle = false, // runtime: set while vanilla closes the player's battle (party losses there are ours)
+	PendingSnap = null,     // runtime: the player's battle waiting to be scored (sweep 3: before an Ironman autosave)
 
 	function cfg()
 	{
@@ -194,6 +195,7 @@
 				IsLocation = p.isLocation(),
 				Owner = this.ownerOf(p),
 				IsCaravan = p.getFlags().get("IsCaravan") == true,
+				From = p.getFlags().has("Contacts.From") ? p.getFlags().get("Contacts.From") : -1,
 				Tile = p.getTile()
 			});
 		}
@@ -255,6 +257,14 @@
 		return false;
 	}
 
+	function resolvePending()
+	{
+		local snap = this.PendingSnap;
+		this.PendingSnap = null;
+		if (snap != null)
+			::Contacts.safeCall("battle resolve", @() ::Contacts.Battle.resolve(snap));
+	}
+
 	function resolve( _snap )
 	{
 		local m = ::Contacts.Manager;
@@ -296,6 +306,8 @@
 			local c = e.Owner;
 			if (c == null)
 				continue;
+			if (!alive && (e.Allied || rec.ByPlayer == 0))
+				::Contacts.safeCall("party lost", @() ::Contacts.Battle.partyLost(c, e.Name, e.IsCaravan, e.From));
 			if (!e.Allied && rec.ByPlayer > 0)
 			{
 				local loss = ::Math.minf(cfg.KillFavorCap, cfg.KillFavor + cfg.KillFavorPerKill * rec.ByPlayer);
@@ -524,7 +536,7 @@
 					m.addInfluence(c.UID, cfg.TroubleInfluence, "the company struck back at " + what, false);
 				_notes.push(c.UID);
 			}
-			::Contacts.Chronicle.add({ K = "custom", S = tid, T = "The company struck back at " + what.tolower() + " near " + town.getName() + "." });
+			::Contacts.Chronicle.add({ K = "struck", S = tid, T = "The company struck back at " + what.tolower() + " near " + town.getName() + "." });
 			::Contacts.Debug.log("Troubles: " + town.getName() + " answered (" + what + ")");
 		}
 	}
@@ -606,16 +618,24 @@
 	{
 		if (this.InPlayerBattle || ::Contacts.Manager.State == null)
 			return;
-		local c = this.ownerOf(_party);
-		if (c == null)
+		local flags = _party.getFlags();
+		this.partyLost(this.ownerOf(_party), ::Contacts.UI.plainText(_party.getName()), flags.get("IsCaravan") == true,
+			flags.has("Contacts.From") ? flags.get("Contacts.From") : -1);
+	}
+
+	// A contact's party lost to someone else: off-screen, or in the player's battle where the company didn't kill
+	// it (sweep 3: those cost the owner nothing).
+	function partyLost( _c, _name, _isCaravan, _fromID )
+	{
+		if (_c == null)
 			return;
 		local m = ::Contacts.Manager;
-		m.addInfluence(c.UID, this.cfg().LostPartyInfluence, "their " + ::Contacts.UI.plainText(_party.getName()) + " was lost", false);
+		local c = _c;
+		m.addInfluence(c.UID, this.cfg().LostPartyInfluence, "their " + _name + " was lost", false);
 		// Council quick win 3: a caravan robbed off-screen hurts its town's trade (D40's rules do the rest).
-		local flags = _party.getFlags();
-		if (flags.get("IsCaravan") == true && flags.has("Contacts.From"))
+		if (_isCaravan && _fromID != -1)
 		{
-			local from = ::World.getEntityByID(flags.get("Contacts.From"));
+			local from = ::World.getEntityByID(_fromID);
 			if (m.isAlive(from) && !from.hasSituation("situation.safe_roads"))   // its onAdded would strip a (perhaps contract-bound) Safe Roads
 			{
 				local has = null;
@@ -633,7 +653,7 @@
 				}
 			}
 		}
-		::Contacts.Debug.log("Party lost off-screen: " + _party.getName() + " of " + c.Name);
+		::Contacts.Debug.log("Party lost: " + _name + " of " + c.Name);
 	}
 };
 
@@ -741,6 +761,20 @@
 				local r = this.refunds();
 				if (!(("f" + target) in r))
 					r["f" + target] <- _faction.getPlayerRelation();   // saved with the game (bug sweep: a reload or a cancelled attack lost it)
+				// A town passes a quarter of the loss to its owner (vanilla settlement_faction); that comes back too
+				// unless the owner is the writ's house or its ally (sweep 3).
+				try
+				{
+					foreach (s in _faction.getSettlements())
+					{
+						local owner = s.getOwner();
+						if (owner == null || owner.getID() == target || owner.getID() == fid || ::World.FactionManager.isAllied(fid, owner.getID()))
+							continue;
+						if (!(("f" + owner.getID()) in r))
+							r["f" + owner.getID()] <- owner.getPlayerRelation();
+					}
+				}
+				catch (e) {}
 				::Contacts.Debug.log("Writ: relation with " + _faction.getName() + " will be restored after the battle");
 				return false;
 			}

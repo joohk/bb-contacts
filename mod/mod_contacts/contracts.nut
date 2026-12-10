@@ -272,6 +272,11 @@
 	function applyTraitTerms( _contract, _c )
 	{
 		local m = ::Contacts.Manager;
+		// Once per contract (sweep 3: a patron who died without an heir passed the offer on, and the next patron's
+		// terms multiplied on top of the first's).
+		if (_contract.m.Flags.has("Contacts.Terms"))
+			return;
+		_contract.m.Flags.set("Contacts.Terms", true);
 		// Traits, and the patron's Influence (0 -> -10%, 50 -> 0, 100 -> +10%; synthesis B "Influence you build").
 		local pay = m.traitMult(_c, "PayMult") * (1.0 + (_c.Influence - 50.0) / 500.0);
 		if (pay != 1.0)

@@ -3,6 +3,7 @@
 // a fee and Favor. Perks: pay, a second open contract, slower relation decay, local recruits and prices.
 
 ::Contacts.Ranks <- {
+	InDecayHook = false,   // runtime: inside the rank-3 decay wrapper (sweep 3: it ran twice on noble houses)
 	function cfg()
 	{
 		return ::Contacts.Config.Ranks;

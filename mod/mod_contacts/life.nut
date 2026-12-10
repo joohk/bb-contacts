@@ -62,9 +62,11 @@
 
 	function countActiveWants()
 	{
+		// Only people the company knows: town hardship and reprisal wants of contacts never met don't take a slot
+		// (decided after sweep 3: they starved the roll for people you know).
 		local n = 0;
 		foreach (c in ::Contacts.Manager.State.Contacts)
-			n += this.hasWant(c) ? 1 : 0;
+			n += c.Known && this.hasWant(c) ? 1 : 0;
 		return n;
 	}
 
@@ -197,7 +199,7 @@
 			case "items":
 				return format("wants %s (you have %d)", ::Contacts.UI.counted(w.Count, w.ItemName), ::Contacts.Stash.countItems(w.ItemID));
 			case "food":
-				return format("needs %d sacks of provisions for the town (you have %d)", w.Count, ::Contacts.Stash.foodItems().len());
+				return format("needs %d sacks of provisions for the town (you have %d)", w.Count, ::Contacts.Stash.foodSacks());
 			case "medicine":
 				return format("needs %d medical supplies for the sick (you have %d)", w.Count, ::World.Assets.getMedicine());
 			case "armor_parts":
@@ -221,6 +223,14 @@
 
 	// _inDialog: the player is standing in front of them (town dialog): return the lines for the dialog's result
 	// screen instead of queueing a news pop-up.
+	// A want that ends any other way than being met by the company: the summons it raised goes too (sweep 3: it
+	// stayed, and lapsing cost Favor for a matter that no longer existed).
+	function endWant( _c )
+	{
+		_c.Want = null;
+		::Contacts.safeCall("summons", @() ::Contacts.Summons.clear(_c));
+	}
+
 	function fulfillWant( _c, _how, _extra = null, _inDialog = false )
 	{
 		local m = ::Contacts.Manager;
@@ -277,6 +287,8 @@
 				local undone = type == "heirloom" || ((type == "clear" || type == "champion") && !::MSU.isNull(target) && target.isAlive());
 				c.Want = null;
 				::Contacts.Arcs.onWantExpired(c, arcStep);
+				if (!c.Known)
+					continue;   // they never asked the company: nothing to hold against it (decided after sweep 3)
 				if (undone || !::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
 					::Contacts.Manager.remember(c, "Found someone else for what they needed", 0.0);
 			}
@@ -307,7 +319,7 @@
 			if (::MSU.isNull(loc) || !loc.isAlive())
 			{
 				::Contacts.Debug.log("Want ended: " + c.Name + "'s camp was destroyed by someone else");
-				c.Want = null;
+				::Contacts.Life.endWant(c);
 				::Contacts.Manager.remember(c, "Someone else dealt with the camp they had asked about", 0.0);
 			}
 		}
@@ -374,6 +386,12 @@
 	// papers and heirlooms that name someone two successions back (Documents.resolveUID).
 	function passOn( _dead, _heir )
 	{
+		// A seat contest that named the dead is over (sweep 3: backing the claimant wrote to a dead contest while the
+		// live one went by Influence). A new contest for the heir is raised by onLordDied.
+		::Contacts.safeCall("contests", function() {
+			local st = ::Contacts.Intrigue.st();
+			st.Contests = st.Contests.filter(@(_i, _k) _k.Heir != _c.UID && _k.Claimant != _c.UID);
+		});
 		local m = ::Contacts.Manager;
 		local uid = _dead.UID;
 		if (_heir != null)
@@ -389,7 +407,7 @@
 				if (_heir != null)
 					o.Want.Target = _heir.UID;   // the heir has the contracts now (reassignContracts)
 				else
-					o.Want = null;               // nobody left to work for: no blame, no rival
+					::Contacts.Life.endWant(o);               // nobody left to work for: no blame, no rival
 			}
 		}
 		::Contacts.People.passTies(uid, _heir);
@@ -442,15 +460,16 @@
 		::Contacts.safeCall("tied brothers mourn", @() ::Contacts.People.onContactDied(_uid, name));
 		::Contacts.safeCall("succession links", @() ::Contacts.Life.passOn(c, heir));
 		::Contacts.Chronicle.add({ K = "death", AN = name, AK = known, AP = ::Contacts.Manager.isPublic(c), B = heir == null ? -1 : heir.UID, S = c.HomeID, T = _cause });
+		// Slice 2c: the news comes as a letter (saved with the game), written by the heir when you know them. Before
+		// any claim on a lord's seat, and urgent then, so it isn't read after the claims (sweep 3).
+		if (known)
+			::Contacts.Letters.post("death", heir != null && heir.Known ? heir.UID : -1, { DeadName = name, Cause = _cause, Where = where,
+				Heir = heir == null ? "" : heir.Name, Mood = favor > 0 ? 1 : favor < 0 ? -1 : 0 }, favor >= 20.0 || favor <= -20.0 || c.Archetype == "lord");   // urgent only if they mattered (soak test: 17 death letters in 310 days)
 		if (c.Archetype == "lord")
 		{
 			local infl = c.Influence;
 			::Contacts.safeCall("succession", @() ::Contacts.Intrigue.onLordDied(name, infl, heir, _uid));   // pass 3c
 		}
-		// Slice 2c: the news comes as a letter (saved with the game), written by the heir when you know them.
-		if (known)
-			::Contacts.Letters.post("death", heir != null && heir.Known ? heir.UID : -1, { DeadName = name, Cause = _cause, Where = where,
-				Heir = heir == null ? "" : heir.Name, Mood = favor > 0 ? 1 : favor < 0 ? -1 : 0 }, favor >= 20.0 || favor <= -20.0);   // urgent only if they mattered (soak test: 17 death letters in 310 days)
 		return heir;
 	}
 
@@ -673,11 +692,14 @@
 		local best = null;
 		foreach (o in m.State.Contacts)
 		{
-			if (o.UID == _c.UID || !(this.holdsGrudge(o) || this.hasBounty(o)))
+			// Never someone the company hasn't met (sweep 3: the service named them).
+			if (o.UID == _c.UID || !(this.holdsGrudge(o) || this.hasBounty(o)) || !m.nameable(o))
 				continue;
 			local k = m.linkKey(_c.UID, o.UID);
 			local linked = (k in m.State.Links) && m.State.Links[k].Score >= ::Contacts.Config.RippleMinLinkScore;
-			if (!linked && o.FactionID != _c.FactionID)
+			// A lord or vizier also speaks for people in towns their house holds (the liege a writ was shown to).
+			local liege = ["lord", "vizier"].find(_c.Archetype) != null && ::Contacts.Documents.isLiegeOf(_c, o);
+			if (!linked && o.FactionID != _c.FactionID && !liege)
 				continue;
 			// Review fix: whoever put a price on your head comes first, then a grudge a writ made cheaper, then the
 			// deepest grudge (it used to be the lowest Favor only, which could leave the hunters coming).

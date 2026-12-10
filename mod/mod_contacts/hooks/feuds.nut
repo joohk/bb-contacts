@@ -41,7 +41,7 @@
 		local self = this;
 		::Contacts.safeCall("sponsor tooltip", function() {
 			local c = ::Contacts.Feuds.sponsorOf(self);
-			if (c != null && ret != null)
+			if (c != null && ret != null && ::Contacts.Manager.nameable(c))   // sweep 3: never someone the company hasn't met
 				ret.push({ id = 7710, type = "hint", icon = ::Contacts.UI.archetypeIcon(c.Archetype), text = "Arranged by " + c.Name });
 		});
 		return ret;

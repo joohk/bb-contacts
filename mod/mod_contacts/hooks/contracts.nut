@@ -124,6 +124,10 @@
 	// Slice 2c: noble rank 3+ halves how fast good relations fade.
 	q.normalizeRelation = @(__original) function()
 	{
+		// Sweep 3: a tree hook also wraps subclasses that only inherit this function, so it ran twice on a noble
+		// house (decay a quarter, not half). The inner call goes straight to the original.
+		if (::Contacts.Ranks.InDecayHook)
+			return __original();
 		local self = this;
 		local box = { Mult = 1.0 };
 		::Contacts.safeCall("rank decay", function() { box.Mult = ::Contacts.Ranks.decayMult(self); });
@@ -131,15 +135,18 @@
 			return __original();
 		local old = this.m.RelationDecayPerDay;
 		this.m.RelationDecayPerDay = old * box.Mult;
+		::Contacts.Ranks.InDecayHook = true;
 		try
 		{
 			__original();
 		}
 		catch (e)
 		{
+			::Contacts.Ranks.InDecayHook = false;
 			this.m.RelationDecayPerDay = old;
 			throw e;
 		}
+		::Contacts.Ranks.InDecayHook = false;
 		this.m.RelationDecayPerDay = old;
 	}
 });

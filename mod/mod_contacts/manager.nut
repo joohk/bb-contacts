@@ -28,6 +28,8 @@
 		::Contacts.Battle.Record = {};
 		::Contacts.Feuds.Watch = [];   // references from the old campaign
 		::Contacts.Battle.InPlayerBattle = false;
+		::Contacts.Battle.PendingSnap = null;
+		::Contacts.Ranks.InDecayHook = false;
 		::Contacts.Writs.Refunds = {};
 		::Contacts.Stash.LastSwap = null;
 		::Contacts.World.LastCheck = 0.0;
@@ -515,7 +517,7 @@
 			local other = this.otherEnd(l, _uid);
 			this.addFavor(other, d, "ripple: " + this.linkKind(l.Score) + " of " + c.Name, false);
 			if (d >= 2.0 || d <= -2.0)
-				this.remember(this.getContact(other), (_delta > 0 ? "Heard you helped their " : "Heard you wronged their ") + this.linkKind(l.Score) + " " + c.Name, d);
+				this.remember(this.getContact(other), (_delta > 0 ? "Heard you helped their " : "Heard you wronged their ") + this.linkKind(l.Score) + (this.nameable(c) ? " " + c.Name : ""), d);   // sweep 3: no unmet names
 		}
 	}
 
@@ -1219,7 +1221,17 @@
 	function onLoad()
 	{
 		// Packed since bug sweep 2; saves made before keep MSU's flags, read (and removed) the old way.
-		local state = ::Contacts.Pack.has("State") ? ::Contacts.Pack.load("State", null) : ::Contacts.Mod.Serialization.flagDeserialize("State", null);
+		local state = null;
+		try
+		{
+			state = ::Contacts.Pack.has("State") ? ::Contacts.Pack.load("State", null) : ::Contacts.Mod.Serialization.flagDeserialize("State", null);
+		}
+		catch (e)
+		{
+			// Sweep 3: say so plainly. The packed chunks stay in the save untouched (see Pack.load and the save hook).
+			::logError(::Contacts.LogPrefix + "the saved contacts couldn't be read (" + e + "). They are kept in the save as they are; Contacts is off for this session.");
+			return;
+		}
 		this.EntityToUID = {};
 		if (state == null)
 		{

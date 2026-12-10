@@ -1,7 +1,7 @@
 # FAQ
 
 **Can I add the mod to a campaign already under way?**
-Yes. Contacts are created the first time the world updates after loading, and your origin's network is applied then too (it picks people near where the company is).
+Yes. Contacts are created the first time the world updates after loading (or when you open the ledger). Your origin's network only applies to new campaigns: a company already under way has made its own acquaintances.
 
 **Can I remove it?**
 Saves made with it keep its state in the save, along with a few custom items and town situations. Removing the mod from such a save isn't supported: the custom situations and the papers need the mod's scripts to load.

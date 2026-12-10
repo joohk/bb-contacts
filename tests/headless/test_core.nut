@@ -854,6 +854,58 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("sweep 2: saved in chunks and read back, flags removed", deepEq(sample, again) && nFlags == (chars + 49) / 50 + 1 && store.len() == 0);
 }
 
+// --- sweep 3
+{
+	local P = ::Contacts.Pack;
+	// Non-finite floats are stored as 0 and read back; a cut never falls inside a multi-byte character.
+	local inf = 1e300 * 1e300;
+	local back = P.decode(P.encode({ a = inf, b = 1.5 }));
+	check("sweep 3: a non-finite float saves as 0 and loads", back.a == 0.0 && back.b == 1.5);
+	local store = {};
+	local flags = { set = function( k, v ) { store[k] <- v; }, get = function( k ) { return store[k]; }, has = function( k ) { return k in store; }, remove = function( k ) { delete store[k]; } };
+	P.ChunkSize = 7;
+	local text = "J\xc3\xb6rg \xc3\xbcber M\xc3\xbcller";
+	P.save("U", { name = text }, flags);
+	local cutOk = true;
+	foreach (k, v in store)
+		if (typeof v == "string" && v.len() > 0 && (v[0] & 0xC0) == 0x80) cutOk = false;
+	local u = P.load("U", null, flags);
+	P.ChunkSize = 4000;
+	check("sweep 3: chunks never start inside a character, and the text comes back", cutOk && u.name == text);
+	// Food wants count by amount, a full sack being 25.
+	local realFood = ::Contacts.Stash.foodItems;
+	::Contacts.Stash.foodItems = function() { return [{ getAmount = @() 3.0 }, { getAmount = @() 2.0 }, { getAmount = @() 25.0 }, { getAmount = @() 30.0 }]; };
+	check("sweep 3: food counts by amount (60 units = 2 sacks, not 4 items)", ::Contacts.Stash.foodSacks() == 2);
+	::Contacts.Stash.foodItems = realFood;
+	// Wants of people the company hasn't met don't take a slot.
+	local before = ::Contacts.Life.countActiveWants();
+	local stranger = mk(2, "elder");
+	stranger.Known = false;
+	stranger.Want <- { Type = "food", Count = 4, ExpiresDay = 99 };
+	check("sweep 3: an unmet contact's want doesn't count toward the cap", ::Contacts.Life.countActiveWants() == before);
+	stranger.Want = null;
+	// A known link to someone never met isn't listed.
+	local elder = mk(2, "elder");
+	local fence = mk(2, "fence");
+	fence.Known = false;
+	m.addLink(elder.UID, fence.UID, -40);
+	m.State.Links[m.linkKey(elder.UID, fence.UID)].Known = true;
+	local named = false;
+	foreach (l in ::Contacts.UI.knownLinks(elder)) named = named || l.Contact.UID == fence.UID;
+	check("sweep 3: 'people they know' leaves out someone never met", !named && ::Contacts.UI.getContactTooltip(fence.UID) == null);
+	// Chronicle: town-local news isn't dropped the moment it's written once 40 entries are visible.
+	local C = ::Contacts.Chronicle;
+	local l = C.list();
+	l.clear();
+	for (local i = 0; i < C.Max; i++)
+		l.push({ D = 1, K = "conquest", A = -1, B = -1, AN = "", BN = "", AK = false, BK = false, AP = false, BP = false, S = -1, V = 0, T = "x" + i, W = "" });
+	C.add({ K = "custom", S = 4242, T = "A raid near town" });
+	local kept = false;
+	foreach (e in l) kept = kept || e.T == "A raid near town";
+	check("sweep 3: fresh town news survives a full Chronicle", kept && l.len() == C.Max);
+	l.clear();
+}
+
 // --- decided after bug sweep 2: your side in a feud is the one your successful work helped most
 {
 	local F = ::Contacts.Feuds;

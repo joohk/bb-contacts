@@ -20,8 +20,7 @@
 		["scenario.cultists"]            = [["prior", -20.0], ["fence", 10.0], ["herbalist", 10.0]],
 		["scenario.anatomists"]          = [["scholar", 20.0], ["herbalist", 10.0], ["prior", -10.0]],
 		["scenario.rangers"]             = [["huntmaster", 15.0], ["elder", 10.0]],
-		["scenario.southern_quickstart"] = [["vizier", 10.0], ["guildmaster", 10.0]],
-		["scenario.noble"]               = [["lord", 25.0], ["castellan", 15.0]]
+		["scenario.southern_quickstart"] = [["vizier", 10.0], ["guildmaster", 10.0]]   // (a "scenario.noble" entry matched no origin in vanilla or the Reforged stack: removed, sweep 3)
 	},
 	DefaultOrigin = [["elder", 10.0]],
 

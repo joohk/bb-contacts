@@ -261,7 +261,7 @@ ContactsLedgerScreen.prototype.addListEntry = function (_c)
 	top.append(nameDiv);
 
 	var sub = $('<div class="contacts-ledger-sub text-font-small font-color-description"/>');
-	sub.html(_c.TypeName + ' &middot; ' + _c.Town + (_c.IsHere ? ' (here)' : (_c.DistanceText !== '' ? ' (' + _c.DistanceText + ')' : ''))
+	sub.html(_c.TypeName + ' &middot; ' + ((_c.CourtName && _c.CourtName !== _c.Town) ? _c.CourtName : _c.Town) + (_c.IsHere ? ' (here)' : (_c.DistanceText !== '' ? ' (' + _c.DistanceText + ')' : ''))
 		+ (_c.Want !== null && _c.Want !== undefined ? ' &middot; <span class="contacts-ok">wants something</span>' : '')
 		+ (_c.Starred === true ? ' &middot; <span class="font-color-title">starred</span>' : '')
 		+ (_c.Bounty === true ? ' &middot; <span class="contacts-bad">hunting you</span>' : ''));

@@ -345,13 +345,24 @@
 		return this.stashItems().filter(@(_i, _it) _it.isItemType(::Const.Items.ItemType.Food));
 	}
 
+	// Food counts by amount, a full sack being 25 (decided after sweep 3: scraps of 1-3 counted as whole sacks).
+	SackAmount = 25.0,
+
+	function foodSacks()
+	{
+		local total = 0.0;
+		foreach (it in this.foodItems())
+			total += it.getAmount();
+		return (total / this.SackAmount).tointeger();
+	}
+
 	// What the company has towards a want: { Have, Need }.
 	function wantProgress( _w )
 	{
 		switch (_w.Type)
 		{
 			case "items": return { Have = this.countItems(_w.ItemID), Need = _w.Count };
-			case "food": return { Have = this.foodItems().len(), Need = _w.Count };
+			case "food": return { Have = this.foodSacks(), Need = _w.Count };
 			case "medicine": return { Have = ::World.Assets.getMedicine(), Need = _w.Count };
 			case "armor_parts": return { Have = ::World.Assets.getArmorParts(), Need = _w.Count };
 		}
@@ -401,9 +412,12 @@
 		switch (w.Type)
 		{
 			case "items":
+				// Bought copies go first, so looted parts stay to trade (sweep 3: the first matches in stash order went).
 				local stash = ::World.Assets.getStash();
-				for (local i = 0; i < w.Count; i++)
-					stash.removeByID(w.ItemID);
+				local matches = this.stashItems().filter(@(_i, _it) _it.getID() == w.ItemID);
+				matches.sort(@(_a, _b) (_a.getFlags().has("Contacts.From") ? 1 : 0) <=> (_b.getFlags().has("Contacts.From") ? 1 : 0));
+				for (local i = 0; i < w.Count && i < matches.len(); i++)
+					stash.remove(matches[i]);
 				local crowns = (w.Value * w.Count * this.cfg().ItemWantCrownShare).tointeger();
 				::World.Assets.addMoney(crowns);
 				res.List.push({ id = 10, icon = "ui/items/" + w.Icon, text = "You hand over " + ::Contacts.UI.counted(w.Count, w.ItemName) });
@@ -414,10 +428,26 @@
 			default:
 				if (w.Type == "food")
 				{
+					// The cheapest provisions go first, by amount: w.Count full sacks' worth (decided after sweep 3).
 					local food = this.foodItems();
-					food.sort(@(_a, _b) _a.getValue() <=> _b.getValue());   // the cheapest provisions go first
-					for (local i = 0; i < w.Count && i < food.len(); i++)
-						::World.Assets.getStash().remove(food[i]);
+					food.sort(@(_a, _b) _a.getValue() <=> _b.getValue());
+					local left = w.Count * this.SackAmount;
+					foreach (it in food)
+					{
+						if (left <= 0.0)
+							break;
+						local a = it.getAmount();
+						if (a <= left)
+						{
+							::World.Assets.getStash().remove(it);
+							left -= a;
+						}
+						else
+						{
+							it.setAmount(a - left);
+							left = 0.0;
+						}
+					}
 					::World.Assets.updateFood();
 					res.List.push({ id = 10, icon = "ui/icons/asset_food.png", text = format("You hand over %d sacks of provisions", w.Count) });
 				}
@@ -499,6 +529,13 @@
 		::Contacts.safeCall("documents", @() ::Contacts.Documents.onLoot(_container, won));
 		::Contacts.safeCall("champion proof", @() ::Contacts.Champions.tagProof(_container));
 		local from = ::Contacts.Battle.lootSource();
+		if (from == null && won)
+		{
+			// Scripted fights (the beast hunts among them) have no world party (sweep 3: their parts never counted
+			// as the company's own kills).
+			local near = ::Contacts.Manager.getNearestSettlement();
+			from = ::MSU.isNull(near) ? "a fight in the wilds" : "a fight near " + ::Contacts.UI.plainText(near.getName());
+		}
 		if (from == null)
 			return;
 		local day = this.today();
@@ -506,6 +543,8 @@
 		{
 			if (it == null || it.getFlags().has("Contacts.From"))
 				continue;
+			if (it.getLastEquippedByFaction() == ::Const.Faction.Player)
+				continue;   // the company's own gear, back from its fallen (sweep 3)
 			it.getFlags().set("Contacts.From", from);
 			it.getFlags().set("Contacts.Day", day);
 		}

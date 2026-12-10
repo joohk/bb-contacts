@@ -16,7 +16,10 @@
 	{
 		::Contacts.safeCall("onBeforeSave", @() ::Contacts.Manager.onBeforeSave());
 		__original(_out);
-		::Contacts.safeCall("pack clear", @() ::Contacts.Pack.clear("State"));   // written: no need to keep them in memory
+		// Written: no need to keep them in memory. Unless the state failed to load: then the old chunks are all there is,
+		// and they stay in the save (sweep 3).
+		if (::Contacts.Manager.State != null)
+			::Contacts.safeCall("pack clear", @() ::Contacts.Pack.clear("State"));
 	}
 
 	// Reset before the original: vanilla re-activates the saved contract and re-imports intros while loading,

@@ -88,4 +88,11 @@ this.contacts_recruits_situation <- this.inherit("scripts/entity/world/settlemen
 			this.m.Pool.push(_in.readString());
 		this.updateText();
 	}
+
+	// Sweep 3: these stack under one ID, and Reforged's getName appends "(xN)" by ID, so two different feuds or
+	// summons in one town read as one doubled. Each has its own name.
+	function getName()
+	{
+		return this.m.Name;
+	}
 });

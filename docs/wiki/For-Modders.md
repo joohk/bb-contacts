@@ -10,6 +10,7 @@ mod/
   mod_contacts/                            the mod's modules (Squirrel)
     config.nut       most tuning: archetypes, traits, services, tastes, wants, ranks...
     manager.nut      state, Favor/Influence/Standing, links and ripple, generation, saving
+    pack.nut         packed save format (the state as a few text chunks in World.Flags)
     contracts.nut    patrons, terms, outcomes, targets, the Work service
     services.nut     the services
     life.nut         wants, deaths and heirs, grudges and bounties, town situations
@@ -69,7 +70,7 @@ flowchart LR
 
 ## State and saving
 
-- **The state table:** everything lives in one table, `::Contacts.Manager.State`: contacts, links, wants, letters backlog, Chronicle, feuds, ranks, schemes, and so on. It's written to the save with MSU's `flagSerialize` and checked on load (`normalizeState`, `migrate`).
+- **The state table:** everything lives in one table, `::Contacts.Manager.State`: contacts, links, wants, letters backlog, Chronicle, feuds, ranks, schemes, and so on. It's written to the save packed into a few `World.Flags` text chunks (`::Contacts.Pack`, keys `Contacts.Pack.State.*`; MSU's `flagSerialize` spent about eight flags per value against vanilla's limit of 65,535). Saves from before 0.19.1 are read with MSU's `flagDeserialize`. Checked on load (`normalizeState`, `migrate`).
 - **Versioning:** the state carries a version (6) and migrates older saves.
 - **New fields:** systems added after v6 create their sub-tables on demand, so old saves load without migration.
 - **Situations:** custom town situations write a version marker before their own fields.

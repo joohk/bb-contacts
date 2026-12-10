@@ -143,9 +143,13 @@
 			if (!::Contacts.Life.hasWant(c) || c.Want.Type != "champion")
 				continue;
 			local p = ::World.getEntityByID(c.Want.Target);
-			if (::MSU.isNull(p) || !p.isAlive())
+			// The band still rides, but the champion fell in some other fight (sweep 3: the bounty stayed open).
+			local champ = false;
+			if (!::MSU.isNull(p) && p.isAlive())
+				foreach (t in p.getTroops()) champ = champ || (("Name" in t) && t.Name == c.Want.Champion);
+			if (::MSU.isNull(p) || !p.isAlive() || !champ)
 			{
-				c.Want = null;
+				::Contacts.Life.endWant(c);
 				::Contacts.Manager.remember(c, "Someone else dealt with the champion they had posted coin on", 0.0);
 			}
 		}

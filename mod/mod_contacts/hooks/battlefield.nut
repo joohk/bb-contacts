@@ -46,6 +46,7 @@
 		local box = { Snap = null };
 		local parties = this.m.PartiesInCombat;
 		::Contacts.safeCall("battle snapshot", function() { box.Snap = ::Contacts.Battle.snapshot(parties); });
+		::Contacts.Battle.PendingSnap = box.Snap;   // resolved before an Ironman autosave inside the original (sweep 3)
 		::Contacts.Battle.InPlayerBattle = true;
 		try
 		{
@@ -54,10 +55,25 @@
 		catch (e)
 		{
 			::Contacts.Battle.InPlayerBattle = false;
+			::Contacts.Battle.PendingSnap = null;
 			throw e;
 		}
 		::Contacts.Battle.InPlayerBattle = false;
-		::Contacts.safeCall("battle resolve", @() ::Contacts.Battle.resolve(box.Snap));
+		::Contacts.Battle.resolvePending();
+	}
+
+	// Sweep 3: in Ironman vanilla autosaves at the end of onCombatFinished, before the battle was scored, so a crash
+	// at the world map lost its Favor and Influence. The battle is scored first now (party losses and loot are done).
+	q.autosave = @(__original) function()
+	{
+		if (::Contacts.Battle.PendingSnap != null)
+		{
+			local was = ::Contacts.Battle.InPlayerBattle;
+			::Contacts.Battle.InPlayerBattle = false;
+			::Contacts.Battle.resolvePending();
+			::Contacts.Battle.InPlayerBattle = was;
+		}
+		return __original();
 	}
 });
 
@@ -78,8 +94,13 @@
 		local ret = __original();
 		local self = this;
 		::Contacts.safeCall("map tooltip", function() {
+			// A tree hook also wraps town subclasses that only inherit getTooltip: add our lines once (sweep 3).
+			if (ret == null)
+				return;
+			foreach (e in ret)
+				if (("id" in e) && e.id >= 30 && e.id <= 33) return;
 			local extra = ::Contacts.UI.getMapTooltipExtra(self);
-			if (extra != null && ret != null)
+			if (extra != null)
 				ret.extend(extra);
 		});
 		return ret;
