@@ -15,7 +15,8 @@ local factions = { [1] = { t = 1, r = 50.0 }, [2] = { t = 2, r = 70.0 }, [7] = {
 ::Const.UI <- { Color = { PositiveValue = "#0f0", NegativeValue = "#f00", PositiveEventValue = "#0f0", NegativeEventValue = "#f00" } };
 ::logWarning <- function(s) { print("WARN " + s + "\n"); };
 // Slice 2b: item types and an empty stash.
-::Const.Items <- { ItemType = { Loot = 1, Crafting = 2, Misc = 4, Legendary = 8, Named = 16, Shield = 64, Supply = 262144, Food = 524288, Quest = 2097152 } };
+::Const.Items <- { ItemType = { Loot = 1, Crafting = 2, Misc = 4, Legendary = 8, Named = 16, Shield = 64, MeleeWeapon = 1024, Weapon = 2048,
+	Armor = 8192, Usable = 131072, Supply = 262144, Food = 524288, TradeGood = 1048576, Quest = 2097152 } };   // vanilla's values
 ::World.Assets <- { getStash = function() { return { getItems = function() { return []; } }; }, getMedicine = function() { return 0; }, getArmorParts = function() { return 0; }, getMoney = function() { return 1000; } };
 // Slice 2c: getName/getBanner on factions, game time.
 ::World.getEntityByID <- function(id) { return null; };
@@ -37,4 +38,7 @@ if (!("MSU" in getroottable())) ::MSU <- { isNull = function(o) { return o == nu
 // D88 tavern rumors: compass words, the company roster, the paid-rumor intros.
 ::Const.Strings.Direction8 <- ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
 ::Const.Strings.PayTavernRumorsIntro <- ["The patrons nod approvingly."];
+// Intel (2026-12-10): vanilla's location types and distance words.
+::Const.World.LocationType <- { None = 0, Settlement = 1, AttachedLocation = 2, Lair = 4, Mobile = 8, Passive = 16, Inactive = 32, Unique = 64, Exploration = 128 };
+::Const.Strings.Distance <- ["close by", "not far", "some way", "a long way", "far", "far away"];
 ::World.getPlayerRoster <- function() { return { getAll = function() { return []; } }; };

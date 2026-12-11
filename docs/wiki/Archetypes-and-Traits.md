@@ -6,18 +6,18 @@ Every contact is one of twelve **archetypes**. The archetype decides their usual
 
 | | Archetype | Usual Influence | Patronage (discount) | Intel | Typical work |
 |---|---|---|---|---|---|
-| 👑 | **Lord** | 55 (+10 Count, +20 Duke) | 10% off what you buy | enemy camps | patrols, sieges, battles, escorts |
-| 🌾 | **Village Elder** | 35 | food 30% cheaper | beast and bandit lairs | defend the town, drive off raiders, deliveries |
-| 🏜️ | **Vizier** | 55 | 10% off what you buy | nomad camps | holy sites, desert beasts, caravans |
-| 🏰 | **Castellan** | 30 | better stock, 5% off | greenskin camps; **A Trained Eye** (pinnacle) | defenses, chokepoints, patrols |
-| ⚖️ | **Guildmaster** | 28 | 15% off what you buy | news from trade partners | escorts, deliveries, stolen goods |
-| 🗝️ | **Fence** | 22 | sell for 15% more | bandit hideouts | raid caravans, obtain items |
-| ✝️ | **Prior** | 25 | medicine 25% cheaper | undead sites | cemeteries, the dead, witches |
-| 🏹 | **Huntmaster** | 18 | beast trophies sell for 20% more | beast lairs; **Famed Arms** (pinnacle) | hunts; takes your beast parts for Influence |
-| 🛡️ | **Drillmaster** | 22 | more recruits come to town | **A Trained Eye** (pinnacle) | defenses, militia work |
-| ⛓️ | **Thief-taker** | 20 | sell for 10% more | bandit and raider camps | bounties, outlaws |
-| 📜 | **Scholar** | 22 | — | legendary places | finds and discoveries |
-| 🌿 | **Herbalist** | 15 | more medicine, 20% cheaper | beast lairs | beasts, remedies |
+| 👑 | **Lord** | 55 (+10 Count, +20 Duke) | 10% off what you buy | brigand and barbarian hideouts near their lands, else court news; **Famed Hideouts** (pinnacle) | patrols, sieges, battles, escorts |
+| 🌾 | **Village Elder** | 35 | food 30% cheaper | country news | defend the town, drive off raiders, deliveries |
+| 🏜️ | **Vizier** | 55 | 10% off what you buy | nomad hideouts near their lands, else court news; **Famed Hideouts** (pinnacle) | holy sites, desert beasts, caravans |
+| 🏰 | **Castellan** | 30 | better stock, 5% off | war news; **A Trained Eye** (pinnacle) | defenses, chokepoints, patrols |
+| ⚖️ | **Guildmaster** | 28 | 15% off what you buy | trade news | escorts, deliveries, stolen goods |
+| 🗝️ | **Fence** | 22 | sell for 15% more | news from the back rooms | raid caravans, obtain items |
+| ✝️ | **Prior** | 25 | medicine 25% cheaper | news of the faithful | cemeteries, the dead, witches |
+| 🏹 | **Huntmaster** | 18 | beast trophies sell for 20% more | camps and lairs (the scout); **Famed Arms** (pinnacle) | hunts; takes intel on beasts for Influence |
+| 🛡️ | **Drillmaster** | 22 | more recruits come to town | news of fighters; **A Trained Eye** (pinnacle) | defenses, militia work |
+| ⛓️ | **Thief-taker** | 20 | sell for 10% more | news from the back rooms | bounties, outlaws |
+| 📜 | **Scholar** | 22 | — | a legendary place | finds and discoveries |
+| 🌿 | **Herbalist** | 15 | more medicine, 20% cheaper | news of the sick and the wilds | beasts, remedies |
 
 Recruits each archetype sends (the **Recruits** service):
 
@@ -40,8 +40,9 @@ Who can grant what (see [Services](Services.md) for the full list):
 
 - **Ranks**: lords and viziers (all four), castellans (ranks 1–2). See [Ranks](Ranks.md).
 - **Writs**: lords and viziers. **Private jobs**: lords, viziers, guildmasters, fences, thief-takers, castellans. **The Back Room**: fences.
-- **Pinnacle services**: **Famed Arms** from huntmasters, **A Trained Eye** from drillmasters and castellans. See [Pinnacle services](Services.md#pinnacle-services).
-- **Patronage**: everyone but scholars. **Intel**: everyone but drillmasters. A contact's service list leaves out what their kind can't offer.
+- **Pinnacle services**: **Famed Arms** from huntmasters, **Famed Hideouts** from lords and viziers, **A Trained Eye** from drillmasters and castellans. See [Pinnacle services](Services.md#pinnacle-services).
+- **Patronage**: everyone but scholars. **Intel**: everyone ([what each kind knows](Services.md#intel)). A contact's service list leaves out what their kind can't offer.
+- **Intel from your battles** (loot, not the service): each kind takes intel on certain enemies; see [who takes what](Gifts-Loot-and-Items.md#intel-what-your-battles-loot-tells).
 - **Bounty hunters**: only the powerful send them: lords, viziers, castellans, guildmasters, fences and thief-takers, or anyone with Influence 50+. See [Grudges and Hunters](Grudges-and-Hunters.md).
 
 ## Where they live

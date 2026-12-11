@@ -6,7 +6,7 @@ It is inspired by the contacts system of *Star Traders: Frontiers*, rebuilt on B
 
 **[Download the latest release](https://github.com/joohk/bb-contacts/releases/latest)** · [Install](Getting-Started.md#install) · [Every feature](Features.md) · [FAQ](FAQ.md) · [Report a bug](https://github.com/joohk/bb-contacts/issues)
 
-Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.19.5.
+Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.20.0.
 
 ![A contact's page: who they are, what they think of you, and what they want](images/contact-page.jpg)
 
@@ -16,7 +16,7 @@ Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to
 - **Contracts have a face.** Each contract comes from a real person, your **patron**. Do well and they, and their friends, think better of you; fail and they remember. Their rivals notice either way.
 - **Favor is currency.** Contacts who like you give you discounts, recruits, intel, introductions, private jobs, ranks in their house, writs and more. Each service costs some of their goodwill. At the top, a huntmaster who knows where famed arms lie, and a drillmaster who can tell you a recruit's talents.
 - **They want things.** A job done for a friend, a camp cleared, two wolf pelts, provisions in a famine, their family's stolen sword back. Deliver and they won't forget.
-- **Trade is personal.** Sell or give from your stores and see exactly what it earns. A prior loves relics, a huntmaster takes your beast parts, and dispatches and gang ledgers found on the dead are worth more to the right person than to any shop.
+- **Trade is personal.** Sell or give from your stores and see exactly what it earns. A prior loves relics, a thief-taker takes intel on the brigands you beat, and dispatches and gang ledgers found on the dead are worth more to the right person than to any shop.
 - **Every warband has an owner.** Kill a lord's men and the lord remembers; save a guildmaster's caravan and you're thanked for it; beat what is plaguing a town and the whole town is grateful.
 - **Cross the powerful and they come for you.** A grudge can become a price on your head, and hunters led by a named champion who keeps coming back.
 - **The world moves.** Feuds flare between rivals, schemes are hatched, lords are raised, die and are succeeded, raids leave grievances, and a rival company takes the work you pass up. News comes by letter and tavern talk.
@@ -69,7 +69,7 @@ flowchart LR
 
 | | |
 |---|---|
-| **Version** | 0.19.5 ([what's new](Changelog.md)) |
+| **Version** | 0.20.0 ([what's new](Changelog.md)) |
 | **Requires** | Battle Brothers 1.5.2 with the Reforged stack (MSU, Modern Hooks, Reforged 0.9.3+) |
 | **Get it** | [Latest release](https://github.com/joohk/bb-contacts/releases/latest) (`mod_contacts.zip`); install steps in [Getting Started](Getting-Started.md#install) |
 | **Saves** | Safe to add to a running campaign; everything is saved with the game |

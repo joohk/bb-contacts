@@ -84,8 +84,8 @@
 	{
 		local cats = this.categoriesOf(_item);
 		// Beast parts are a huntmaster's trade, whatever else they are: never refused, even by a pious one (decided
-		// after the bug sweep).
-		local partsTrade = _c.Archetype == "huntmaster" && (_item.getID() in ::Contacts.BeastParts);
+		// after the bug sweep). So is intel a contact takes: a prior takes the dead's vampire dust (decided 2026-12-10).
+		local partsTrade = (_c.Archetype == "huntmaster" && (_item.getID() in ::Contacts.BeastParts)) || ::Contacts.Trade.takes(_c, _item);
 		local rank = { neutral = 0, like = 1, love = 2, refuse = 3 };
 		// ShownLevel: the best taste the player is entitled to know (public archetype rules and known traits). A hidden
 		// trait may outrank it, but previews must still show it (bug sweep 2: they fell back to "neutral", which hid a
@@ -204,8 +204,8 @@
 			seen[key] <- true;
 			local t = this.tasteOf(_c, it);
 			local shown = t.Known ? t.Level : t.ShownLevel;
-			if (shown == "refuse")
-				continue;
+			if (shown == "refuse" || (shown == "neutral" && this.intelOf(it) != null && !::Contacts.Trade.takes(_c, it)))
+				continue;   // as on the trade screen: intel on enemies they don't care about (decided 2026-12-10)
 			list.push({ Item = it, Shown = shown, Special = null, Rank = order[shown], Value = it.getValue() });
 		}
 		list.sort(function( _a, _b ) {
@@ -216,14 +216,14 @@
 		return list.len() > _max ? list.slice(0, _max) : list;
 	}
 
-	function shownTasteText( _level )
+	function shownTasteText( _level, _intel = false )
 	{
 		switch (_level)
 		{
 			case "love": return "They'd treasure this";
 			case "like": return "A fine gift for them";
 		}
-		return "A polite gift";
+		return _intel ? "Welcome as intel" : "A polite gift";   // intel they take is wanted for what it tells (2026-12-10)
 	}
 
 	// Hand an item over as a gift. Returns { Text, List } for the dialog.
@@ -540,6 +540,7 @@
 		}
 		if (from == null)
 			return;
+		local intel = ::Contacts.Battle.lootIntel();
 		local day = this.today();
 		foreach (it in _container.getItems())
 		{
@@ -547,9 +548,79 @@
 				continue;
 			if (it.getLastEquippedByFaction() == ::Const.Faction.Player)
 				continue;   // the company's own gear, back from its fallen (sweep 3)
+			local doc = ::Contacts.Documents.isDocument(it);
+			if (!doc && !this.isIntelType(it))
+				continue;   // gear and consumables tell no tale (decided 2026-12-10: every looted item read as intel)
 			it.getFlags().set("Contacts.From", from);
 			it.getFlags().set("Contacts.Day", day);
+			// Beast parts are intel on beasts whoever else was in the fight.
+			local cat = doc ? null : ((it.getID() in ::Contacts.BeastParts) ? "beasts" : (intel == null ? null : intel.Cat));
+			if (cat == null)
+				continue;
+			it.getFlags().set("Contacts.Intel", cat);
+			if (cat == "soldiers" && intel.House != -1)
+				it.getFlags().set("Contacts.IntelHouse", intel.House);
 		}
+	}
+
+	// ---------------------------------------------------------------- intel (decided 2026-12-10)
+	// Treasures, ingredients and trade goods: what a battle's loot can tell about who dropped it.
+	function isIntelType( _item )
+	{
+		foreach (t in ::Contacts.IntelItemTypes)
+		{
+			if (_item.isItemType(::Const.Items.ItemType[t]))
+				return true;
+		}
+		return false;
+	}
+
+	// The enemy a looted item is intel on (a key of ::Contacts.IntelSources), or null.
+	function intelOf( _item )
+	{
+		local f = _item.getFlags();
+		if (f.has("Contacts.Intel"))
+		{
+			local cat = f.get("Contacts.Intel");
+			return cat in ::Contacts.IntelSources ? cat : null;
+		}
+		// Loot from before intel had kinds, and from scripted fights against no known enemy: beast parts still tell.
+		return f.has("Contacts.From") && (_item.getID() in ::Contacts.BeastParts) ? "beasts" : null;
+	}
+
+	// The house whose soldiers carried it (intel on soldiers only), or -1.
+	function intelHouseOf( _item )
+	{
+		local f = _item.getFlags();
+		return f.has("Contacts.IntelHouse") ? f.get("Contacts.IntelHouse") : -1;
+	}
+
+	// "brigands", "House Gerhard's soldiers".
+	function intelSubject( _item, _cat )
+	{
+		if (_cat == "soldiers")
+		{
+			local h = ::World.FactionManager.getFaction(this.intelHouseOf(_item));
+			if (h != null)
+				return ::Contacts.UI.plainText(h.getName()) + "'s soldiers";
+		}
+		return ::Contacts.IntelSources[_cat].Text;
+	}
+
+	function intelSubjectOr( _item )
+	{
+		local cat = this.intelOf(_item);
+		return cat == null ? "the enemy" : this.intelSubject(_item, cat);
+	}
+
+	// "thief-takers, fences, guildmasters and village elders".
+	function intelTakers( _cat )
+	{
+		local names = ::Contacts.IntelSources[_cat].Takers.map(@(_a) ::Contacts.Archetypes[_a].Name.tolower() + "s");
+		local ret = names[0];
+		for (local i = 1; i < names.len(); i++)
+			ret += (i == names.len() - 1 ? " and " : ", ") + names[i];
+		return _cat == "soldiers" ? ret + " of other houses" : ret;
 	}
 
 	// Lines for an item's tooltip (appended after Reforged's).
@@ -557,9 +628,15 @@
 	{
 		local ret = [];
 		local f = _item.getFlags();
-		if (f.has("Contacts.From"))
+		local intelType = this.isIntelType(_item);
+		// Gear looted before 0.20 still carries the tag: only intel, papers and a champion's proof show it.
+		if (f.has("Contacts.From") && (intelType || ::Contacts.Documents.isDocument(_item) || f.has("Contacts.Champion")
+			|| ("" + f.get("Contacts.From")).find("the champion you were paid to kill") != null))
 			ret.push({ id = 7701, type = "hint", icon = "ui/icons/papers.png", text = f.has("Contacts.Day")
 				? format("Taken from %s, day %d", "" + f.get("Contacts.From"), f.get("Contacts.Day")) : "Taken from " + f.get("Contacts.From") });
+		local cat = intelType ? this.intelOf(_item) : null;
+		if (cat != null)
+			ret.push({ id = 7704, type = "hint", icon = "ui/icons/vision.png", text = format("Intel on %s: %s take it", this.intelSubject(_item, cat), this.intelTakers(cat)) });
 		local house = this.houseOf(_item);
 		if (house != null)
 			ret.push({ id = 7702, type = "hint", icon = "ui/icons/relations.png", text = "Bears the colors of " + ::Contacts.UI.plainText(house.getName()) });

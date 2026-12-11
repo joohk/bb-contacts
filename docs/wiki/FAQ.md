@@ -32,7 +32,7 @@ An heir takes their place, keeping half the goodwill you'd earned and every grud
 Each kind of contact offers only some services: only lords and viziers grant writs, only fences have a Back Room, only huntmasters know where famed arms lie. Their page and the ledger list only what that kind can ever offer. A service that is listed but not ready says why. See [Services](Services.md).
 
 **How do I get the pinnacle services?**
-Famed Arms (huntmaster) needs Influence 50 and A Trained Eye (drillmaster or castellan) Influence 60, well above where those contacts usually sit. Raise it with contracts and wants for them; a huntmaster also takes your [beast parts](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster). Each use costs them some Influence again. See [Pinnacle services](Services.md#pinnacle-services).
+Famed Arms (huntmaster) needs Influence 50, Famed Hideouts (lord or vizier) 60 and A Trained Eye (drillmaster or castellan) 60, well above where those contacts usually sit. Raise it with contracts and wants for them; a huntmaster also takes your [beast parts](Gifts-Loot-and-Items.md#beast-parts), intel on beasts. Each use costs them some Influence again. See [Pinnacle services](Services.md#pinnacle-services).
 
 **Does the world really change when I'm not there?**
 Yes:

@@ -38,13 +38,20 @@
 	["misc.kraken_tentacle"] = 20.0
 };
 
+// Famed places: 500 crowns and a 12-day wait (decided 2026-12-10; was free of crowns, 20 days). Lords and viziers
+// point to human hideouts only (Factions), the huntmaster to any camp.
 ::Contacts.Config.Services.FamedArms <- { Name = "Famed Arms", Verb = "Ask where famed arms lie", Standing = 50.0, Influence = 50.0,
-	FavorCost = 15.0, InfluenceCost = 20.0, CooldownDays = 20, Radius = 35, Archetypes = ["huntmaster"] };
+	FavorCost = 15.0, InfluenceCost = 20.0, CooldownDays = 12, Crowns = 500, Radius = 35, Archetypes = ["huntmaster"] };
+::Contacts.Config.Services.FamedHideouts <- { Name = "Famed Hideouts", Verb = "Ask which hideouts keep famed arms", Standing = 50.0, Influence = 60.0,
+	FavorCost = 15.0, InfluenceCost = 20.0, CooldownDays = 12, Crowns = 500, Radius = 35, Factions = ["Bandits", "Barbarians", "OrientalBandits"],
+	Archetypes = ["lord", "vizier"] };
 ::Contacts.Config.Services.TrainedEye <- { Name = "A Trained Eye", Verb = "Ask them to size up the recruits", Standing = 40.0, Influence = 60.0,
 	FavorCost = 15.0, InfluenceCost = 10.0, CooldownDays = 10, SharpInfluence = 85.0, Archetypes = ["drillmaster", "castellan"] };
 ::Contacts.Config.ServiceOrder.insert(1, "TrainedEye");   // rare and costly: near the front
 ::Contacts.Config.ServiceOrder.insert(1, "FamedArms");
+::Contacts.Config.ServiceOrder.insert(2, "FamedHideouts");
 ::Contacts.Icons.Services.FamedArms <- "ui/icons/special.png";
+::Contacts.Icons.Services.FamedHideouts <- "ui/icons/special.png";
 ::Contacts.Icons.Services.TrainedEye <- "ui/icons/talent_2.png";
 
 ::Contacts.Hunts <- {
@@ -64,9 +71,11 @@
 	// The nearest camp within reach holding a named weapon, armor, helmet or shield: not plain treasure, not a
 	// family heirloom (wants cover those), and not a place the company already knows (found on its own, shown by
 	// another contact's Intel, or named by this service before).
-	function famedTarget( _town )
+	function famedTarget( _town, _id = "FamedArms" )
 	{
-		local radius = ::Contacts.Services.getDef("FamedArms").Radius;
+		local def = ::Contacts.Services.getDef(_id);
+		local radius = def.Radius;
+		local types = ("Factions" in def) ? def.Factions.map(@(_n) ::Const.FactionType[_n]) : null;   // Famed Hideouts: human camps only
 		local told = this.told();
 		local best = null;
 		local bestDist = 9999;
@@ -74,6 +83,12 @@
 		{
 			if (::MSU.isNull(loc) || !loc.isAlive() || loc.isAlliedWithPlayer() || loc.isDiscovered() || ("l" + loc.getID()) in told)
 				continue;
+			if (types != null)
+			{
+				local f = ::World.FactionManager.getFaction(loc.getFaction());
+				if (f == null || types.find(f.getType()) == null)
+					continue;
+			}
 			local item = this.famedItemAt(loc);
 			if (item == null)
 				continue;
@@ -113,11 +128,16 @@
 		local kindCap = ::Contacts.Heirlooms.kindWord(item);   // "Sword", "Armor", "Helm"...
 		local kind = kindCap.tolower();
 		kind = kind == "armor" ? "suit of armor" : (kind == "helm" ? "helmet" : (kind == "heirloom" ? "weapon" : kind));   // in game: "an Armor" read oddly
-		_res.Text = format("%s spreads a trapper's map stained with old blood and taps a spot %s. \"My people track beasts, not men, but they see what passes. %s keeps %s %s there. Not some trinket: a piece with a name.\" The place is now marked on your map.",
-			_c.Name, town == null ? "in the wilds" : "to the " + dir + " of " + town.getName(), who, ::Contacts.UI.article(kind), kind);
+		local at = town == null ? "in the wilds" : "to the " + dir + " of " + town.getName();
+		if (_st.ID == "FamedHideouts")
+			_res.Text = format("%s unrolls a map of the house's lands and taps a spot %s. \"Our patrols give it a wide berth. %s keep %s %s there. Not some trinket: a piece with a name. The house would rather see it in your hands than theirs.\" The place is now marked on your map.",
+				_c.Name, at, who, ::Contacts.UI.article(kind), kind);
+		else
+			_res.Text = format("%s spreads a trapper's map stained with old blood and taps a spot %s. \"My people track beasts, not men, but they see what passes. %s keeps %s %s there. Not some trinket: a piece with a name.\" The place is now marked on your map.",
+				_c.Name, at, who, ::Contacts.UI.article(kind), kind);
 		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "Famed " + (kindCap == "Heirloom" ? "weapon" : kindCap.tolower()) + ": " + itemName });
 		_res.List.push({ id = 11, icon = "ui/icons/vision.png", text = "Marked: " + ::Contacts.UI.plainText(loc.getName()) + (town == null ? "" : " (" + dir + " of " + town.getName() + ")") });
-		::Contacts.Debug.log("Famed Arms: " + _c.Name + " points to " + itemName + " at " + ::Contacts.UI.plainText(loc.getName()) + " (" + t.Distance + " tiles)");
+		::Contacts.Debug.log(_st.ID + ": " + _c.Name + " points to " + itemName + " at " + ::Contacts.UI.plainText(loc.getName()) + " (" + t.Distance + " tiles)");
 	}
 
 	// ---------------------------------------------------------------- A Trained Eye (D84)

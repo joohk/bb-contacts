@@ -23,7 +23,7 @@
 				return;
 			foreach (e in ret)
 			{
-				if (("id" in e) && (e.id == 7701 || e.id == 7702))
+				if (("id" in e) && e.id >= 7701 && e.id <= 7704)   // any of ours: an heirloom or intel line alone counts too
 					return;
 			}
 			ret.extend(::Contacts.Stash.tooltipLines(self));

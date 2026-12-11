@@ -516,9 +516,9 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 	{
 		if (_g.Special != null)
 			return (::Contacts.Documents.isDocument(_g.Items[0]) ? "The " : "") + _g.Name;
-		// Hunted and bought parts are separate rows: say which is which (sweep 4: two rows with the same name).
-		local hunted = ("Looted" in _g) && _g.Looted > 0 ? " (from your hunts)" : "";
-		return (_g.Items.len() > 1 ? _g.Name + " ×" + _g.Items.len() : _g.Name) + hunted;
+		// Intel they take and the same thing bought are separate rows: say which is which (sweep 4: two rows, one name).
+		local intel = ("Intel" in _g) && _g.Intel != null ? " (intel on " + _g.Intel + ")" : "";
+		return (_g.Items.len() > 1 ? _g.Name + " ×" + _g.Items.len() : _g.Name) + intel;
 	}
 
 	// Items of one kind can differ in condition and so in price (sweep 4: "N each" quoted the best).
@@ -557,7 +557,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		local parts = [];
 		if (o.SellCrowns > 0)
 			parts.push(format("they'd pay %s%d crowns each", this.pricesVary(_c, _g) ? "up to " : "", o.SellCrowns));
-		parts.push(::Contacts.Stash.shownTasteText(o.Shown).tolower());
+		parts.push(::Contacts.Stash.shownTasteText(o.Shown, o.Intel).tolower());
 		local inf = (::Contacts.Trade.scaledRun(_c, this.showOffRaw(o, _g.Items[0], [o.GiveInfluence])) + 0.5).tointeger();
 		if (inf > 0)
 			parts.push(format("Influence +%d for one if given", inf));   // bug sweep 2: no "+0"; sweep 5: a show-off counts once per gift
@@ -614,22 +614,23 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			return;
 		}
 		local o = g.Offer;
-		local looted = "Looted" in g ? g.Looted : 0;
+		local intelOn = "Intel" in g ? g.Intel : null;
 		// Previews use only what you know of their taste (bug sweep: the real one leaked hidden tastes), and Influence
 		// is counted item by item, as the trade applies it.
 		local giveFavor1 = T.giftFavor(c, [it], o.Shown);
 		local giveFavorAll = T.giftFavor(c, g.Items, o.Shown);
-		local share = ::Contacts.Config.Trade.PartsSellInfluenceShare;
-		local rawsAll = g.Items.map(@(_x) T.partPoints(c, _x));
-		local infOne = (T.scaledRun(c, this.showOffRaw(o, it, [T.partPoints(c, it)])) + 0.5).tointeger();
+		local share = ::Contacts.Config.Trade.IntelSellInfluenceShare;
+		local rawsAll = g.Items.map(@(_x) T.intelPoints(c, _x));
+		local infOne = (T.scaledRun(c, this.showOffRaw(o, it, [T.intelPoints(c, it)])) + 0.5).tointeger();
 		local infAll = (T.scaledRun(c, this.showOffRaw(o, it, rawsAll)) + 0.5).tointeger();
-		local sellInfOne = (T.scaledRun(c, [T.partPoints(c, it) * share]) + 0.5).tointeger();
+		local sellInfOne = (T.scaledRun(c, [T.intelPoints(c, it) * share]) + 0.5).tointeger();
 		local sellInfAll = (T.scaledRun(c, rawsAll.map(@(_r) _r * share)) + 0.5).tointeger();
 		local crownsAll = 0;
 		foreach (x in g.Items)
 			crownsAll += T.offer(c, x).SellCrowns;
-		items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (n == 1 ? g.Name : ::Contacts.UI.counted(n, g.Name)) + ": " + ::Contacts.Stash.shownTasteText(o.Shown).tolower()
-			+ (looted > 0 ? " (from your own hunts)" : "") });
+		items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (n == 1 ? g.Name : ::Contacts.UI.counted(n, g.Name)) + ": "
+			+ (intelOn != null && o.Shown == "neutral" ? "intel on " + intelOn + ", which they want word of"
+				: ::Contacts.Stash.shownTasteText(o.Shown).tolower() + (intelOn != null ? "; intel on " + intelOn + ", which they want word of" : "")) });
 		if (o.SellCrowns > 0)
 			items.push({ id = 51, icon = "ui/icons/asset_money.png", text = format("Sell: %s%d crowns each%s", this.pricesVary(c, g) ? "up to " : "", o.SellCrowns, sellInfOne > 0 ? format(", and their Influence +%d each", sellInfOne) : "") });
 		else
@@ -639,8 +640,8 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			+ (infOne > 0 ? (n == 1 ? format("; Influence +%d", infOne) : format("; Influence +%d for one, +%d for all", infOne, infAll)) : "") });
 		if (::Contacts.Life.hasWant(c) && c.Want.Type == "items" && ("ItemID" in c.Want) && c.Want.ItemID == it.getID())
 			items.push({ id = 55, icon = ::Contacts.Icons.Want, text = format("They asked you for %s: hand them over from their page to fulfil the want", (::Contacts.UI.counted(c.Want.Count, g.Name))) });
-		if (T.relevance(c) > 1.0 && infOne > 0)
-			items.push({ id = 53, icon = "ui/icons/special.png", text = "Their town has beast trouble: parts count for half again as much" });
+		if (intelOn != null && infOne > 0 && T.relevance(c, ::Contacts.Stash.intelOf(it)) > 1.0)
+			items.push({ id = 53, icon = "ui/icons/special.png", text = "Their town suffers from " + intelOn + ": this intel counts for half again as much" });
 		if (c.Favor >= ::Contacts.Config.Stash.GiftCeiling)
 			items.push({ id = 54, icon = "ui/icons/warning.png", text = format("Gifts won't lift their Favor above +%d: deeds will", ::Contacts.Config.Stash.GiftCeiling.tointeger()) });
 		this.addList("What they'd give", items);

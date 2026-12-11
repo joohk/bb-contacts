@@ -131,6 +131,7 @@
 			if (mine.len() != 0 && mine.find(it.getInstanceID()) == null)
 				continue;   // someone else's named piece
 			it.getFlags().set("Contacts.From", name + ", the champion you were paid to kill");
+			it.getFlags().set("Contacts.Champion", true);   // the tooltip shows it, though it's gear (decided 2026-12-10)
 			it.getFlags().set("Contacts.Day", day);   // bug sweep: the tooltip read a missing day
 		}
 	}

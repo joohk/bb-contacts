@@ -28,7 +28,7 @@ mod/
     intrigue.nut     rival company, warrants, schemes, rise/fall/succession
     patrons.nut      champion bounties, patron arcs
     polish.nut       summons, known faces, company talents
-    pinnacle.nut     pinnacle services (Famed Arms, A Trained Eye), beast parts for huntmasters
+    pinnacle.nut     pinnacle services (Famed Arms, Famed Hideouts, A Trained Eye), what beast parts are worth
     ui.nut           tooltips, text helpers, the dialog queue
     ledger.nut       data for the ledger screen
     debug.nut        self-check, keybinds, logging, test helpers
@@ -96,7 +96,7 @@ flowchart LR
 
 ## Tuning
 
-Almost every number is a named field in `config.nut` (`::Contacts.Config.*`) or in a module's `Cfg` table (`Feuds.Cfg`, `Intrigue.Cfg`, `Rumors.Cfg`, `Champions.Cfg`, `Arcs.Cfg`, `Summons.Cfg`, `Documents.Cfg`, `Heirlooms.Cfg`). Trading's numbers are in `::Contacts.Config.Trade` (`trade.nut`), the letters' pacing in `::Contacts.Letters` (`chronicle.nut`), and what each beast part is worth to a huntmaster in `::Contacts.BeastParts` (`pinnacle.nut`). The [trade and economy page](Trade-Economy-WIP.md) lists the trading numbers with their setting names.
+Almost every number is a named field in `config.nut` (`::Contacts.Config.*`) or in a module's `Cfg` table (`Feuds.Cfg`, `Intrigue.Cfg`, `Rumors.Cfg`, `Champions.Cfg`, `Arcs.Cfg`, `Summons.Cfg`, `Documents.Cfg`, `Heirlooms.Cfg`). Trading's numbers are in `::Contacts.Config.Trade` (`trade.nut`), the letters' pacing in `::Contacts.Letters` (`chronicle.nut`), what each beast part is worth in `::Contacts.BeastParts` (`pinnacle.nut`), what counts as intel and who takes it in `::Contacts.IntelSources`, and what each kind of contact's Intel service tells in `::Contacts.IntelKinds` (both `config.nut`). The [trade and economy page](Trade-Economy-WIP.md) lists the trading numbers with their setting names.
 
 **Services** are defined in `::Contacts.Config.Services` and listed in `::Contacts.Config.ServiceOrder`:
 - `Standing`, `Influence`, `FavorCost`, `CooldownDays`: the requirements and the price.

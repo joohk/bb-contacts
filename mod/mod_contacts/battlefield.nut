@@ -3,6 +3,7 @@
 ::Contacts.Battle <- {
 	CurrentAction = null,   // runtime: the faction action running right now (party stamps read it)
 	Record = {},            // runtime: party ID -> { Killed, ByPlayer } for the battle being fought
+	KilledFactions = {},    // runtime: faction ID -> enemies of it killed with no world party (scripted fights; intel)
 	InPlayerBattle = false, // runtime: set while vanilla closes the player's battle (party losses there are ours)
 	PendingSnap = null,     // runtime: the player's battle waiting to be scored (sweep 3: before an Ironman autosave)
 
@@ -168,7 +169,10 @@
 		::Contacts.safeCall("champion kill", @() ::Contacts.Champions.onActorKilled(_actor, _killer));   // M5 #17
 		local wt = _actor.getWorldTroop();
 		if (wt == null || !("Party" in wt) || wt.Party == null || wt.Party.isNull())
+		{
+			this.countKilledType(_actor);
 			return;
+		}
 		local id = wt.Party.getID();
 		if (!(id in this.Record))
 			this.Record[id] <- { Killed = 0, ByPlayer = 0 };
@@ -202,9 +206,59 @@
 		return { Parties = ret, PlayerTile = player == null ? null : player.getTile() };
 	}
 
-	// PE: "Brigand Raiders near Lydersted" or "Manfred the Younger's people near Lydersted": the beaten party
-	// that lost the most men, while vanilla still holds the battle's parties (tactical_state.gatherLoot).
-	function lootSource()
+	// Scripted fights: the enemy's faction type, when it is a real world faction (the generic "enemy" of events
+	// tells nothing).
+	function countKilledType( _actor )
+	{
+		local fid = _actor.getFaction();
+		if (fid == ::Const.Faction.Player || fid == ::Const.Faction.PlayerAnimals || fid == ::Const.Faction.Enemy)
+			return;
+		if (::World.FactionManager.getFaction(fid) == null || ::World.FactionManager.isAlliedWithPlayer(fid))
+			return;
+		this.KilledFactions[fid] <- (fid in this.KilledFactions ? this.KilledFactions[fid] : 0) + 1;
+	}
+
+	// Intel (decided 2026-12-10): what the battle's loot is intel on. { Cat, House } or null.
+	function lootIntel()
+	{
+		local p = this.beatenParty();
+		local fid = -1;
+		if (p != null)
+		{
+			if (p.isLocation() && p.isLocationType(::Const.World.LocationType.Unique))
+				return { Cat = "legendary", House = -1 };
+			fid = p.getFaction();
+		}
+		else
+		{
+			local most = 0;
+			foreach (id, n in this.KilledFactions)
+			{
+				if (n > most)
+				{
+					fid = id;
+					most = n;
+				}
+			}
+		}
+		local f = fid == -1 ? null : ::World.FactionManager.getFaction(fid);
+		if (f == null)
+			return null;
+		local type = f.getType();
+		local house = fid;
+		foreach (cat in ::Contacts.IntelOrder)
+		{
+			foreach (n in ::Contacts.IntelSources[cat].Factions)
+			{
+				if ((n in ::Const.FactionType) && ::Const.FactionType[n] == type)
+					return { Cat = cat, House = cat == "soldiers" ? house : -1 };
+			}
+		}
+		return null;
+	}
+
+	// The beaten party that lost the most men, while vanilla still holds the battle's parties.
+	function beatenParty()
 	{
 		local parties = ::Contacts.Contracts.getM(::World.State, "PartiesInCombat", null);
 		if (parties == null)
@@ -223,6 +277,14 @@
 				bestKilled = killed;
 			}
 		}
+		return best;
+	}
+
+	// PE: "Brigand Raiders near Lydersted" or "Manfred the Younger's people near Lydersted": the beaten party
+	// that lost the most men (tactical_state.gatherLoot).
+	function lootSource()
+	{
+		local best = this.beatenParty();
 		if (best == null)
 			return null;
 		local owner = this.ownerOf(best);
@@ -386,6 +448,7 @@
 		local report = m.Report;
 		m.Report = outerReport;
 		this.Record = {};
+		this.KilledFactions = {};
 		// Shown when the change touched someone you know, with a face you know (bug sweep 2: an unmet contact's face
 		// over an empty list).
 		local face = [];

@@ -17,7 +17,7 @@ Contacts fills the world with named people who remember your company. Each has a
   - **Guildmaster:** escorts and deliveries. Patronage: 15% off what you buy.
   - **Fence:** caravan raids. Patronage: loot sells for 15% more. Has a Back Room.
   - **Prior:** cemeteries, the dead, witches. Patronage: medicine 25% cheaper.
-  - **Huntmaster:** hunts. Patronage: beast trophies sell for 20% more. Takes your beast parts; offers Famed Arms.
+  - **Huntmaster:** hunts. Patronage: beast trophies sell for 20% more. The scout: their Intel marks camps and lairs. Takes your beast parts as intel; offers Famed Arms.
   - **Drillmaster:** defenses and militia. Patronage: more recruits in town. Offers A Trained Eye.
   - **Thief-taker:** bounties and outlaws. Posts coin on raiders' champions. Patronage: loot sells for 10% more.
   - **Scholar:** finds and discoveries. Knows legendary places.
@@ -64,7 +64,7 @@ A contact who thinks well of you can do things for your company. Each service ne
 - **Rank:** raises your company's [rank](Ranks.md) with their house or city-state, for a fee.
 - **Patronage:** their discount runs in town for 7 days, stronger the more Influence they have.
 - **Recruits:** two from their circle join the town's roster at once, and more of their kind come for 5 days.
-- **Intel:** the nearest camp, lair or legendary place of their kind that you haven't found (from a guildmaster, news from their trade partners' towns).
+- **[Intel](Services.md#intel):** up to three things of their line. Scouts mark places you haven't found (a huntmaster camps and lairs, lords and viziers the hideouts near their lands, a scholar a legendary place); everyone else tells you the news of the towns around (a guildmaster where goods are cheap, a drillmaster where the tourneys are, a prior the rites and the sick).
 - **Introduction:** you meet one of their friends, already warm to you.
 - **Pardon:** they talk a friend or kinsman out of a grudge against you, and any bounty is called off.
 - **Writ:** 14 days to fight the house's enemies with no lasting relation loss, and Favor for every band you beat.
@@ -72,7 +72,8 @@ A contact who thinks well of you can do things for your company. Each service ne
 
 And the two **[pinnacle services](Services.md#pinnacle-services)**, which spend some of the contact's own Influence as well as Favor, so you have to build it up first:
 
-- **Famed Arms** (huntmaster): a camp you haven't found that holds a named weapon, armor, helmet or shield, marked on your map. Beast parts build a huntmaster up to it.
+- **Famed Arms** (huntmaster): a camp you haven't found that holds a named weapon, armor, helmet or shield, marked on your map, for 500 crowns. Beast parts build a huntmaster up to it.
+- **Famed Hideouts** (lord, vizier): the same, for brigand, barbarian and nomad camps only.
 - **A Trained Eye** (drillmaster or castellan): after you try a recruit out, the hiring screen shows the stars on his best talent (his best two at Influence 85+).
 
 Also:
@@ -94,12 +95,13 @@ Also:
 - **[Trade with them…](Gifts-Loot-and-Items.md#trading-with-a-contact)** lists what a contact would take from your stores, grouped by kind. Sell one or all, or give one or all, with the crowns, Favor and Influence shown before you choose.
 - **[Selling](Gifts-Loot-and-Items.md#trading-with-a-contact)** pays crowns for what they like (45% of its value) or love (60%), and doesn't change Favor. They won't buy what they don't care for.
 - **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A gift they love, like or refuse reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know (at most every 10 days).
-- **[Beast parts for the huntmaster](Gifts-Loot-and-Items.md#beast-parts-for-the-huntmaster).** Each part from your own hunts raises a huntmaster's Influence by the beast's strength: a lindwurm's counts eight times a webknecht's. Half again while their town has beast trouble.
+- **[Intel](Gifts-Loot-and-Items.md#intel-what-your-battles-loot-tells).** The treasures, ingredients and trade goods you loot are intel on the enemy who dropped them. Each kind of contact takes intel on certain enemies (a thief-taker on brigands, a prior on the dead, a huntmaster on beasts), and it raises their Influence. Half again while their town suffers from those enemies.
+- **[Beast parts](Gifts-Loot-and-Items.md#beast-parts).** Intel on beasts, counted by the beast's strength: a lindwurm's part counts eight times a webknecht's.
 - **[Handing over a want](Wants-and-Favors.md#kinds-of-want).** When you carry what someone asked for, a hand-over button comes first on their page. Bought items count.
 - **[Papers taken from the dead](Gifts-Loot-and-Items.md#papers-taken-from-the-dead).** Sealed Dispatches, Gang Ledgers and Hunter's Writs. Shops won't buy them; the right person will, and some are worth more handed back.
 - **[Heirlooms](Gifts-Loot-and-Items.md#heirlooms).** A family's stolen weapon or armor, really held in a raiders' camp. Give it back, or sell it to their rival and hope word doesn't get back.
 - **[Heraldry](Gifts-Loot-and-Items.md#heraldry).** Selling a house's shields in its own town costs you; selling them where someone hates that house pleases them.
-- **[Where loot came from](Gifts-Loot-and-Items.md#where-loot-came-from).** Loot remembers the battle: "Taken from Brigand Raiders near Lydersted, day 84".
+- **[Where loot came from](Gifts-Loot-and-Items.md#where-loot-came-from).** Intel remembers the battle: "Taken from Brigand Raiders near Lydersted, day 84".
 - **[Patronage trade](Gifts-Loot-and-Items.md#patronage-trade).** While a contact's patronage runs, your trade in their line builds their Influence.
 - **[The tuning sheet](Trade-Economy-WIP.md).** Every number that earns crowns, Favor or Influence, open for your comments.
 

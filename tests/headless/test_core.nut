@@ -2,7 +2,7 @@
 // small stubs for the game API (stubs.nut). Covers what is hard to reach in game at 1-4 fps.
 dofile("stubs.nut");
 local root = "../../mod/mod_contacts/";
-foreach (f in ["config.nut", "pack.nut", "manager.nut", "debug.nut", "contracts.nut", "ui.nut", "life.nut", "battlefield.nut", "stash.nut", "ranks.nut", "chronicle.nut", "voices.nut", "world.nut", "documents.nut", "feuds.nut", "people.nut", "intrigue.nut", "patrons.nut", "polish.nut", "pinnacle.nut", "trade.nut", "rumors.nut"])
+foreach (f in ["config.nut", "pack.nut", "manager.nut", "debug.nut", "contracts.nut", "services.nut", "ui.nut", "life.nut", "battlefield.nut", "stash.nut", "ranks.nut", "chronicle.nut", "voices.nut", "world.nut", "documents.nut", "feuds.nut", "people.nut", "intrigue.nut", "patrons.nut", "polish.nut", "pinnacle.nut", "trade.nut", "rumors.nut"])
 	dofile(root + f);
 
 local fails = 0;
@@ -199,7 +199,9 @@ local st = ::Contacts.Stash;
 local T = ::Const.Items.ItemType;
 local function item( _id, _value, _types = 4 )
 {
-	return { getID = @() _id, getName = @() "Item " + _id, getValue = @() _value, isItemType = @(_t) (_types & _t) != 0, getIcon = @() "x.png" };
+	local fl = {};
+	local flags = { has = @(_k) _k in fl, get = @(_k) fl[_k], set = function( _k, _v ) { fl[_k] <- _v; } };
+	return { getID = @() _id, getName = @() "Item " + _id, getValue = @() _value, isItemType = @(_t) (_types & _t) != 0, getIcon = @() "x.png", getFlags = @() flags };
 }
 local hunt = mk(2, "huntmaster");
 check("2b huntmaster loves pelts", st.tasteOf(hunt, item("misc.werewolf_pelt", 500)).Level == "love");
@@ -372,6 +374,99 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("D83/D84 services are registered", ::Contacts.Config.ServiceOrder.find("FamedArms") != null && ::Contacts.Config.ServiceOrder.find("TrainedEye") != null);
 }
 
+// --- decided 2026-12-10: Intel by kind (the scouts mark places, the rest tell news); famed places cost 500 crowns
+{
+	local S = ::Contacts.Services;
+	local H = ::Contacts.Hunts;
+	m.State = m.newState();
+	local realSettlements = ::World.EntityManager.getSettlements;
+	local realLocations = ::World.EntityManager.getLocations;
+	local realFaction = ::World.FactionManager.getFaction;
+	local hadFoT = "getFactionOfType" in ::World.FactionManager;
+	local realFoT = hadFoT ? ::World.FactionManager.getFactionOfType : null;
+	local tileAt = @(_x) { X = _x, Pos = null, getDistanceTo = function( _o ) { return ::abs(this.X - _o.X); }, getDirection8To = function( _o ) { return _o.X >= this.X ? 2 : 6; } };
+	local mkTown = function( _id, _name, _x, _sits ) {
+		local tile = tileAt(_x);
+		return { Sits = _sits, getID = @() _id, getName = @() _name, getTile = @() tile, isAlive = @() true, getSituations = function() { return this.Sits; } };
+	};
+	local sit = @(_id, _name) { getID = @() "situation." + _id, getIcon = @() "x.png", m = { Name = _name, Description = "About " + _name } };
+	local home = mkTown(1, "Aldburg", 0, [sit("well_supplied", "Well Supplied")]);
+	local brunnen = mkTown(2, "Brunnen", 10, [sit("well_supplied", "Well Supplied"), sit("arena_tournament", "Tournament"), sit("good_harvest", "Good Harvest")]);
+	local corwick = mkTown(3, "Corwick", 20, [sit("warehouse_burned_down", "Warehouse Burned Down")]);
+	local farholm = mkTown(4, "Farholm", 300, [sit("seasonal_fair", "Seasonal Fair")]);   // beyond any reach
+	local camp = function( _id, _x, _type, _unique = false ) {
+		local tile = tileAt(_x);
+		local item = { isItemType = @(_t) _t == ::Const.Items.ItemType.Named, getFlags = @() { has = @(_k) false }, getName = @() "Named Blade", getID = @() "weapon.named" };
+		return { D = false, getID = @() _id, getName = @() "Camp " + _id, getTile = @() tile, isAlive = @() true, isDiscovered = function() { return this.D; },
+			setDiscovered = function( _d ) { this.D = _d; }, isAlliedWithPlayer = @() false, getFaction = @() _type,
+			isLocationType = @(_t) _unique && _t == ::Const.World.LocationType.Unique,
+			getLoot = @() { getItems = @() [item] } };
+	};
+	local FT = ::Const.FactionType;
+	local camps = [camp(101, 5, FT.Bandits), camp(102, 3, FT.Orcs), camp(103, 40, FT.Bandits), camp(104, 30, FT.Undead)];
+	::World.EntityManager.getSettlements = function() { return [home, brunnen, corwick, farholm]; };
+	::World.EntityManager.getLocations = function() { return camps; };
+	::World.FactionManager.getFaction = function( _id ) { return { getType = @() _id, getName = @() "Faction " + _id }; };
+	::World.FactionManager.getFactionOfType <- function( _t ) { return null; };
+	local hadFog = "uncoverFogOfWar" in ::World;
+	if (!hadFog)
+		::World.uncoverFogOfWar <- function( _pos, _r ) {};
+	local all = true;
+	foreach (a, p in ::Contacts.ServiceProfiles)
+		all = all && p.Intel != null && (p.Intel in ::Contacts.IntelKinds);
+	check("intel service: every kind of contact has intel now, the drillmaster too", all);
+	// Famed places first (the scouting below marks the camps found).
+	check("famed: 500 crowns and a 12-day wait", S.getDef("FamedArms").Crowns == 500 && S.getDef("FamedArms").CooldownDays == 12
+		&& S.getDef("FamedHideouts").Crowns == 500 && S.getDef("FamedHideouts").CooldownDays == 12 && S.getDef("FamedHideouts").Influence == 60.0);
+	check("famed: hideouts are for lords and viziers", S.offers(mk(1, "lord"), "FamedHideouts") && S.offers(mk(1, "vizier"), "FamedHideouts") && !S.offers(mk(1, "huntmaster"), "FamedHideouts"));
+	check("famed: the huntmaster's nearest camp, any kind", H.famedTarget(home).Location.getID() == 102);
+	check("famed: a lord's nearest human hideout", H.famedTarget(home, "FamedHideouts").Location.getID() == 101);
+	local golden = camp(105, 4, FT.OrientalBandits, true);
+	camps.push(golden);
+	check("intel service: a legendary place held by nomads is no hideout, and a scholar's to tell", S.findPlaces(::Contacts.IntelKinds.nomads, home).len() == 0
+		&& S.findPlaces(::Contacts.IntelKinds.legendary, home)[0].Location.getID() == 105);
+	camps.pop();
+	// News.
+	local gm = mk(1, "guildmaster");
+	local t = S.findIntel(gm, home);
+	local names = t == null ? [] : t.Items.map(@(_x) _x.Town.getName() + ":" + _x.Situation.m.Name);
+	check("intel service: trade news from the towns around (not here, not too far), up to 3", t != null && t.Kind == "trade" && t.Items.len() == 3
+		&& names.find("Brunnen:Well Supplied") != null && names.find("Corwick:Warehouse Burned Down") != null && names.find("Brunnen:Good Harvest") != null);
+	check("intel service: one item per town before a second", names.len() == 3 && names[0].find("Brunnen") == 0 && names[1] == "Corwick:Warehouse Burned Down");
+	local dm = mk(1, "drillmaster");
+	check("intel service: 100 crowns for one thing, 300 for three", t.Crowns == 300 && S.findIntel(dm, home).Crowns == 100);
+	check("intel service: a drillmaster tells of the tournament", S.findIntel(dm, home).Items[0].Situation.m.Name == "Tournament");
+	local res = { Text = "", List = [] };
+	S.doIntel(gm, home, { Target = t }, res);
+	check("intel service: news reads town, where, what and the game's description", res.List.len() == 3
+		&& res.List[0].text.find("Brunnen (close by, to the east of Aldburg): ") == 0 && res.List[0].text.find(". About ") != null);
+	check("intel service: news told isn't sold again", S.findIntel(gm, home) == null);
+	// Places.
+	local lord = mk(1, "lord");
+	local lt = S.findIntel(lord, home);
+	check("intel service: a lord marks the brigand hideout near their lands", lt != null && lt.Kind == "house" && lt.Items.len() == 1 && lt.Items[0].Location.getID() == 101 && lt.Crowns == 100);
+	local hm = mk(1, "huntmaster");
+	local ht = S.findIntel(hm, home);
+	check("intel service: the huntmaster marks the camps nearest first, never a human one", ht != null && ht.Items.len() == 2 && ht.Items[0].Location.getID() == 102 && ht.Items[1].Location.getID() == 104);
+	res = { Text = "", List = [] };
+	S.doIntel(hm, home, { Target = ht }, res);
+	check("intel service: the places are marked", camps[1].D && camps[3].D && res.Text.find("The places are now marked on your map.") != null);
+	S.doIntel(lord, home, { Target = lt }, { Text = "", List = [] });
+	local ct = S.findIntel(lord, home);
+	check("intel service: with no hideout left near, a lord tells court news", ct != null && ct.Kind == "court" && ct.Items.len() == 1 && ct.Items[0].Situation.m.Name == "Tournament");
+	check("intel service: the effect text names what they know", S.describeEffect(lord, "Intel", home).find("brigand and barbarian hideouts near their lands") != null
+		&& S.describeEffect(lord, "Intel", home).find("court news") != null);
+	::World.EntityManager.getSettlements = realSettlements;
+	::World.EntityManager.getLocations = realLocations;
+	::World.FactionManager.getFaction = realFaction;
+	if (hadFoT)
+		::World.FactionManager.getFactionOfType = realFoT;
+	else
+		delete ::World.FactionManager.getFactionOfType;
+	if (!hadFog)
+		delete ::World.uncoverFogOfWar;
+}
+
 // --- D86 troubles: which hardships a win answers
 {
 	local B = ::Contacts.Battle;
@@ -438,6 +533,89 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	check("sweep 2: hidden Greedy loves valuables, the preview still shows the fence's public like", t.Level == "love" && !t.Known && t.ShownLevel == "like");
 	check("sweep 2: a fence with hidden Greedy still offers to buy at the public price", T.offer(fence, cup).SellCrowns == 450 && T.offer(fence, cup).RealSellCrowns == 600);
 	::Contacts.Stash.tasteOf = realTaste;
+	::Contacts.Life.getHome = realHome;
+}
+
+// --- decided 2026-12-10: intel is the treasures and ingredients a battle drops; each kind of contact takes some kinds
+{
+	local S = ::Contacts.Stash;
+	local T = ::Contacts.Trade;
+	local IT = ::Const.Items.ItemType;
+	m.State = m.newState();
+	local realHome = ::Contacts.Life.getHome;
+	local realItems = S.stashItems;
+	local realFaction = ::World.FactionManager.getFaction;
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [] }; };
+	local loot = function( _id, _value, _types, _cat = null, _house = -1 ) {
+		local fl = {};
+		if (_cat != null)
+		{
+			fl["Contacts.From"] <- "Brigand Raiders";
+			fl["Contacts.Intel"] <- _cat;
+			if (_house != -1)
+				fl["Contacts.IntelHouse"] <- _house;
+		}
+		local flags = { has = @(_k) _k in fl, get = @(_k) fl[_k], set = function( _k, _v ) { fl[_k] <- _v; } };
+		return { getID = @() _id, getName = @() "Item " + _id, getValue = @() _value, isItemType = @(_t) (_types & _t) != 0,
+			getIcon = @() "x.png", getFlags = @() flags };
+	};
+	check("intel: treasures, ingredients and trade goods count", S.isIntelType(loot("misc.gemstones", 1120, IT.Misc | IT.Loot))
+		&& S.isIntelType(loot("misc.werewolf_pelt", 500, IT.Misc | IT.Crafting)) && S.isIntelType(loot("misc.salt", 340, IT.TradeGood)));
+	check("intel: weapons, armor, potions and food don't", !S.isIntelType(loot("weapon.axe", 500, IT.Weapon | IT.MeleeWeapon))
+		&& !S.isIntelType(loot("armor.mail", 900, IT.Armor)) && !S.isIntelType(loot("misc.potion_of_knowledge", 750, IT.Usable))
+		&& !S.isIntelType(loot("supplies.bread", 50, IT.Food)));
+	local gems = loot("misc.gemstones", 1200, IT.Misc | IT.Loot, "brigands");
+	local tt = mk(1, "thieftaker");
+	local pr = mk(1, "prior");
+	local lord = mk(1, "lord");
+	check("intel: a thief-taker takes intel on brigands, a prior doesn't", T.takes(tt, gems) && !T.takes(pr, gems));
+	check("intel: points are value / 300, from 1 to 5", T.intelPoints(tt, gems) == 4.0 && T.intelPoints(pr, gems) == 0.0
+		&& T.intelPoints(tt, loot("misc.bead_necklace", 150, IT.Misc | IT.Loot, "brigands")) == 1.0
+		&& T.intelPoints(tt, loot("misc.lindwurm_hoard", 9000, IT.Misc | IT.Loot, "brigands")) == 5.0);
+	check("intel: taken intel sells at 40% with half its Influence", T.offer(tt, gems).SellCrowns == 480 && T.offer(tt, gems).SellInfluence == 2.0);
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [{ getID = @() "situation.raided" }] }; };
+	check("intel: a raided town makes brigand intel count half again", T.intelPoints(tt, gems) == 6.0);
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [{ getID = @() "situation.unhold_attacks" }] }; };
+	check("intel: a beast hardship doesn't", T.intelPoints(tt, gems) == 4.0);
+	::Contacts.Life.getHome = function( _c ) { return { getSituations = @() [] }; };
+	local mine = loot("misc.silverware", 350, IT.Misc | IT.Loot, "soldiers", 1);
+	local theirs = loot("misc.silverware", 350, IT.Misc | IT.Loot, "soldiers", 2);
+	check("intel: a lord takes intel on another house's soldiers, never his own", T.takes(lord, theirs) && !T.takes(lord, mine));
+	local pelt = loot("misc.werewolf_pelt", 500, IT.Misc | IT.Crafting);
+	pelt.getFlags().set("Contacts.From", "a fight in the wilds");
+	check("intel: a looted beast part from before intel had kinds is intel on beasts", S.intelOf(pelt) == "beasts" && T.takes(mk(1, "herbalist"), pelt));
+	// A pious prior refuses reagents, but not the dead's vampire dust he takes as intel.
+	local dust = loot("misc.vampire_dust", 1000, IT.Misc | IT.Crafting, "undead");
+	local dust2 = loot("misc.vampire_dust", 1000, IT.Misc | IT.Crafting, "beasts");
+	check("intel: a prior takes the dead's reagents, refuses others", S.tasteOf(pr, dust).Level != "refuse" && S.tasteOf(pr, dust2).Level == "refuse");
+	// The trade list: intel on enemies they don't care about isn't offered unless they'd want the thing itself.
+	local bought = loot("misc.gemstones", 1120, IT.Misc | IT.Loot);
+	local salt = loot("misc.salt", 340, IT.TradeGood, "brigands");
+	S.stashItems = function() { return [gems, bought, salt]; };
+	local names = @(_c) T.groups(_c).map(@(_g) ("Intel" in _g) && _g.Intel != null ? "intel" : "plain");
+	local trow = names(tt);
+	check("intel: the thief-taker sees the brigands' gems and salt as intel, the bought gems as a polite gift", trow.len() == 3
+		&& trow.filter(@(_i, _r) _r == "intel").len() == 2 && trow.find("plain") != null);
+	check("intel: taken intel that is no gift kind still has a price and Influence", T.offer(tt, salt).SellCrowns == 136 && ::abs(T.offer(tt, salt).GiveInfluence - 340 / 300.0) < 0.01
+		&& ::Contacts.Stash.shownTasteText(T.offer(tt, salt).Shown, true) == "Welcome as intel");
+	check("intel: the prior isn't offered the brigands' gems, only the bought ones", names(pr).len() == 1 && names(pr)[0] == "plain");
+	local lg = T.groups(lord);
+	check("intel: a lord likes gems whatever their source: one row of both, no intel", lg.len() == 1 && lg[0].Items.len() == 2 && lg[0].Intel == null
+		&& lg[0].Offer.Shown == "like");
+	// Tooltips: only intel, papers and a champion's proof say where they were taken.
+	::World.FactionManager.getFaction = function( _id ) { return { getName = @() "House Test" }; };
+	local axe = loot("weapon.axe", 500, IT.Weapon);
+	axe.getFlags().set("Contacts.From", "Brigand Raiders");
+	local lines = function( _it ) { local r = []; foreach (l in S.tooltipLines(_it)) r.push(l.id); return r; };
+	check("intel: old loot tags on gear no longer show", lines(axe).find(7701) == null);
+	check("intel: intel shows where it was taken and who takes it", lines(gems).find(7701) != null && lines(gems).find(7704) != null);
+	local tip = S.tooltipLines(theirs).filter(@(_i, _l) _l.id == 7704)[0].text;
+	check("intel: the tooltip names the takers", tip == "Intel on House Test's soldiers: lords and viziers of other houses take it");
+	check("intel: brigand takers listed", S.intelTakers("brigands") == "thief-takers, fences, guildmasters and village elders");
+	axe.getFlags().set("Contacts.Champion", true);
+	check("intel: a champion's proof still shows", lines(axe).find(7701) != null && lines(axe).find(7704) == null);
+	::World.FactionManager.getFaction = realFaction;
+	S.stashItems = realItems;
 	::Contacts.Life.getHome = realHome;
 }
 

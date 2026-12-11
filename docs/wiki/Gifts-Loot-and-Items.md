@@ -8,8 +8,8 @@ On a contact's page, **Trade with them…** lists what they'd take from your sto
 
 | Button | What you get |
 |---|---|
-| **Sell one / Sell all** | Crowns, for what they like (45% of its value) or love (60%). Selling doesn't change Favor, and they won't buy what they don't care for (they'd still take it as a gift). A huntmaster pays 40% for beast parts from your hunts, and gains half the Influence a gift of them would bring. |
-| **Give one / Give all** | Favor, by their taste (several at once count as one gift); for a huntmaster's beast parts, Influence too |
+| **Sell one / Sell all** | Crowns, for what they like (45% of its value) or love (60%). Selling doesn't change Favor, and they won't buy what they don't care for (they'd still take it as a gift). [Intel](#intel-what-your-battles-loot-tells) they take pays 40%, and gains them half the Influence a gift of it would bring. |
+| **Give one / Give all** | Favor, by their taste (several at once count as one gift); for intel they take, Influence too |
 
 Every button's tooltip shows the crowns, Favor and Influence before you choose. Papers and heirlooms keep their own actions (give back, show the liege, sell to a rival). If they asked for these very items as a [want](Wants-and-Favors.md), the page says so: hand them over from their page to fulfil it. The numbers are on the [work-in-progress economy page](Trade-Economy-WIP.md).
 
@@ -44,9 +44,54 @@ Every contact has **tastes**, from their archetype (which you can see) and their
 
 The offer list ranks items only by what you could know (archetype tastes and known traits), so it never gives away a hidden trait.
 
-## Beast parts for the huntmaster
+## Intel: what your battles' loot tells
 
-A **huntmaster** takes the beast parts your company looted (on their page: **Trade with them…**, pick the part, then give or sell one or all). Every part raises their **Influence** by the beast's strength in the game's own spawn tables (its Strength ÷ 8), so you can build a huntmaster up to their [Famed Arms](Services.md#pinnacle-services) service (Influence 50; a huntmaster's usual level is 18). Given, parts earn their full points and count as a gift for Favor (the usual [gift rules](#gifts): a second gift within 7 days counts half, and gifts never lift Favor above +40). Sold, they pay 40% of their value and earn half the points. Parts count **half again** while the huntmaster's own town suffers beast trouble (Unhold Attacks, Disappearing Villagers, Terrifying Nightmares) or a Hunting Season.
+**Intel** is what you loot after a battle that tells something about who dropped it: **treasures** (gems, coins, chalices, tomes…), **ingredients** (beast parts, reagents) and **trade goods**. Weapons, armor, shields, helmets, tools, ammunition, potions and food are not intel: they carry no tale.
+
+Intel is about **the enemy who dropped it**, and each kind of contact wants word of certain enemies only. Its tooltip says both: *"Intel on brigands: thief-takers, fences, guildmasters and village elders take it."*
+
+| Intel on | Dropped by | Taken by | Counts half again while their town suffers |
+|---|---|---|---|
+| **Brigands** | brigands and their camps | thief-taker, fence, guildmaster, village elder | ambushed trade routes, a raid, a siege |
+| **Nomads** | desert nomads | vizier, thief-taker, guildmaster | ambushed trade routes, a raid, a siege |
+| **Barbarians** | northern barbarians | lord, castellan, thief-taker | ambushed trade routes, a raid, a siege |
+| **Greenskins** | orcs and goblins | lord, castellan | greenskins, a raid, a siege |
+| **The dead** | the undead: skeletons, wiedergänger, vampires, geists | prior, scholar | terrified villagers, abducted children, a siege |
+| **Beasts** | beasts: wolves, webknechts, nachzehrers, unholds, lindwurms… | huntmaster, herbalist, village elder | unhold attacks, disappearing villagers, terrifying nightmares, abducted children, a hunting season, a siege |
+| **A house's soldiers** | a noble house's or city-state's troops | lords and viziers **of other houses** | a siege |
+| **Caravans and townsfolk** | caravans, militia, peasants | fence (stolen goods) | |
+| **A legendary place** | anything taken at a legendary location | scholar | |
+
+The same table by contact:
+
+| Contact | Takes intel on |
+|---|---|
+| Lord | another house's soldiers, greenskins, barbarians |
+| Vizier | another house's soldiers, nomads |
+| Castellan | greenskins, barbarians |
+| Drillmaster | nothing: they want recruits, not trinkets |
+| Guildmaster | brigands, nomads |
+| Village elder | brigands, beasts |
+| Fence | brigands, caravans and townsfolk |
+| Thief-taker | brigands, nomads, barbarians |
+| Prior | the dead |
+| Huntmaster | beasts |
+| Herbalist | beasts |
+| Scholar | the dead, legendary places |
+
+**What intel earns.** On their page, **Trade with them…** lists it as *"Gemstones ×2 (intel on brigands)"*:
+- **Given:** Favor by their taste, as any [gift](#gifts), and their **Influence** rises by the intel's points.
+- **Sold:** 40% of its value in crowns, and half the points.
+- **Points:** a beast part counts by the beast's strength (table below); any other intel counts its value ÷ 300, from 1 to 5 (a 1,200-crown gem is 4).
+- **Half again** while the contact's own town suffers from those enemies (last column above).
+- Gains shrink as Influence rises, like every gain, and hold for 30 days before drifting back.
+- **Intel a contact takes is never refused:** a prior takes the dead's vampire dust, though reagents offend him.
+
+**Intel on enemies they don't care about isn't theirs to take.** A prior isn't offered the gems you took from brigands. A contact who'd like or love the thing itself (a lord and gems, say) still trades it as goods: crowns and Favor, no Influence. Bought goods are never intel.
+
+### Beast parts
+
+Beast parts are intel on beasts whoever else was in the fight, and the way to build a huntmaster up to their [Famed Arms](Services.md#pinnacle-services) service (Influence 50; a huntmaster's usual level is 18). Each part counts by the beast's strength in the game's own spawn tables (its Strength ÷ 8):
 
 | Parts | Beast (Strength) | Influence per part |
 |---|---|---|
@@ -65,13 +110,12 @@ A **huntmaster** takes the beast parts your company looted (on their page: **Tra
 | Horn Plate, Severed Tentacle | Kraken (200) | 20 |
 
 - **Per part, a lindwurm counts eight times a webknecht.** Per kill the gap is wider (about 19×), since small beasts drop a part less often.
-- **Only your own kills count:** parts bought in a shop don't. Undead parts (shimmering ashes, hollenhund bones, geist tears) aren't beasts.
-- **Gains shrink as Influence rises,** like every gain (a huntmaster at 80 gets a third of the points), and they hold for 30 days before drifting back.
+- **Only your own kills count:** parts bought in a shop aren't intel (a huntmaster still buys them as goods).
 - Parts a want of theirs is waiting for are kept back for the hand-over.
 
 ## Where loot came from
 
-Loot taken after a battle remembers it: *"Taken from Brigand Raiders near Lydersted, day 84"* or *"Taken from Manfred the Younger's people…"*. A champion's named gear says *"…the champion you were paid to kill"*.
+Intel remembers the battle: *"Taken from Brigand Raiders near Lydersted, day 84"* or *"Taken from Manfred the Younger's people…"*. So do papers taken from the dead, and a champion's named gear says *"…the champion you were paid to kill"*. Other gear carries no such line.
 
 ## Heraldry
 

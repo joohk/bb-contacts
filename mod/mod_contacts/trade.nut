@@ -1,17 +1,21 @@
 // D87 Trading with contacts: pick what to sell or give, item by item, with what each earns shown before you choose.
-// Modelled on Star Traders: Frontiers: selling ordinary goods to a contact pays crowns and changes nothing else;
-// "intel-like" goods (a huntmaster's beast parts from the company's hunts,
-// D85) pay fewer crowns but earn Influence, giving earns Favor (capped by the gift ceiling) and, for intel-like goods, full Influence. Relevance counts: parts are worth
-// more while the huntmaster's own town suffers a beast hardship. Every number lives in ::Contacts.Config.Trade and is
-// documented on the wiki's work-in-progress page (docs/wiki/Trade-Economy-WIP.md) for tuning from play.
+// Modelled on Star Traders: Frontiers: selling ordinary goods to a contact pays crowns and changes nothing else.
+// Intel (decided 2026-12-10, was a huntmaster's looted beast parts only): treasures, ingredients and trade goods
+// taken in battle are intel on whoever dropped them (::Contacts.IntelSources). A contact who takes that kind pays
+// fewer crowns for it but gains Influence; giving earns Favor (capped by the gift ceiling) and full Influence.
+// Relevance counts: intel is worth more while the contact's own town suffers a hardship from those enemies. Contacts
+// don't take intel on enemies they don't care about, unless they'd want the thing itself. Every number lives in
+// ::Contacts.Config.Trade and is documented on the wiki's work-in-progress page (docs/wiki/Trade-Economy-WIP.md).
 
 ::Contacts.Config.Trade <- {
 	SellShare = { love = 0.6, like = 0.45 },   // share of an item's value a contact pays; they don't buy what they're neutral about
-	PartsSellShare = 0.4,                      // looted beast parts sold to a huntmaster: fewer crowns...
-	PartsSellInfluenceShare = 0.5,             // ...and half the Influence of giving them
+	IntelSellShare = 0.4,                      // intel sold to a contact who takes it: fewer crowns...
+	IntelSellInfluenceShare = 0.5,             // ...and half the Influence of giving it
+	IntelValuePerPoint = 300.0,                // Influence points of intel that isn't a beast part: value / 300...
+	IntelPointsMin = 1.0, IntelPointsMax = 5.0,   // ...from 1 to 5 (beast parts: ::Contacts.BeastParts, by the beast's strength)
 	SaleFavor = 0.0,                           // selling never changes Favor; giving does
-	PartsRelevanceMult = 1.5,                  // parts' Influence while the huntmaster's town has a beast hardship
-	RelevantSituations = ["situation.unhold_attacks", "situation.disappearing_villagers", "situation.terrifying_nightmares", "situation.hunting_season"],
+	IntelRelevanceMult = 1.5,                  // intel's Influence while the contact's town suffers from those enemies
+	RelevantSituations = { beasts = ["situation.hunting_season"] },   // besides the troubles (Config.Battle.TroubleSituations)
 	PageSize = 4                               // groups per page (the footer holds six buttons: four, More, Back)
 };
 
@@ -21,30 +25,64 @@
 		return ::Contacts.Config.Trade;
 	}
 
+	// Bought beast parts are still a huntmaster's trade (no Influence: they tell nothing of the company's hunts).
 	function isPart( _c, _item )
 	{
 		return _c.Archetype == "huntmaster" && (_item.getID() in ::Contacts.BeastParts);
 	}
 
-	function isLootedPart( _c, _item )
+	// Whether this contact takes this item as intel: their kind wants word of those enemies (a lord or vizier only
+	// of another house's soldiers).
+	function takes( _c, _item )
 	{
-		return this.isPart(_c, _item) && _item.getFlags().has("Contacts.From");
+		local cat = ::Contacts.Stash.intelOf(_item);
+		if (cat == null)
+			return false;
+		local src = ::Contacts.IntelSources[cat];
+		if (src.Takers.find(_c.Archetype) == null)
+			return false;
+		return !("OtherHouse" in src) || ::Contacts.Stash.intelHouseOf(_item) != _c.FactionID;
 	}
 
-	// A beast hardship in the huntmaster's own town makes parts count for more.
-	function relevance( _c )
+	// A hardship in the contact's own town from those enemies makes their intel count for more.
+	function relevance( _c, _cat )
 	{
 		local home = ::Contacts.Life.getHome(_c);
-		if (home == null)
+		if (home == null || _cat == null)
 			return 1.0;
 		foreach (sit in home.getSituations())
-			if (this.cfg().RelevantSituations.find(sit.getID()) != null) return this.cfg().PartsRelevanceMult;
+			if (this.relevantTo(sit.getID(), _cat)) return this.cfg().IntelRelevanceMult;
 		return 1.0;
 	}
 
-	function partPoints( _c, _item )
+	function relevantTo( _sid, _cat )
 	{
-		return this.isLootedPart(_c, _item) ? ::Contacts.BeastParts[_item.getID()] * this.relevance(_c) : 0.0;
+		local extra = this.cfg().RelevantSituations;
+		if ((_cat in extra) && extra[_cat].find(_sid) != null)
+			return true;
+		local troubles = ::Contacts.Config.Battle.TroubleSituations;
+		if (!(_sid in troubles) || _cat == "caravans" || _cat == "legendary")
+			return false;
+		local who = troubles[_sid];
+		if (who.find("*") != null)
+			return true;   // a siege: any enemy
+		if (who.find("raider") != null)
+			return ["brigands", "nomads", "barbarians", "greenskins"].find(_cat) != null;
+		foreach (n in ::Contacts.IntelSources[_cat].Factions)
+			if (who.find(n) != null) return true;
+		return false;
+	}
+
+	// The Influence one item of intel is worth to this contact (0: not intel they take).
+	function intelPoints( _c, _item )
+	{
+		if (!this.takes(_c, _item))
+			return 0.0;
+		local id = _item.getID();
+		local c = this.cfg();
+		local pts = (id in ::Contacts.BeastParts) ? ::Contacts.BeastParts[id]
+			: ::Math.maxf(c.IntelPointsMin, ::Math.minf(c.IntelPointsMax, _item.getValue() / c.IntelValuePerPoint));
+		return pts * this.relevance(_c, ::Contacts.Stash.intelOf(_item));
 	}
 
 	// What one item earns from this contact. Previews use only the taste you know of (bug sweep: prices leaked
@@ -54,18 +92,19 @@
 		local stash = ::Contacts.Stash;
 		local taste = stash.tasteOf(_c, _item);
 		local shown = taste.Known ? taste.Level : taste.ShownLevel;   // the taste you are entitled to see (bug sweep 2)
-		local part = this.isLootedPart(_c, _item);
-		local share = part ? this.cfg().PartsSellShare : (shown in this.cfg().SellShare ? this.cfg().SellShare[shown] : 0.0);
-		local realShare = taste.Level == "refuse" ? 0.0 : (part ? this.cfg().PartsSellShare : (taste.Level in this.cfg().SellShare ? this.cfg().SellShare[taste.Level] : 0.0));
-		local pts = taste.Level == "refuse" ? 0.0 : this.partPoints(_c, _item);
-		local shownPts = this.partPoints(_c, _item);
+		local intel = this.takes(_c, _item);
+		local share = intel ? this.cfg().IntelSellShare : (shown in this.cfg().SellShare ? this.cfg().SellShare[shown] : 0.0);
+		local realShare = taste.Level == "refuse" ? 0.0 : (intel ? this.cfg().IntelSellShare : (taste.Level in this.cfg().SellShare ? this.cfg().SellShare[taste.Level] : 0.0));
+		local pts = taste.Level == "refuse" ? 0.0 : this.intelPoints(_c, _item);
+		local shownPts = this.intelPoints(_c, _item);
 		return {
 			Level = taste.Level,
 			Shown = shown,
+			Intel = intel,
 			SellCrowns = (_item.getValue() * share).tointeger(),       // preview
 			RealSellCrowns = (_item.getValue() * realShare).tointeger(),
 			GiveInfluence = shownPts,                                   // preview
-			SellInfluence = shownPts * this.cfg().PartsSellInfluenceShare,
+			SellInfluence = shownPts * this.cfg().IntelSellInfluenceShare,
 			RealPoints = pts
 		};
 	}
@@ -102,15 +141,20 @@
 			}
 			if (::Contacts.Heirlooms.isHeirloom(it))
 				continue;   // someone else's family heirloom isn't plain trade goods (bug sweep)
-			if (!stash.isGiftable(it) && !this.isPart(_c, it))
-				continue;
+			if (!stash.isGiftable(it) && !this.isPart(_c, it) && !this.takes(_c, it))
+				continue;   // intel they take counts though it's no gift kind (salt from a caravan, a goblin's insignia)
 			local o = this.offer(_c, it);
 			if (o.Shown == "refuse")
 				continue;
+			// Intel on enemies they don't care about isn't theirs to take, unless they'd want the thing itself
+			// (decided 2026-12-10: every contact took every kind of intel as a polite gift).
+			if (!o.Intel && o.Shown == "neutral" && stash.intelOf(it) != null)
+				continue;
 			// Items group only when they'd be priced alike: same kind (plain name; Reforged's raw name carries the item's ID),
-			// same house colors, looted or not (bug sweep: one offer used to stand for items that differ).
+			// same house colors, intel they take on the same enemy or not (bug sweep: one offer stood for items that differ).
 			local house = stash.houseOf(it);
-			local key = it.getID() + "|" + stash.itemName(it) + "|" + (house == null ? "-" : house) + "|" + (this.isLootedPart(_c, it) ? "L" : "-");
+			local key = it.getID() + "|" + stash.itemName(it) + "|" + (house == null ? "-" : house) + "|"
+				+ (o.Intel ? stash.intelOf(it) + ":" + stash.intelHouseOf(it) : "-");
 			if (!(key in byKey))
 			{
 				local g = { Key = key, Special = null, Items = [], Name = stash.itemName(it), Icon = it.getIcon(),
@@ -144,15 +188,13 @@
 			}
 			list = list.filter(@(_i, _g) _g.Items.len() != 0);
 		}
-		// Looted parts first within a group, so "give one" spends a part that counts.
 		foreach (g in list)
 		{
 			if (g.Special != null)
 				continue;
-			local self = this;
 			g.Items.sort(@(_a, _b) _b.getValue() <=> _a.getValue());   // the best kept first
-			g.Looted <- g.Items.filter(@(_i, _x) self.isLootedPart(_c, _x)).len();
 			g.Offer = this.offer(_c, g.Items[0]);   // the offer of the item actually traded first
+			g.Intel <- g.Offer.Intel ? stash.intelSubject(g.Items[0], stash.intelOf(g.Items[0])) : null;   // what it's intel on, for them
 		}
 		list.sort(function( _a, _b ) {
 			if (_a.Rank != _b.Rank)
@@ -231,17 +273,17 @@
 			if (level == "love" && _town != null && ["scholar", "herbalist", "prior"].find(_c.Archetype) != null)
 				stash.freeIntel(_c, _town, res);
 		}
-		this.addPartsInfluence(_c, raws, "word of the beasts you killed gets around", res);
+		this.addIntelInfluence(_c, raws, "what it tells of " + stash.intelSubjectOr(_items[0]) + " is worth knowing", res);
 		::Contacts.Debug.log(format("Trade: gave %d x %s to %s", _items.len(), stash.itemName(_items[0]), _c.Name));
 		return res;
 	}
 
-	// Part Influence, item by item; one result line with the real change.
-	function addPartsInfluence( _c, _raws, _why, _res )
+	// Intel's Influence, item by item; one result line with the real change.
+	function addIntelInfluence( _c, _raws, _why, _res )
 	{
 		local inf0 = _c.Influence;
 		foreach (r in _raws)
-			if (r > 0) ::Contacts.Manager.addInfluence(_c.UID, r, "trophies from the company's hunts");
+			if (r > 0) ::Contacts.Manager.addInfluence(_c.UID, r, "intel from the company's battles");
 		local gained = ((_c.Influence - inf0) + 0.5).tointeger();
 		if (gained > 0)
 			_res.List.push({ id = 13, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color] (%s)",
@@ -249,7 +291,7 @@
 	}
 
 	// Sell: crowns at their real price for what they like or love. Items they won't pay for stay in your stores
-	// (bug sweep: "sell all" used to hand them over for nothing). Looted parts add half their Influence.
+	// (bug sweep: "sell all" used to hand them over for nothing). Intel they take adds half its Influence.
 	function sell( _c, _items )
 	{
 		local m = ::Contacts.Manager;
@@ -265,7 +307,7 @@
 				continue;
 			sold.push(it);
 			crowns += o.RealSellCrowns;
-			raws.push(o.RealPoints * this.cfg().PartsSellInfluenceShare);
+			raws.push(o.RealPoints * this.cfg().IntelSellInfluenceShare);
 		}
 		if (sold.len() == 0)
 		{
@@ -285,7 +327,7 @@
 		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("You receive [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
 		if (sold.len() < _items.len())
 			res.List.push({ id = 12, icon = "ui/icons/warning.png", text = format("They wouldn't pay for the other %d; you keep them", _items.len() - sold.len()) });
-		this.addPartsInfluence(_c, raws, "they'll sell them on with your name attached", res);
+		this.addIntelInfluence(_c, raws, "they'll pass it on with your name attached", res);
 		res.Text = format("%s counts out the coin without haggling much. \"%s. Good doing business with you.\"", _c.Name,
 			sold.len() == 1 ? "A fair price for it" : "A fair price for the lot");
 		::Contacts.Debug.log(format("Trade: sold %d x %s to %s for %d crowns", sold.len(), name, _c.Name, crowns));

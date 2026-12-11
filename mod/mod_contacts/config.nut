@@ -193,7 +193,7 @@
 ::Contacts.Config.Services <- {
 	Discount     = { Name = "Patronage",    Verb = "Ask for their patronage",        Standing = 20.0, Influence = 20.0, FavorCost = 6.0,  CooldownDays = 10, Days = 7 },
 	Recruits     = { Name = "Recruits",     Verb = "Ask them to send you recruits",  Standing = 25.0, Influence = 35.0, FavorCost = 8.0,  CooldownDays = 14, Days = 5, Count = 2, RecruitsMult = 1.15 },
-	Intel        = { Name = "Intel",        Verb = "Buy what they know",             Standing = 0.0,  Influence = 15.0, FavorCost = 3.0,  CooldownDays = 5, CrownsMin = 100, CrownsMax = 300 },   // radius: per Intel kind below
+	Intel        = { Name = "Intel",        Verb = "Buy what they know",             Standing = 0.0,  Influence = 15.0, FavorCost = 3.0,  CooldownDays = 5, CrownsMin = 100, CrownsMax = 300 },   // what and how far: per Intel kind below
 	Introduction = { Name = "Introduction", Verb = "Ask for an introduction",        Standing = 30.0, Influence = 40.0, FavorCost = 10.0, CooldownDays = 14, StartFavorShare = 0.25, StartFavorMax = 20.0 },
 	// 0.6 "Ask for work": choose your patron instead of luck. Costs no Favor (they want the job done).
 	Work         = { Name = "Work",         Verb = "Ask them for work",              Standing = 30.0, Influence = 0.0,  FavorCost = 0.0,  CooldownDays = 14 },
@@ -203,36 +203,57 @@
 ::Contacts.Config.ServiceOrder <- ["Work", "Discount", "Recruits", "Intel", "Introduction", "Pardon"];
 
 // P-2 per-archetype service profiles. Discount: settlement modifier multipliers. Recruits: background IDs
-// (without "_background"). Intel: which locations they know about (see ::Contacts.IntelKinds) or null.
+// (without "_background"). Intel: what they know about (see ::Contacts.IntelKinds) or null.
 ::Contacts.ServiceProfiles <- {
 	// Percentages are "about": the effect scales with the patron's Influence (0.75 + Influence/200; sweep 4).
-	lord        = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["squire", "bastard", "adventurous_noble", "retired_soldier"], Intel = "enemy_camps",  DiscountText = "merchants give about 10 percent off what you buy" },
-	elder       = { Discount = { FoodPriceMult = 0.7 },                             Recruits = ["farmhand", "militia", "daytaler", "shepherd"],              Intel = "lairs",        DiscountText = "food costs about 30 percent less" },
+	lord        = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["squire", "bastard", "adventurous_noble", "retired_soldier"], Intel = "house"      ,  DiscountText = "merchants give about 10 percent off what you buy" },
+	elder       = { Discount = { FoodPriceMult = 0.7 },                             Recruits = ["farmhand", "militia", "daytaler", "shepherd"],              Intel = "country",        DiscountText = "food costs about 30 percent less" },
 	vizier      = { Discount = { BuyPriceMult = 0.9 },                              Recruits = ["gladiator", "manhunter", "nomad", "caravan_hand_southern"], Intel = "nomads",       DiscountText = "merchants give about 10 percent off what you buy" },
-	castellan   = { Discount = { RarityMult = 1.15, BuyPriceMult = 0.95 },          Recruits = ["retired_soldier", "militia", "sellsword", "squire"],        Intel = "greenskins",   DiscountText = "better stock and about 5 percent off what you buy" },
-	guildmaster = { Discount = { BuyPriceMult = 0.85 },                             Recruits = ["caravan_hand", "peddler", "messenger", "mason"],            Intel = "situations",   DiscountText = "merchants give about 15 percent off what you buy" },
-	fence       = { Discount = { SellPriceMult = 1.15 },                            Recruits = ["thief", "gambler", "killer_on_the_run", "ratcatcher"],      Intel = "bandits",      DiscountText = "merchants pay about 15 percent more for what you sell" },
-	prior       = { Discount = { MedicalPriceMult = 0.75 },                         Recruits = ["monk", "flagellant", "witchhunter"],                        Intel = "undead",       DiscountText = "medicine costs about 25 percent less" },
-	huntmaster  = { Discount = { BeastPartsPriceMult = 1.2 },                       Recruits = ["hunter", "poacher", "beast_hunter", "houndmaster", "lumberjack"], Intel = "beasts",  DiscountText = "beast trophies sell for about 20 percent more" },
-	drillmaster = { Discount = { RecruitsMult = 1.25 },                             Recruits = ["militia", "retired_soldier", "sellsword", "brawler"],       Intel = null,           DiscountText = "more recruits come to town" },
-	thieftaker  = { Discount = { SellPriceMult = 1.1 },                             Recruits = ["sellsword", "brawler", "hedge_knight"],                     Intel = "raiders",      DiscountText = "merchants pay about 10 percent more for what you sell" },
+	castellan   = { Discount = { RarityMult = 1.15, BuyPriceMult = 0.95 },          Recruits = ["retired_soldier", "militia", "sellsword", "squire"],        Intel = "war"       ,   DiscountText = "better stock and about 5 percent off what you buy" },
+	guildmaster = { Discount = { BuyPriceMult = 0.85 },                             Recruits = ["caravan_hand", "peddler", "messenger", "mason"],            Intel = "trade"     ,   DiscountText = "merchants give about 15 percent off what you buy" },
+	fence       = { Discount = { SellPriceMult = 1.15 },                            Recruits = ["thief", "gambler", "killer_on_the_run", "ratcatcher"],      Intel = "dark"   ,      DiscountText = "merchants pay about 15 percent more for what you sell" },
+	prior       = { Discount = { MedicalPriceMult = 0.75 },                         Recruits = ["monk", "flagellant", "witchhunter"],                        Intel = "faith" ,       DiscountText = "medicine costs about 25 percent less" },
+	huntmaster  = { Discount = { BeastPartsPriceMult = 1.2 },                       Recruits = ["hunter", "poacher", "beast_hunter", "houndmaster", "lumberjack"], Intel = "scout" ,  DiscountText = "beast trophies sell for about 20 percent more" },
+	drillmaster = { Discount = { RecruitsMult = 1.25 },                             Recruits = ["militia", "retired_soldier", "sellsword", "brawler"],       Intel = "recruits",           DiscountText = "more recruits come to town" },
+	thieftaker  = { Discount = { SellPriceMult = 1.1 },                             Recruits = ["sellsword", "brawler", "hedge_knight"],                     Intel = "dark"   ,      DiscountText = "merchants pay about 10 percent more for what you sell" },
 	scholar     = { Discount = null,                                                Recruits = ["historian", "apprentice", "minstrel"],                      Intel = "legendary",    DiscountText = null },
-	herbalist   = { Discount = { MedicalPriceMult = 0.8, MedicalRarityMult = 1.25 }, Recruits = ["vagabond", "shepherd", "cultist"],                         Intel = "beasts",       DiscountText = "more medicine in stock, and about 20 percent cheaper" }
+	herbalist   = { Discount = { MedicalPriceMult = 0.8, MedicalRarityMult = 1.25 }, Recruits = ["vagabond", "shepherd", "cultist"],                         Intel = "healing",       DiscountText = "more medicine in stock, and about 20 percent cheaper" }
 };
 
-// Intel kinds: enemy faction types whose camps a contact knows about. Radius in tiles from the town.
+// Intel kinds (decided 2026-12-10: Intel was camp locations for almost everyone). Camps stay with the scouts: the
+// huntmaster (any camp or lair), lords and viziers (human hideouts near their lands, else court news) and the
+// scholar (a legendary place). Everyone else trades in news: what is happening in the towns around, from the
+// town situations of their line. Up to Max items a use, within Radius tiles; places you haven't found, news not
+// told in the last NewsDays. News reaches 100 tiles, most of the 140-wide map ("increase the range"). Factions are ::Const.FactionType keys. The wiki's Services page has this table.
 ::Contacts.IntelKinds <- {
-	enemy_camps = { Factions = ["Bandits", "Orcs", "Goblins", "Barbarians", "Undead", "Zombies"], Radius = 20, Text = "enemy camps" },
-	lairs       = { Factions = ["Beasts", "Bandits"],                    Radius = 20, Text = "beast and bandit lairs" },
-	nomads      = { Factions = ["OrientalBandits"],                      Radius = 25, Text = "nomad camps" },
-	greenskins  = { Factions = ["Orcs", "Goblins"],                      Radius = 25, Text = "greenskin camps" },
-	bandits     = { Factions = ["Bandits", "OrientalBandits"],           Radius = 20, Text = "bandit hideouts" },
-	undead      = { Factions = ["Undead", "Zombies"],                    Radius = 25, Text = "undead sites" },
-	beasts      = { Factions = ["Beasts"],                               Radius = 20, Text = "beast lairs" },
-	raiders     = { Factions = ["Bandits", "Barbarians", "OrientalBandits"], Radius = 20, Text = "bandit and raider camps" },
-	legendary   = { Factions = null, UniqueOnly = true,                  Radius = 60, Text = "legendary places" },
-	situations  = { Situations = true,                                   Radius = 0,  Text = "news from trade partners" }
+	scout     = { Places = ["Beasts", "Orcs", "Goblins", "Undead", "Zombies"], Radius = 40, Max = 3, Text = "camps and lairs you haven't found",
+	              Say = "%s unrolls a trapper's map. \"My people see what passes through the wilds.\"" },
+	house     = { Places = ["Bandits", "Barbarians"], Radius = 25, Max = 3, Fallback = "court", Text = "brigand and barbarian hideouts near their lands",
+	              Say = "%s lowers their voice. \"These are the hideouts that trouble our lands. Clear them, and we'd both be glad.\"" },
+	nomads    = { Places = ["OrientalBandits"], Radius = 25, Max = 3, Fallback = "court", Text = "nomad hideouts near their lands",
+	              Say = "%s lowers their voice. \"The desert hides those who raid our caravans. Here is where they lie.\"" },
+	legendary = { Places = null, UniqueOnly = true, Radius = 60, Max = 1, Text = "a legendary place",
+	              Say = "%s lowers their voice. \"Few people know it's there.\"" },
+	court     = { News = ["arena_tournament", "archery_contest", "bread_and_games", "preparing_feast", "ceremonial_season", "local_holiday"],
+	              Radius = 100, Max = 3, Text = "court news: tourneys, feasts and holidays", Say = "%s passes on what the courts are talking about." },
+	trade     = { News = ["well_supplied", "warehouse_burned_down", "rich_veins", "full_nets", "good_harvest", "short_on_food", "draught", "seasonal_fair",
+	                      "collectors", "safe_roads", "ambushed_trade_routes", "mine_cavein", "lost_at_sea", "snow_storms", "sand_storm"],
+	              Radius = 100, Max = 3, Text = "trade news: where goods are cheap or scarce", Say = "%s shares the latest from their trading partners." },
+	recruits  = { News = ["arena_tournament", "archery_contest", "mustering_troops", "disbanded_troops", "refugees", "high_spirits", "besieged", "raided", "greenskins"],
+	              Radius = 100, Max = 3, Text = "news of fighters: tourneys, contests, men looking for work and where blades are wanted", Say = "%s tells you where the fighting men are gathering." },   // the rare ones alone left drillmasters with nothing (in-game run, day 28)
+	war       = { News = ["besieged", "raided", "greenskins", "mustering_troops", "disbanded_troops", "refugees", "conquered", "rebuilding_effort"],
+	              Radius = 100, Max = 3, Text = "war news: sieges, raids and troops on the move", Say = "%s passes on what the garrisons report." },
+	country   = { News = ["good_harvest", "short_on_food", "draught", "sickness", "refugees", "abducted_children", "disappearing_villagers",
+	                      "unhold_attacks", "terrified_villagers", "full_nets", "snow_storms"],
+	              Radius = 100, Max = 3, Text = "country news: harvests, shortages and trouble in the villages", Say = "%s tells you what the villages are saying." },
+	faith     = { News = ["ceremonial_season", "cultist_procession", "witch_burnings", "local_holiday", "sickness", "terrifying_nightmares"],
+	              Radius = 100, Max = 3, Text = "news of the faithful: rites, processions and the sick", Say = "%s shares what the temples have heard." },
+	healing   = { News = ["sickness", "draught", "hunting_season", "terrifying_nightmares", "good_harvest", "collectors"],
+	              Radius = 100, Max = 3, Text = "news of the sick and the wilds", Say = "%s tells you what their patients and gatherers bring in." },
+	dark      = { News = ["warehouse_burned_down", "public_executions", "collectors", "ambushed_trade_routes", "raided", "slave_revolt", "safe_roads"],
+	              Radius = 100, Max = 3, Text = "news from the back rooms: fires, hangings and roads", Say = "%s tells you what the back rooms are saying." }
 };
+::Contacts.Config.IntelNewsDays <- 20;   // the same town's news isn't sold to you again this soon
 
 // R1.7: extras dress for their role (bodies are the male councilman / vizier). Item script names under
 // scripts/items/armor/ and scripts/items/helmets/; null means bare-headed so the face shows.
@@ -541,6 +562,24 @@
 	{ Archetypes = ["lord", "vizier", "guildmaster", "fence"], Likes = ["valuables", "named"] },
 	{ Traits = ["underworld"], Likes = ["vice", "valuables"] }
 ];
+
+// Intel (decided 2026-12-10): the treasures, ingredients and trade goods taken in a battle are intel on whoever
+// dropped them; weapons, armor, tools and consumables are not. Each kind of contact takes intel on certain enemies
+// only, and selling or giving it to them also raises their Influence (Trade.intelPoints). Factions are
+// ::Const.FactionType keys; the wiki's Gifts, Loot and Items page has this table.
+::Contacts.IntelItemTypes <- ["Loot", "Crafting", "TradeGood"];
+::Contacts.IntelOrder <- ["brigands", "nomads", "barbarians", "greenskins", "undead", "beasts", "soldiers", "caravans", "legendary"];
+::Contacts.IntelSources <- {
+	brigands   = { Text = "brigands",               Factions = ["Bandits"],                        Takers = ["thieftaker", "fence", "guildmaster", "elder"] },
+	nomads     = { Text = "nomads",                 Factions = ["OrientalBandits"],                Takers = ["vizier", "thieftaker", "guildmaster"] },
+	barbarians = { Text = "barbarians",             Factions = ["Barbarians"],                     Takers = ["lord", "castellan", "thieftaker"] },
+	greenskins = { Text = "greenskins",             Factions = ["Orcs", "Goblins"],                Takers = ["lord", "castellan"] },
+	undead     = { Text = "the dead",               Factions = ["Undead", "Zombies"],              Takers = ["prior", "scholar"] },
+	beasts     = { Text = "beasts",                 Factions = ["Beasts"],                         Takers = ["huntmaster", "herbalist", "elder"] },
+	soldiers   = { Text = "a house's soldiers",     Factions = ["NobleHouse", "OrientalCityState"], Takers = ["lord", "vizier"], OtherHouse = true },   // never their own house's
+	caravans   = { Text = "caravans and townsfolk", Factions = ["Settlement", "TradingCompany"],   Takers = ["fence"] },
+	legendary  = { Text = "a legendary place",      Factions = [],                                 Takers = ["scholar"] }   // any loot from a legendary location
+};
 
 // Council #6 "Bring me...": item wants by archetype (item script under scripts/items/, count).
 ::Contacts.ItemWants <- {

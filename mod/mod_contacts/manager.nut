@@ -26,6 +26,7 @@
 		::Contacts.UI.QueuedHunters = {};
 		::Contacts.Battle.CurrentAction = null;
 		::Contacts.Battle.Record = {};
+		::Contacts.Battle.KilledFactions = {};
 		::Contacts.Feuds.Watch = [];   // references from the old campaign
 		::Contacts.Battle.InPlayerBattle = false;
 		::Contacts.Battle.PendingSnap = null;

@@ -125,16 +125,23 @@
 			st.Reason = format("Not again so soon (%d more day%s)", wait, wait == 1 ? "" : "s");
 			return st;
 		}
-		// D83/D84 pinnacle services: something to point at, or someone to size up.
-		if (_id == "FamedArms")
+		// D83/D84 pinnacle services: something to point at, or someone to size up. Famed places cost crowns too
+		// (decided 2026-12-10: 500, and a 12-day wait).
+		if (_id == "FamedArms" || _id == "FamedHideouts")
 		{
-			local t = ::Contacts.Hunts.famedTarget(_town);
+			local t = ::Contacts.Hunts.famedTarget(_town, _id);
 			if (t == null)
 			{
-				st.Reason = format("Has heard of no famed arms within %d tiles", this.getDef(_id).Radius);
+				st.Reason = format(_id == "FamedArms" ? "Has heard of no famed arms within %d tiles" : "Knows of no hideout keeping famed arms within %d tiles", def.Radius);
 				return st;
 			}
 			st.Target = t;
+			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;
+			if (::World.Assets.getMoney() < st.Crowns)
+			{
+				st.Reason = format("You can't afford it (%d crowns)", st.Crowns);
+				return st;
+			}
 		}
 		if (_id == "TrainedEye" && ::Contacts.Hunts.unread(_town, _c.Influence >= this.getDef(_id).SharpInfluence ? 2 : 1).len() == 0)
 		{
@@ -231,6 +238,8 @@
 				return ::Contacts.Ranks.describe(_c);
 			case "FamedArms":
 				return format("Their trappers have seen what the camps around here keep. They point you to the nearest camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), mark it on your map and name the piece. It costs them some of their own sway too.", def.Radius);
+			case "FamedHideouts":
+				return format("Their patrols know which hideouts are worth the raid. They point you to the nearest brigand, barbarian or nomad camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), mark it on your map and name the piece. It costs them some of their own sway too.", def.Radius);
 			case "TrainedEye":
 				return format("They size up the recruits in this town today. Try a man out in the hiring screen and you'll see his best talent (his two best if their Influence is %d or more). It costs them some of their own sway too.", def.SharpInfluence.tointeger());
 			case "PrivateJob":
@@ -243,8 +252,18 @@
 			case "Recruits":
 				return format("%d people from their circle join the hire list now, and more recruits come to %s for %d days.", def.Count, _town.getName(), def.Days);
 			case "Intel":
-				local kind = this.getProfile(_c).Intel;
-				return "Reveals " + (kind == null ? "what they know" : ::Contacts.IntelKinds[kind].Text) + " near " + _town.getName() + " on your map.";
+				local kindID = this.getProfile(_c).Intel;
+				if (kindID == null)
+					return "They know nothing worth selling.";
+				local kind = ::Contacts.IntelKinds[kindID];
+				local ret = ("News" in kind)
+					? format("Tells you %s, from towns within %d tiles of %s: up to %d at a time, never the same news twice in %d days.", kind.Text, kind.Radius, _town.getName(), kind.Max, ::Contacts.Config.IntelNewsDays)
+					: format("Marks %s within %d tiles of %s on your map%s.", kind.Text, kind.Radius, _town.getName(), kind.Max > 1 ? format(": up to %d at a time", kind.Max) : "");
+				if ("Fallback" in kind)
+					ret += " If there are none, they tell you " + ::Contacts.IntelKinds[kind.Fallback].Text + " instead.";
+				local def = this.getDef("Intel");
+				return ret + (kind.Max > 1 ? format(" %d crowns for one thing, up to %d for %d.", def.CrownsMin, def.CrownsMax, kind.Max)
+					: format(" %d to %d crowns, more the further it lies.", def.CrownsMin, def.CrownsMax));
 			case "Introduction":
 				return "They introduce you to one of their friends or allies, who starts out well disposed toward you.";
 			case "Work":
@@ -279,7 +298,8 @@
 			case "Rank": ::Contacts.Ranks.doRank(_c, st, res); break;
 			case "BlackMarket": this.doBlackMarket(_c, _town, res); break;
 			case "PrivateJob": this.doPrivateJob(_c, res); break;
-			case "FamedArms": ::Contacts.Hunts.doFamedArms(_c, _town, st, res); break;
+			case "FamedArms":
+			case "FamedHideouts": ::Contacts.Hunts.doFamedArms(_c, _town, st, res); break;
 			case "TrainedEye": ::Contacts.Hunts.doTrainedEye(_c, _town, res); break;
 		}
 		if ("NoCharge" in res)
@@ -503,47 +523,59 @@
 	}
 
 	// ---------------------------------------------------------------- intel
+	// Decided 2026-12-10: up to a few things a use, by the contact's kind (::Contacts.IntelKinds): places you haven't
+	// found for the scouts (huntmaster, lord, vizier, scholar), news of the towns around for everyone else. Lords and
+	// viziers with no hideout near tell court news instead. { Kind, Items, Crowns } or null.
 	function findIntel( _c, _town )
 	{
 		local kindID = this.getProfile(_c).Intel;
 		if (kindID == null || ::MSU.isNull(_town))
 			return null;
 		local kind = ::Contacts.IntelKinds[kindID];
+		local items = ("News" in kind) ? this.findNews(kind, _town) : this.findPlaces(kind, _town);
+		if (items.len() == 0 && ("Fallback" in kind))
+		{
+			kindID = kind.Fallback;
+			kind = ::Contacts.IntelKinds[kindID];
+			items = this.findNews(kind, _town);
+		}
+		if (items.len() == 0)
+			return null;
 		local def = this.getDef("Intel");
 		local mult = ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true);   // quoted from known traits (sweep 4)
+		// The least for one thing, an even step more for each further one. A single place (the scholar's legendary
+		// one) costs more the further it lies, as before.
+		local share = kind.Max > 1 ? (items.len() - 1) / (kind.Max - 1).tofloat() : ::Math.minf(1.0, items[0].Distance / kind.Radius.tofloat());
+		local crowns = (def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * mult;
+		return { Kind = kindID, Items = items, Crowns = (crowns / 10.0).tointeger() * 10 };
+	}
 
-		if ("Situations" in kind)
-			return this.findSituationNews(_c, _town, (def.CrownsMin * mult).tointeger());
-
-		local types = kind.Factions == null ? null : kind.Factions.map(@(_n) ::Const.FactionType[_n]);
-		local best = null;
-		local bestDist = 0;
+	// Camps (or a legendary place) you haven't found within reach, nearest first; roaming beast packs after them.
+	function findPlaces( _kind, _town )
+	{
+		local types = _kind.Places == null ? null : _kind.Places.map(@(_n) ::Const.FactionType[_n]);
+		local found = [];
 		foreach (loc in ::World.EntityManager.getLocations())
 		{
 			if (::MSU.isNull(loc) || !loc.isAlive() || loc.isDiscovered())
 				continue;
 			if (loc.isLocationType(::Const.World.LocationType.Settlement) || loc.isLocationType(::Const.World.LocationType.AttachedLocation))
 				continue;
-			if ("UniqueOnly" in kind)
-			{
-				if (!loc.isLocationType(::Const.World.LocationType.Unique))
-					continue;
-			}
-			else
+			local unique = loc.isLocationType(::Const.World.LocationType.Unique);
+			if (("UniqueOnly" in _kind) != unique)
+				continue;   // legendary places are the scholar's alone (a nomad-held one isn't a hideout)
+			if (!unique)
 			{
 				local f = ::World.FactionManager.getFaction(loc.getFaction());
 				if (f == null || types.find(f.getType()) == null)
 					continue;
 			}
 			local d = loc.getTile().getDistanceTo(_town.getTile());
-			if (d > kind.Radius || (best != null && d >= bestDist))
-				continue;
-			best = loc;
-			bestDist = d;
+			if (d <= _kind.Radius)
+				found.push({ Location = loc, Distance = d, IsParty = false });
 		}
-		// Council bug B3: vanilla has no beast camps; beasts roam as parties. Kinds that include beasts also
-		// consider the nearest roaming beast pack (told as a direction; packs move).
-		local party = null;
+		// Council bug B3: vanilla has no beast camps; beasts roam as parties. Kinds that include beasts also tell of
+		// roaming packs (told as last seen; packs move), after the camps.
 		if (types != null && types.find(::Const.FactionType.Beasts) != null)
 		{
 			local beasts = ::World.FactionManager.getFactionOfType(::Const.FactionType.Beasts);
@@ -554,73 +586,114 @@
 					if (::MSU.isNull(u) || !u.isAlive())
 						continue;
 					local d = u.getTile().getDistanceTo(_town.getTile());
-					if (d > kind.Radius || (best != null && d >= bestDist))
-						continue;
-					best = u;
-					bestDist = d;
-					party = u;
+					if (d <= _kind.Radius)
+						found.push({ Location = u, Distance = d, IsParty = true });
 				}
 			}
 		}
-		if (best == null)
-			return null;
-		local share = ::Math.minf(1.0, bestDist / kind.Radius.tofloat());
-		local crowns = (def.CrownsMin + share * (def.CrownsMax - def.CrownsMin)) * mult;
-		return { Location = best, Distance = bestDist, Crowns = (crowns / 10.0).tointeger() * 10, IsParty = party != null && party == best };
+		found.sort(function( _a, _b ) {
+			if (_a.IsParty != _b.IsParty)
+				return _a.IsParty ? 1 : -1;
+			return _a.Distance <=> _b.Distance;
+		});
+		return found.len() > _kind.Max ? found.slice(0, _kind.Max) : found;
 	}
 
-	// Guildmaster: news of situations in towns where their trade partners live.
-	function findSituationNews( _c, _town, _crowns )
+	// News of the towns within reach (not this one: you can see what's happening here), from the situations of the
+	// kind's line, nearest first and one per town before a second from the same town. News told in the last
+	// IntelNewsDays isn't sold again.
+	function findNews( _kind, _town )
 	{
-		local m = ::Contacts.Manager;
-		local towns = {};
-		foreach (l in m.getLinksOf(_c.UID))
+		local told = this.newsTold();
+		local today = this.today();
+		local found = [];
+		foreach (s in ::World.EntityManager.getSettlements())
 		{
-			local other = m.getContact(m.otherEnd(l, _c.UID));
-			if (other == null || other.HomeID == -1 || other.HomeID == _town.getID())
+			if (!::Contacts.Manager.isAlive(s) || s.getID() == _town.getID())
 				continue;
-			local s = ::World.getEntityByID(other.HomeID);
-			if (m.isAlive(s) && s.getSituations().len() != 0)
-				towns[s.getID()] <- s;
+			local d = s.getTile().getDistanceTo(_town.getTile());
+			if (d > _kind.Radius)
+				continue;
+			local seen = {};
+			foreach (sit in s.getSituations())
+			{
+				local id = sit.getID();
+				local short = id.find("situation.") == 0 ? id.slice(10) : id;
+				if (_kind.News.find(short) == null || (id in seen))
+					continue;
+				seen[id] <- true;   // a stacked situation once
+				local key = "n" + s.getID() + ":" + id;
+				if ((key in told) && today - told[key] < ::Contacts.Config.IntelNewsDays)
+					continue;
+				found.push({ Town = s, Situation = sit, Key = key, Distance = d });
+			}
 		}
-		if (towns.len() == 0)
-			return null;
-		local list = [];
-		foreach (s in towns)
-			list.push(s);
-		return { Towns = list, Crowns = _crowns };
+		found.sort(@(_a, _b) _a.Distance <=> _b.Distance);
+		local ret = [];
+		local towns = {};
+		foreach (x in found)
+		{
+			if (ret.len() < _kind.Max && !(x.Town.getID() in towns))
+			{
+				ret.push(x);
+				towns[x.Town.getID()] <- true;
+			}
+		}
+		foreach (x in found)
+		{
+			if (ret.len() < _kind.Max && ret.find(x) == null)
+				ret.push(x);
+		}
+		return ret;
+	}
+
+	function newsTold()
+	{
+		local s = ::Contacts.Manager.State;
+		if (!("IntelNewsTold" in s) || s.IntelNewsTold == null)
+			s.IntelNewsTold <- {};
+		return s.IntelNewsTold;
+	}
+
+	// "far, to the north-west of Lydersted": vanilla's six distance words spread over 100 tiles (Intel's news reach).
+	function whereFrom( _town, _tile, _dist )
+	{
+		local words = ::Const.Strings.Distance;
+		local dist = words[::Math.min(words.len() - 1, (_dist / 100.0 * (words.len() - 1)).tointeger())];
+		return dist + ", to the " + ::Const.Strings.Direction8[_town.getTile().getDirection8To(_tile)] + " of " + _town.getName();
 	}
 
 	function doIntel( _c, _town, _st, _res )
 	{
 		local t = _st.Target;
-		if ("Towns" in t)
+		local kind = ::Contacts.IntelKinds[t.Kind];
+		local told = this.newsTold();
+		local marked = 0;
+		foreach (x in t.Items)
 		{
-			_res.Text = _c.Name + " shares the latest news from their trading partners.";
-			foreach (s in t.Towns)
+			if ("Town" in x)
 			{
-				foreach (sit in s.getSituations())
-					_res.List.push({ id = 10, icon = sit.getIcon(), text = s.getName() + ": " + ::Contacts.Contracts.getM(sit, "Name", sit.getID()) });   // not Reforged's "(xN)" name (sweep 4)
+				told[x.Key] <- this.today();
+				local name = ::Contacts.UI.plainText(::Contacts.Contracts.getM(x.Situation, "Name", x.Situation.getID()));   // not Reforged's "(xN)" name (sweep 4)
+				local desc = ::Contacts.UI.plainText(::Contacts.Contracts.getM(x.Situation, "Description", ""));
+				_res.List.push({ id = 10, icon = x.Situation.getIcon(), text = format("%s (%s): %s%s", x.Town.getName(),
+					this.whereFrom(_town, x.Town.getTile(), x.Distance), name, desc == "" ? "" : ". " + desc) });
+				continue;
 			}
-			return;
+			local loc = x.Location;
+			local name = ::Contacts.UI.plainText(loc.getName());
+			::World.uncoverFogOfWar(loc.getTile().Pos, 500.0);
+			if (x.IsParty)
+			{
+				_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Last seen: " + name + " (" + this.whereFrom(_town, loc.getTile(), x.Distance) + "). Packs move, so don't dawdle." });
+				continue;
+			}
+			loc.setDiscovered(true);
+			marked++;
+			_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Marked on your map: " + name + " (" + this.whereFrom(_town, loc.getTile(), x.Distance) + ")" });
 		}
-
-		local loc = t.Location;
-		local dir = ::Const.Strings.Direction8[_town.getTile().getDirection8To(loc.getTile())];
-		local words = ::Const.Strings.Distance;
-		local dist = words[::Math.min(words.len() - 1, (t.Distance / 30.0 * (words.len() - 1)).tointeger())];
-		::World.uncoverFogOfWar(loc.getTile().Pos, 500.0);
-		if (("IsParty" in t) && t.IsParty)
-		{
-			_res.Text = format("%s has heard the farmers talk: %s roam %s, to the %s of %s. Packs move, so don't dawdle.",
-				_c.Name, ::Contacts.UI.plainText(loc.getName()), dist, dir, _town.getName());
-			_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Last seen: " + ::Contacts.UI.plainText(loc.getName()) + " (" + dir + " of " + _town.getName() + ")" });
-			return;
-		}
-		loc.setDiscovered(true);
-		_res.Text = format("%s lowers their voice. A place called %s lies %s, to the %s of %s. Few people know it's there. It is now marked on your map.",
-			_c.Name, ::Contacts.UI.plainText(loc.getName()), dist, dir, _town.getName());
-		_res.List.push({ id = 10, icon = "ui/icons/vision.png", text = "Revealed: " + ::Contacts.UI.plainText(loc.getName()) + " (" + dir + " of " + _town.getName() + ")" });
+		::Contacts.Manager.trimTable(told, 60);
+		_res.Text = format(kind.Say, _c.Name) + (marked > 0 ? (marked == 1 ? " The place is now marked on your map." : " The places are now marked on your map.") : "");
 	}
 
 	function withArticle( _name )
