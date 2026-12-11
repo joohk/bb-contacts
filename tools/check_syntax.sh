@@ -38,5 +38,10 @@ fi
 if hits="$(grep -rnE '\.keys\(\)|\.values\(\)|(^|[^.A-Za-z_])(startswith|endswith)\(' "$REPO/mod" --include='*.nut')"; then
   echo "FAIL Squirrel 3.2-only calls (the game runs 3.0.4):"; echo "$hits" | sed "s|$REPO/|    |"; fail=$((fail+1))
 fi
+# In 3.0.4 append, push, extend, insert, reverse, sort, resize, clear, apply and rawset return null (3.2 returns the array), so their
+# result must never be used as a value (sweep 5: extend's result broke every trade screen in 0.19.3).
+if hits="$(grep -rnE '(return[[:space:]]+|[=(,][[:space:]]*)[A-Za-z_:][A-Za-z0-9_.:]*(\[[^]]*\])*(\([^()]*\))?\.(extend|append|push|insert|reverse|sort|resize|clear|apply|rawset)\(' "$REPO/mod" --include='*.nut')"; then
+  echo "FAIL array call whose result is used (null in the game's Squirrel 3.0.4):"; echo "$hits" | sed "s|$REPO/|    |"; fail=$((fail+1))
+fi
 echo "checked $n files, $fail failed"
 [ "$fail" -eq 0 ]

@@ -536,10 +536,15 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		return false;
 	}
 
-	// A loved gift worth showing off adds +2 Influence first (sweep 4: the give tooltips left it out).
-	function showOffRaw( _o, _item )
+	// A loved gift worth showing off adds +2 Influence first (sweep 4: the give tooltips left it out), then the
+	// given raws. Sweep 5: built with push, never extend's return value: in the game's Squirrel 3.0.4 extend
+	// returns null, which broke every trade screen.
+	function showOffRaw( _o, _item, _rest )
 	{
-		return _o.Shown == "love" && _item.getValue() >= ::Contacts.Config.Stash.ShowOffValue ? [2.0] : [];
+		local r = _o.Shown == "love" && _item.getValue() >= ::Contacts.Config.Stash.ShowOffValue ? [2.0] : [];
+		foreach (x in _rest)
+			r.push(x);
+		return r;
 	}
 
 	// One line per kind: what a sale pays and what a gift earns (or the paper's role).
@@ -553,7 +558,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		if (o.SellCrowns > 0)
 			parts.push(format("they'd pay %s%d crowns each", this.pricesVary(_c, _g) ? "up to " : "", o.SellCrowns));
 		parts.push(::Contacts.Stash.shownTasteText(o.Shown).tolower());
-		local inf = (::Contacts.Trade.scaledRun(_c, this.showOffRaw(o, _g.Items[0]).extend([o.GiveInfluence])) + 0.5).tointeger();
+		local inf = (::Contacts.Trade.scaledRun(_c, this.showOffRaw(o, _g.Items[0], [o.GiveInfluence])) + 0.5).tointeger();
 		if (inf > 0)
 			parts.push(format("Influence +%d each if given", inf));   // bug sweep 2: no "+0"
 		return parts.reduce(@(_a, _b) _a + "; " + _b);
@@ -611,8 +616,8 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		local giveFavorAll = T.giftFavor(c, g.Items, o.Shown);
 		local share = ::Contacts.Config.Trade.PartsSellInfluenceShare;
 		local rawsAll = g.Items.map(@(_x) T.partPoints(c, _x));
-		local infOne = (T.scaledRun(c, this.showOffRaw(o, it).extend([T.partPoints(c, it)])) + 0.5).tointeger();
-		local infAll = (T.scaledRun(c, this.showOffRaw(o, it).extend(rawsAll)) + 0.5).tointeger();
+		local infOne = (T.scaledRun(c, this.showOffRaw(o, it, [T.partPoints(c, it)])) + 0.5).tointeger();
+		local infAll = (T.scaledRun(c, this.showOffRaw(o, it, rawsAll)) + 0.5).tointeger();
 		local sellInfOne = (T.scaledRun(c, [T.partPoints(c, it) * share]) + 0.5).tointeger();
 		local sellInfAll = (T.scaledRun(c, rawsAll.map(@(_r) _r * share)) + 0.5).tointeger();
 		local crownsAll = 0;

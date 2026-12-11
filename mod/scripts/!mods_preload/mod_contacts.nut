@@ -1,6 +1,6 @@
 ::Contacts <- {
 	ID = "mod_contacts",
-	Version = "0.19.3",
+	Version = "0.19.4",
 	Name = "Contacts",
 	LogPrefix = "[Contacts] "
 };
