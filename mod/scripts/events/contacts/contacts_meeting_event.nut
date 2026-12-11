@@ -560,7 +560,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		parts.push(::Contacts.Stash.shownTasteText(o.Shown).tolower());
 		local inf = (::Contacts.Trade.scaledRun(_c, this.showOffRaw(o, _g.Items[0], [o.GiveInfluence])) + 0.5).tointeger();
 		if (inf > 0)
-			parts.push(format("Influence +%d each if given", inf));   // bug sweep 2: no "+0"
+			parts.push(format("Influence +%d for one if given", inf));   // bug sweep 2: no "+0"; sweep 5: a show-off counts once per gift
 		return parts.reduce(@(_a, _b) _a + "; " + _b);
 	}
 
@@ -597,6 +597,11 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 		{
 			// Papers and heirlooms keep their own actions (give back, show the liege, sell to a rival).
 			local isDoc = ::Contacts.Documents.isDocument(it);
+			// Looking it over with them is what shows the link behind their interest (sweep 5: opening the page did).
+			if (isDoc)
+				::Contacts.Documents.roleFor(c, it, true);
+			else
+				::Contacts.Heirlooms.roleFor(c, it, true);
 			local hint = isDoc ? ::Contacts.Documents.roleText(g.Special, it) : ::Contacts.Heirlooms.roleText(g.Special);
 			items.push({ id = 50, icon = "ui/items/" + it.getIcon(), text = (g.Name) + ": " + ui.colorize(hint, ::Const.UI.Color.PositiveEventValue) });
 			this.addList("What it means to them", items);
@@ -631,7 +636,7 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 			items.push({ id = 51, icon = "ui/icons/asset_money.png", text = "They won't buy this, but they'd take it as a gift" });
 		items.push({ id = 52, icon = "ui/icons/relations.png", text = (n == 1 ? format("Give: Favor +%d", (giveFavor1 + 0.5).tointeger())
 			: format("Give: Favor +%d for one, +%d for all", (giveFavor1 + 0.5).tointeger(), (giveFavorAll + 0.5).tointeger()))
-			+ (infOne > 0 ? format("; Influence +%d each", infOne) : "") });
+			+ (infOne > 0 ? (n == 1 ? format("; Influence +%d", infOne) : format("; Influence +%d for one, +%d for all", infOne, infAll)) : "") });
 		if (::Contacts.Life.hasWant(c) && c.Want.Type == "items" && ("ItemID" in c.Want) && c.Want.ItemID == it.getID())
 			items.push({ id = 55, icon = ::Contacts.Icons.Want, text = format("They asked you for %s: hand them over from their page to fulfil the want", (::Contacts.UI.counted(c.Want.Count, g.Name))) });
 		if (T.relevance(c) > 1.0 && infOne > 0)

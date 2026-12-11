@@ -199,7 +199,7 @@
 	// ---------------------------------------------------------------- who wants it
 	// "author" (it's theirs, or their predecessor's), "liege" (a writ, to the issuer's lord), "buyer" (a rival, a house
 	// at war with the author's, a thief-taker for ledgers), or null.
-	function roleFor( _c, _item )
+	function roleFor( _c, _item, _reveal = false )
 	{
 		local m = ::Contacts.Manager;
 		local f = _item.getFlags();
@@ -222,16 +222,18 @@
 		// issuers carry the town's own faction, so no lord ever matched, and the south has no lords).
 		if (kind == "writ" && ruler && ["lord", "vizier"].find(author.Archetype) == null && this.isLiegeOf(_c, author))
 			return "liege";
-		// A role that rests on a link shows the link: the contact tells you why they want the paper, and the link is
-		// known from then on (sweep 4: the trade screen showed hidden links without saying so).
+		// A role that rests on a link shows the link: when the paper is looked over on their page, the contact tells you
+		// why they want it, and the link is known from then on (sweep 4; sweep 5: only then, not on every visit).
 		if (kind == "dispatch" && score >= 20 && _c.FactionID == author.FactionID)
 		{
-			m.State.Links[k].Known = true;
+			if (_reveal)
+				m.State.Links[k].Known = true;
 			return "author";   // kin or an ally in the same house takes it back for them
 		}
 		if (score <= -20)
 		{
-			m.State.Links[k].Known = true;
+			if (_reveal)
+				m.State.Links[k].Known = true;
 			return "buyer";
 		}
 		if (kind == "ledger" && _c.Archetype == "thieftaker")
@@ -574,7 +576,7 @@
 		return null;
 	}
 
-	function roleFor( _c, _item )
+	function roleFor( _c, _item, _reveal = false )
 	{
 		local owner = this.ownerOf(_item);
 		if (owner == null)
@@ -585,7 +587,8 @@
 		local k = m.linkKey(_c.UID, owner.UID);
 		if (!(k in m.State.Links) || m.State.Links[k].Score > -20)
 			return null;
-		m.State.Links[k].Known = true;   // their interest shows the rivalry (sweep 4)
+		if (_reveal)
+			m.State.Links[k].Known = true;   // their interest shows the rivalry when it's looked over (sweep 4, sweep 5)
 		return "rival";
 	}
 
@@ -603,6 +606,7 @@
 		::World.Assets.getStash().remove(_item);
 		local res = { Text = format("%s holds %s for a long time without a word. When they finally look up, their eyes are wet. \"My father's. I never thought I'd see it again.\"", _c.Name, this.ref(name)), List = [] };
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You return " + this.ref(name) });
+		local pre = { Favor = _c.Favor, Influence = _c.Influence };   // before the return's own extras (sweep 5)
 		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		m.addFavor(_c.UID, cfg.ReturnExtraFavor, "heirloom returned", true);
@@ -610,7 +614,7 @@
 		m.Report = outerReport;
 		m.addInfluence(_c.UID, cfg.ReturnExtraInfluence, "heirloom returned");
 		if (::Contacts.Life.hasWant(_c) && _c.Want.Type == "heirloom")
-			res.List.extend(::Contacts.Life.fulfillWant(_c, "you brought back " + this.ref(name), ::Contacts.UI.changeLines(report), true));
+			res.List.extend(::Contacts.Life.fulfillWant(_c, "you brought back " + this.ref(name), ::Contacts.UI.changeLines(report), true, pre));
 		else
 		{
 			m.remember(_c, "Brought back " + this.ref(name), cfg.ReturnExtraFavor);

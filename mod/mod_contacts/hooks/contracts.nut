@@ -195,3 +195,35 @@
 		::Contacts.safeCall("delivery recipient", @() ::Contacts.Contracts.fixRecipient(self));
 	}
 });
+
+// Sweep 5: "All is lost" in Drive Away Barbarians' revenge kills the employer with a bare roster removal, which skipped
+// the death's bookkeeping, and a town extra (a drillmaster) was lost for good. Run it after vanilla's option, when the
+// active contract is already finished, so nothing moves the contract to the heir first.
+::Contacts.HooksMod.hook("scripts/contracts/contracts/drive_away_barbarians_contract", function(q) {
+	q.createScreens = @(__original) function()
+	{
+		__original();
+		local wrap = function( _orig )
+		{
+			return function()
+			{
+				local c = null;
+				local town = "their town";
+				try { c = ::Contacts.Manager.getContactByEntity(::Tactical.getEntityByID(this.Contract.m.EmployerID)); } catch (x) {}
+				try { town = this.Contract.m.Home.getName(); } catch (x) {}
+				local ret = _orig.call(this);
+				if (c != null)
+				{
+					local uid = c.UID;
+					local cause = "was killed when barbarians sacked " + town;
+					::Contacts.safeCall("barbarian revenge death", @() ::Contacts.Life.onKilledByScript(uid, cause));
+				}
+				return ret;
+			};
+		};
+		foreach (s in this.m.Screens)
+			if (s.ID == "Revenge3")
+				foreach (o in s.Options)
+					o.getResult = wrap(o.getResult);
+	}
+});

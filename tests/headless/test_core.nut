@@ -37,6 +37,12 @@ check("ally ripple +3.5", m.getContact(2).Favor == 3.5);
 check("enemy ripple -3", m.getContact(3).Favor == -3.0);
 check("unlinked untouched", m.getContact(4).Favor == 0.0);
 check("standing faction 2", m.getStanding(m.getContact(3)) == -3.0 + 0.5 * 20.0);
+// Sweep 5: a hidden Hardliner or Turncoat doesn't show through Standing; a known one does.
+m.getContact(3).Traits = [{ ID = "turncoat", Known = false, Param = -1 }];
+check("sweep 5: hidden turncoat leaves Standing alone", m.getStanding(m.getContact(3)) == -3.0 + 0.5 * 20.0);
+m.getContact(3).Traits = [{ ID = "turncoat", Known = true, Param = -1 }];
+check("sweep 5: known turncoat halves the weight", m.getStanding(m.getContact(3)) == -3.0 + 0.25 * 20.0);
+m.getContact(3).Traits = [];
 check("label", m.getFavorLabel(100.0) == "Allied" && m.getFavorLabel(-100.0) == "Hostile");
 
 // --- outcome classification

@@ -427,6 +427,15 @@
 				foreach (sit in town.getSituations())
 					if (sit.getID() == "situation.contacts_summons" && ::Contacts.Contracts.getM(sit, "ContactName", "") == old) sit.setContact(_c);
 		}
+		// Their Patronage and Word situations carry the name too, in any town of the house, and Word stacks (sweep 5).
+		foreach (town in ::World.EntityManager.getSettlements())
+			foreach (sit in town.getSituations())
+				if ((sit.getID() == "situation.contacts_patronage" || sit.getID() == "situation.contacts_recruits")
+					&& ::Contacts.Contracts.getM(sit, "PatronUID", -1) == _c.UID)
+				{
+					sit.m.PatronName = _c.Name;
+					sit.updateText();
+				}
 		_c.InfluenceBase = ::Math.minf(100.0, _c.InfluenceBase + 10.0);
 		foreach (l in m.getLinksOf(_c.UID))
 		{

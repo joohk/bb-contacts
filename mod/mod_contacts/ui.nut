@@ -409,7 +409,12 @@
 		if (t != null && t.UID != c.UID)
 		{
 			local k = m.linkKey(c.UID, t.UID);
-			local rel = (k in m.State.Links) ? " (" + m.linkKind(m.State.Links[k].Score) + " of " + c.Name + ")" : "";
+			local rel = "";
+			if (k in m.State.Links)
+			{
+				m.State.Links[k].Known = true;   // shown here, so known from now on, as papers do (sweep 5)
+				rel = " (" + m.linkKind(m.State.Links[k].Score) + " of " + c.Name + ")";
+			}
 			ret += "\nAgainst: " + ::Contacts.Mod.Tooltips.parseString("[" + t.Name + "|Contact+" + t.UID + "]") + rel + ". They will not forget it.";
 		}
 		foreach (t in c.Traits)

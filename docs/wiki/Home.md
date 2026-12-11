@@ -6,7 +6,7 @@ It is inspired by the contacts system of *Star Traders: Frontiers*, rebuilt on B
 
 **[Download the latest release](https://github.com/joohk/bb-contacts/releases/latest)** · [Install](Getting-Started.md#install) · [Every feature](Features.md) · [FAQ](FAQ.md) · [Report a bug](https://github.com/joohk/bb-contacts/issues)
 
-Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.19.4.
+Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.19.5.
 
 ![A contact's page: who they are, what they think of you, and what they want](images/contact-page.jpg)
 
@@ -69,7 +69,7 @@ flowchart LR
 
 | | |
 |---|---|
-| **Version** | 0.19.4 ([what's new](Changelog.md)) |
+| **Version** | 0.19.5 ([what's new](Changelog.md)) |
 | **Requires** | Battle Brothers 1.5.2 with the Reforged stack (MSU, Modern Hooks, Reforged 0.9.3+) |
 | **Get it** | [Latest release](https://github.com/joohk/bb-contacts/releases/latest) (`mod_contacts.zip`); install steps in [Getting Started](Getting-Started.md#install) |
 | **Saves** | Safe to add to a running campaign; everything is saved with the game |

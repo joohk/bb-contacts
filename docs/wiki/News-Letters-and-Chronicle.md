@@ -30,7 +30,7 @@ Letters ride vanilla's own news system: they're saved with the game, and arrive 
 
 ## Summons
 
-Someone at Favor 30+ who wants something may **send for you**: an **"X Awaits You"** situation appears in their town for 5–7 days. Walk in while it lasts and their page opens at once (+3 Favor for coming). Miss it and they find another company (−2).
+Someone at Favor 30+ who wants something may **send for you**: an **"X Awaits You"** situation appears in their town for 5–7 days. Walk in while it lasts and their page opens at once (+3 Favor for coming). Miss it and they hold it against you (−2), though what they wanted still stands until its deadline.
 
 ## The Chronicle
 
@@ -74,7 +74,7 @@ In vanilla, many tavern rumors say nothing. Here a rumor is usually **real infor
 - a paid round opens with "X's people at the bar make room for your company, and tongues loosen."
 - every rumor is one step more detailed
 - a paid rumor is always real when there's anything to tell
-- rumors reach 8 tiles further
+- rumors reach 16 tiles further
 - hidden contacts are named at the first paid round
 
 ## The witness bridge

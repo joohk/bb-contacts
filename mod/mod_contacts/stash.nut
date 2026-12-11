@@ -408,6 +408,7 @@
 		local m = ::Contacts.Manager;
 		local res = { Text = "", List = [] };
 		local extra = [];
+		local pre = null;   // set where a hand-over adds its own extras before the want's reward (sweep 5)
 		local how = "";
 		switch (w.Type)
 		{
@@ -463,6 +464,7 @@
 				}
 				res.Text = format("%s sees the supplies unloaded with their own eyes. By nightfall the whole town knows who brought them, and %s makes sure they know who asked.", _c.Name, _c.Name);
 				how = "you brought the supplies " + (_town == null ? "their town" : _town.getName()) + " needed";
+				pre = { Favor = _c.Favor, Influence = _c.Influence };   // before the supplies' own Influence (sweep 5)
 				local inf0 = _c.Influence;
 				m.addInfluence(_c.UID, this.cfg().SupplyInfluence, "brought supplies");
 				local gainedInf = ((_c.Influence - inf0) + 0.5).tointeger();
@@ -482,7 +484,7 @@
 					extra.push({ id = 15, icon = "ui/icons/special.png", text = home.getName() + " recovers sooner than expected" });
 				}
 		}
-		res.List.extend(::Contacts.Life.fulfillWant(_c, how, extra, true));
+		res.List.extend(::Contacts.Life.fulfillWant(_c, how, extra, true, pre));
 		return res;
 	}
 

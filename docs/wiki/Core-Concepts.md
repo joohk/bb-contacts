@@ -61,7 +61,7 @@ Hardliners weigh the faction more (×1.3), turncoats less (×0.5). Standing gate
 ## Known and hidden
 
 - **Contacts start unknown.** Walking into a town meets its public figures: lords, elders, viziers, castellans, priors, guildmasters and drillmasters. **Fences, thief-takers, huntmasters, herbalists and scholars work out of sight** (the town's Contacts dialog says how many): you meet them through an introduction, by taking their contract, by letter, by following a [tavern trail](News-Letters-and-Chronicle.md#tavern-talk), from a gang ledger found on a bandit, or through a recruit who knows them. Your [origin](People-You-Bring.md#origin-networks) may start you with a few acquaintances.
-- **Traits start hidden.** You learn them from your first success for someone, a want fulfilled, a gift they love or refuse, a private job, a historian or monk in your company, or an intrigue you won against them.
+- **Traits start hidden.** You learn them from your first success for someone, a want fulfilled, a gift they love, like or refuse, a sale to them (or their refusing to buy), a private job, a historian or monk in your company, or an intrigue you won against them. Some show themselves when they make a difference: a service whose price a hidden trait changed, a pinnacle service, recruits from a trait's own circle, or a house's heraldry sold in the town of a lord who hates that house.
 
 ## Links and ripple
 

@@ -231,7 +231,7 @@
 		::Contacts.safeCall("summons", @() ::Contacts.Summons.clear(_c));
 	}
 
-	function fulfillWant( _c, _how, _extra = null, _inDialog = false )
+	function fulfillWant( _c, _how, _extra = null, _inDialog = false, _pre = null )
 	{
 		local m = ::Contacts.Manager;
 		local r = this.cfg().WantReward;
@@ -239,7 +239,9 @@
 		_c.Want = null;
 		::Contacts.safeCall("summons", @() ::Contacts.Summons.clear(_c));
 		local outer = m.Report;   // review fix: a battle's resolve may be collecting its own report around this
-		local pre = { Favor = _c.Favor, Influence = _c.Influence };   // the arc thresholds are read before this want's reward (sweep 4)
+		// The arc thresholds are read before this want's reward (sweep 4), including the extras a caller added first
+		// (sweep 5: an heirloom's return and supplies' Influence).
+		local pre = _pre != null ? _pre : { Favor = _c.Favor, Influence = _c.Influence };
 		m.Report = [];
 		m.addFavor(_c.UID, r.Favor, "want fulfilled", true);
 		local report = m.Report;
@@ -286,11 +288,15 @@
 				local type = c.Want.Type;
 				local target = ("Target" in c.Want) ? ::World.getEntityByID(c.Want.Target) : null;
 				local undone = type == "heirloom" || ((type == "clear" || type == "champion") && !::MSU.isNull(target) && target.isAlive());
+				local seen = type == "heirloom" && ("Seen" in c.Want);
 				c.Want = null;
 				::Contacts.Arcs.onWantExpired(c, arcStep);
 				if (!c.Known)
 					continue;   // they never asked the company: nothing to hold against it (decided after sweep 3)
-				if (undone || !::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
+				// Nobody else did it when it's still undone, so the memory says what's true (sweep 5).
+				if (undone)
+					::Contacts.Manager.remember(c, seen ? "Heard you had their family's heirloom, and it never came home" : "Gave up waiting on you", 0.0);
+				else if (!::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
 					::Contacts.Manager.remember(c, "Found someone else for what they needed", 0.0);
 			}
 		}
@@ -437,17 +443,54 @@
 		local f = ::World.FactionManager.getFaction(c.FactionID);
 		if (e == null || f == null)
 			return null;
+		::Contacts.Debug.log("Death: " + c.Name + " " + _cause);
+		f.getRoster().remove(e);
+		return this.afterDeath(c, f, _cause);
+	}
+
+	// Vanilla's own script removed a contact's character: "All is lost" in Drive Away Barbarians' revenge has the
+	// barbarians kill the employer with a bare roster removal. Run the death's bookkeeping after the fact (heir,
+	// letter, mourning, open offers), and replace a town extra, since extras are only made at world generation and the
+	// town would lose its drillmaster for good (sweep 5).
+	function onKilledByScript( _uid, _cause )
+	{
+		local m = ::Contacts.Manager;
+		local c = m.getContact(_uid);
+		local f = c == null ? null : ::World.FactionManager.getFaction(c.FactionID);
+		if (f == null)
+			return;
+		foreach (e in f.getRoster().getAll())
+			if (e.getFlags().get("Contacts.UID") == _uid)
+				return;   // still in the roster: nothing happened to them
+		::Contacts.Debug.log("Death (by script): " + c.Name + " " + _cause);
+		if (!c.IsExtra)
+		{
+			this.afterDeath(c, f, _cause);
+			return;
+		}
+		local town = this.getHome(c);
+		local archetype = c.Archetype;
+		f.onUpdateRoster();   // the record goes (syncFaction)
+		local host = town == null ? null : m.getExtraHost(town);
+		local next = host == null ? null : m.spawnExtra(town, host, archetype);
+		this.reassignContracts(_uid, next);   // their other open offers go to whoever takes the post (seen in game)
+	}
+
+	// Everything a death sets off once the character has left the roster (split out of killContact in sweep 5).
+	function afterDeath( _c, _f, _cause )
+	{
+		local m = ::Contacts.Manager;
+		local c = _c;
+		local uid = c.UID;
 		local name = c.Name;
 		local known = c.Known;
 		local where = ::Contacts.Debug.homeName(c);
 		local favor = c.Favor;
-		::Contacts.Debug.log("Death: " + name + " " + _cause);
-		f.getRoster().remove(e);
-		f.onUpdateRoster();
+		_f.onUpdateRoster();
 		local heir = null;
 		foreach (o in m.State.Contacts)
 		{
-			if (("PredecessorUID" in o) && o.PredecessorUID == _uid)
+			if (("PredecessorUID" in o) && o.PredecessorUID == uid)
 				heir = o;
 		}
 		if (heir != null)
@@ -460,10 +503,10 @@
 					delete heir.Want.Arc;    // the arc was the dead contact's own (Arcs.dropIfStale clears it)
 			}
 		}
-		this.reassignContracts(_uid, heir);
+		this.reassignContracts(uid, heir);
 		// Tied brothers mourn first, then their ties pass to the heir (bug sweep 2: the ties had already moved, so
 		// nobody mourned whenever there was an heir).
-		::Contacts.safeCall("tied brothers mourn", @() ::Contacts.People.onContactDied(_uid, name));
+		::Contacts.safeCall("tied brothers mourn", @() ::Contacts.People.onContactDied(uid, name));
 		::Contacts.safeCall("succession links", @() ::Contacts.Life.passOn(c, heir));
 		::Contacts.Chronicle.add({ K = "death", AN = name, AK = known, AP = ::Contacts.Manager.isPublic(c), B = heir == null ? -1 : heir.UID, S = c.HomeID, T = _cause });
 		// Slice 2c: the news comes as a letter (saved with the game), written by the heir when you know them. Before
@@ -474,7 +517,7 @@
 		if (c.Archetype == "lord")
 		{
 			local infl = c.Influence;
-			::Contacts.safeCall("succession", @() ::Contacts.Intrigue.onLordDied(name, infl, heir, _uid));   // pass 3c
+			::Contacts.safeCall("succession", @() ::Contacts.Intrigue.onLordDied(name, infl, heir, uid));   // pass 3c
 		}
 		return heir;
 	}

@@ -622,12 +622,13 @@
 		::Contacts.Debug.log(format("Influence %s%.1f -> %.1f for %s (%s)", _delta >= 0 ? "+" : "", _delta, c.Influence, c.Name, _reason));
 	}
 
-	// R3.2: Standing = Favor + w * (faction relation - 50), w modified by traits.
+	// R3.2: Standing = Favor + w * (faction relation - 50), w modified by traits the company knows (sweep 5: a hidden
+	// Hardliner or Turncoat showed through the Standing shown beside the exact Favor, and through every gate and sort).
 	function getStanding( _c )
 	{
 		local f = ::World.FactionManager.getFaction(_c.FactionID);
 		local relation = f == null ? 50.0 : f.getPlayerRelation();
-		local w = ::Contacts.Config.StandingFactionWeight * this.traitMult(_c, "FactionWeightMult");
+		local w = ::Contacts.Config.StandingFactionWeight * this.traitMult(_c, "FactionWeightMult", true);
 		return _c.Favor + w * (relation - 50.0);
 	}
 
