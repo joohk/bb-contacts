@@ -23,6 +23,40 @@
 		return (f != null && f.has("Contacts.Patron")) ? f.get("Contacts.Patron") : -1;
 	}
 
+	// Vanilla's rule (settlement.getContracts) for where an offer is listed: at its home, or, for a house's jobs, which
+	// have none, in every town of the house except the one the job is about.
+	function isOfferedIn( _contract, _town )
+	{
+		local home = _contract.getHome();
+		local origin = _contract.getOrigin();
+		local hid = ::MSU.isNull(home) ? -1 : home.getID();
+		local oid = ::MSU.isNull(origin) ? -1 : origin.getID();
+		local tid = _town.getID();
+		return (hid == -1 || hid == tid) && (oid != tid || oid == hid);
+	}
+
+	// Hardened lists only some of a town's offers (at most two in a northern fort). Work the player asked a contact for
+	// is always listed: it can't be taken otherwise, and it costs Favor when it runs out. _list: what the town shows.
+	function addAskedOffers( _town, _list )
+	{
+		foreach (fid in _town.getFactions())
+		{
+			local f = ::World.FactionManager.getFaction(fid);
+			if (f == null)
+				continue;
+			foreach (c in f.getContracts())
+			{
+				if (c.m.Flags == null || !(c.m.Flags.has("Contacts.Asked") || c.m.Flags.has("Contacts.AskedOnce")) || !this.isOfferedIn(c, _town))
+					continue;
+				local shown = false;
+				foreach (o in _list)
+					if (o.getID() == c.getID()) { shown = true; break; }
+				if (!shown)
+					_list.push(c);
+			}
+		}
+	}
+
 	function countOpenFor( _uid )
 	{
 		local n = 0;
@@ -483,6 +517,7 @@
 
 	function onAccepted( _contract )
 	{
+		::Contacts.Ranks.Clicked = -1;   // an attack called off earlier says nothing about this contract's fights
 		local c = ::Contacts.Manager.getContact(this.getPatronUID(_contract));
 		if (c == null)
 			return;

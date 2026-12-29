@@ -46,7 +46,21 @@ The Chronicle keeps track.
 Not finely yet. It has had balance passes with 200-day simulations and long test runs of the living world (up to 400 game days), which check that nothing collapses or runs away. The fine tuning waits for real playthroughs: [tell us](https://github.com/joohk/bb-contacts/issues) what feels too generous, too stingy or too chatty. The trading numbers are open for comment on the [trade and economy page](Trade-Economy-WIP.md); all the numbers are in `mod/mod_contacts/config.nut` and the module files.
 
 **Does it work with other mods?**
-It is built for the Reforged stack and changes no vanilla files, so mods that also use hooks usually get along with it. Other mods that rewrite the town screen, contracts or town situations heavily are the likeliest to clash. Tested so far with the Reforged stack only.
+It is built for the Reforged stack and changes no vanilla files, so mods that also use hooks usually get along with it. Other mods that rewrite the town screen, contracts or town situations heavily are the likeliest to clash. Tested with plain Reforged (0.9.3), and with a list of about 65 mods built on Reforged 0.10.0 and Hardened 1.28.0.
+
+**Does it work with Hardened?**
+Yes, from 0.21.0. Contacts loads after Hardened by itself and follows its rules where the two meet:
+
+| In the game | With Hardened |
+|---|---|
+| **Ranks** | Attacking a house or city-state costs your [ranks](Ranks.md) only if you chose the fight: you clicked to attack its people, or raided its own property (not a village's) without a contract. They go once the battle is over, so calling the attack off costs nothing. Contracts against it, or its patrols coming for you, cost only relation, which can still [lower a rank](Ranks.md#keeping-a-rank). |
+| **Asking for work** | Hardened lists only some of a town's offers. A job you asked a contact for is always on the list. |
+| **Rank 2 with a house** | The house keeps up to four contracts open for you, one more than for others. Each town lists only one or two of them. |
+| **Tavern talk** | As many rounds a day as Hardened allows (five, or ten with the Agent), with its count above the text. |
+| **Raiding farms and workshops** | The contacts of that town know who did it: −15 Favor with each of them. The contract to raze such a place, made to look like brigands did it, is the exception. |
+
+**And with Crock Pot?**
+Yes, from 0.21.0. Its small southern villages have village elders, who send southern recruits. These villages have no ranks; city-states do.
 
 **Does it slow the game down?**
 It keeps about 80 to 90 people and does most of its work once a day of game time, plus small checks when a battle ends or a contract finishes. It hasn't been profiled yet; tell us if you notice a hitch at the start of a day.

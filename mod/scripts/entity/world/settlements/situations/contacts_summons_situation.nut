@@ -61,4 +61,10 @@ this.contacts_summons_situation <- this.inherit("scripts/entity/world/settlement
 	{
 		return this.m.Name;
 	}
+
+	// Hardened adds "This situation has no effect" to situations that change no prices. This one tells you something.
+	function getTooltip()
+	{
+		return this.situation.getTooltip().filter(@(_, _e) !("text" in _e) || _e.text != "This situation has no effect");
+	}
 });

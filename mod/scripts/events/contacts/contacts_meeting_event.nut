@@ -143,7 +143,8 @@ this.contacts_meeting_event <- this.inherit("scripts/events/event", {
 	function setBanner( _c, _screen )
 	{
 		local f = ::World.FactionManager.getFaction(_c.FactionID);
-		if (f != null && (f.getType() == ::Const.FactionType.NobleHouse || f.getType() == ::Const.FactionType.OrientalCityState))
+		local kind = f == null ? null : ::Contacts.Manager.kindOf(f);
+		if (kind == ::Const.FactionType.NobleHouse || kind == ::Const.FactionType.OrientalCityState)
 			_screen.Banner = f.getUIBanner();
 	}
 

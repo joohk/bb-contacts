@@ -285,7 +285,7 @@
 				text = this.person(c) + " has sworn " + (("Value" in b) ? this.crowns(b.Value) : "good coin") + " " + this.danger("on your company's head") + ".";
 				if (("Hunter" in b) && b.Hunter != "")
 					text += " A blade called " + this.color(this.clean(b.Hunter), this.Cfg.Colors.Danger) + " carries the warrant"
-						+ ((("Company" in b) && b.Company != "") ? ", and the " + this.clean(b.Company) + " ride with them." : ".");
+						+ ((("Company" in b) && b.Company != "") ? ", and " + ::Contacts.Intrigue.company(this.clean(b.Company)) + " ride with them." : ".");
 				if (_x.Tier >= 2 && b.AttackDay > _x.Day)
 					text += " They'll come for you within " + this.days(b.AttackDay - _x.Day) + ".";
 			}
@@ -646,8 +646,8 @@
 		local rivals = ::Contacts.Intrigue.st().Rivals;
 		if (rivals.len() == 0)
 			return;
-		local r = rivals[0];
-		local name = this.danger("the " + this.clean(r.Name));
+		local r = ::Contacts.Intrigue.rival();
+		local name = this.danger(::Contacts.Intrigue.company(this.clean(r.Name)));
 		foreach (k, v in r.Ties)
 		{
 			local c = v < this.Cfg.RivalTie ? null : ::Contacts.Manager.getContact(k.slice(1).tointeger());
@@ -802,10 +802,21 @@
 
 	// The tavern hook: _vanilla is what vanilla (and Reforged) came up with, _last the rumor before it. Returns the
 	// rumor to show. Follows Reforged's guards: nothing new after three rounds, and the free rumor stays as it is.
+	// Hardened allows more rounds and puts "[Rumors Given: 1/5]" above the text without keeping that in LastRumor.
 	function onRumor( _tavern, _paid, _vanilla, _last )
 	{
-		if (_vanilla == null || _vanilla == _last || _tavern.m.RumorsGiven > 3 || ::Contacts.Manager.State == null)
+		if (_vanilla == null || _vanilla == _last || ::Contacts.Manager.State == null)
 			return _vanilla;
+		if (_tavern.m.RumorsGiven > ("HD_getMaximumRumors" in _tavern ? _tavern.HD_getMaximumRumors() : 3))
+			return _vanilla;
+		local head = "";
+		local kept = _tavern.m.LastRumor;
+		if (kept != "" && _vanilla.len() > kept.len() && _vanilla.slice(_vanilla.len() - kept.len()) == kept)
+		{
+			if (kept == _last)
+				return _vanilla;   // the same rumor again under a new heading
+			head = _vanilla.slice(0, _vanilla.len() - kept.len());
+		}
 		local town = _tavern.getSettlement();
 		if (::MSU.isNull(town))
 			return _vanilla;
@@ -823,6 +834,6 @@
 		local flag = ::Contacts.Contracts.getM(_tavern, "MV_LastRumorFlag", null);   // Modular Vanilla keeps the last rumor across saves
 		if (flag != null)
 			town.getFlags().set(flag, rumor);
-		return rumor;
+		return head + rumor;
 	}
 };

@@ -463,7 +463,8 @@
 		while (g[key].len() > 2)
 			g[key].remove(0);
 		local fname = ::Contacts.UI.plainText(f.getName());
-		local house = f.getType() == ::Const.FactionType.NobleHouse || f.getType() == ::Const.FactionType.OrientalCityState;
+		local kind = m.kindOf(f);
+		local house = kind == ::Const.FactionType.NobleHouse || kind == ::Const.FactionType.OrientalCityState;
 		::Contacts.Chronicle.add({ K = "custom", S = sid, T = fname + (house ? "'s men raided " : " raided ") + _s.getName() + "." });   // not "Orcs's men"
 		::Contacts.Debug.log("Raid: " + fname + " raided " + _s.getName());
 		// The town's most influential elder wants reprisal.

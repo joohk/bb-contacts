@@ -8,6 +8,10 @@
     left: 0.5rem;
     right: 0.5rem;
     bottom: 0;
+    /* Hardened centres the relations screen's own strip with these; our toolbar shares its class. */
+    width: 88rem;
+    transform: none;
+    display: block;
 }
 
 .contacts-ledger-screen .contacts-ledger-search

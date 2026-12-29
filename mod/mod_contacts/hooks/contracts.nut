@@ -157,6 +157,14 @@
 	{
 		if (::Contacts.Contracts.InRelationHook)
 			return __original(_r, _reason);
+		// With Hardened, clicking to attack an ally only makes them an enemy until you confirm or call it off, and costs
+		// nothing yet. The real loss comes when the fight starts, through here again with a smaller number.
+		if (_reason == "Attacked them" && _r < 0 && -_r == this.getPlayerRelation() && ("Hardened" in ::getroottable())
+			&& !(("HD_RelationAttackedThem" in ::Const.World.Assets) && _r == ::Const.World.Assets.HD_RelationAttackedThem))
+		{
+			::Contacts.Ranks.Clicked = this.getID();
+			return __original(_r, _reason);
+		}
 		// Writ (slice 2a): attacking the house's enemies costs no lasting relation with them.
 		local self = this;
 		local box = { Skip = false };

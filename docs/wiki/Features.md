@@ -177,7 +177,7 @@ Also:
 
 ## Settings and compatibility
 
-- **[Requirements](Getting-Started.md#install).** Battle Brothers with the Reforged stack: Modern Hooks, MSU and Reforged 0.9.3 or later.
+- **[Requirements](Getting-Started.md#install).** Battle Brothers with the Reforged stack: Modern Hooks, MSU and Reforged 0.9.3 or later. [Hardened and Crock Pot](FAQ.md) are supported.
 - **[Changes no game files](FAQ.md).** Everything goes through hooks, and the game's tooltips are extended, not replaced.
 - **[Safe to add to a campaign](FAQ.md).** Contacts are created the first time the world updates after loading; origin networks apply to new campaigns only.
 - **[Saved with the game](For-Modders.md#state-and-saving).** Contacts, wants, letters, feuds, ranks and the rest live in your save, and saves from older versions are updated when they load. Removing the mod from a campaign you've saved with isn't supported.

@@ -56,7 +56,7 @@ Intel is about **the enemy who dropped it**, and each kind of contact wants word
 | **Nomads** | desert nomads | vizier, thief-taker, guildmaster | ambushed trade routes, a raid, a siege |
 | **Barbarians** | northern barbarians | lord, castellan, thief-taker | ambushed trade routes, a raid, a siege |
 | **Greenskins** | orcs and goblins | lord, castellan | greenskins, a raid, a siege |
-| **The dead** | the undead: skeletons, wiedergänger, vampires, geists | prior, scholar | terrified villagers, abducted children, a siege |
+| **The dead** | the undead: skeletons, wiedergänger, vampires, geists, barrowkin | prior, scholar | terrified villagers, abducted children, a siege |
 | **Beasts** | beasts: wolves, webknechts, nachzehrers, unholds, lindwurms… | huntmaster, herbalist, village elder | unhold attacks, disappearing villagers, terrifying nightmares, abducted children, a hunting season, a siege |
 | **A house's soldiers** | a noble house's or city-state's troops | lords and viziers **of other houses** | a siege |
 | **Caravans and townsfolk** | caravans, militia, peasants | fence (stolen goods) | |

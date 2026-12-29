@@ -919,6 +919,17 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	R.Cfg.PaidChance = 100;
 	fence.Favor = 30.0;
 	check("D88 hook: a friend at the bar is the one who opens mouths", has(::Contacts.UI.plainText(R.onRumor(tavern, true, "vanilla", out)), "Sly's people at the bar make room"));
+	// Hardened: more rounds, and a heading that isn't part of LastRumor.
+	R.st().Heard = {};
+	tavern.HD_getMaximumRumors <- @() 5;
+	tavern.m.RumorsGiven = 5;
+	tavern.m.LastRumor = "vanilla";
+	local hd = R.onRumor(tavern, true, "[Rumors Given: 5/5]\nvanilla", out);
+	check("D88 Hardened: our rumor on the fifth round, under its heading", hd.find("[Rumors Given: 5/5]\n") == 0 && hd.find("vanilla") == null && tavern.m.LastRumor == hd.slice(20));
+	local again = "[Rumors Given: 5/5]\n" + tavern.m.LastRumor;
+	check("D88 Hardened: the same rumor again is left alone", R.onRumor(tavern, false, again, tavern.m.LastRumor) == again);
+	delete tavern.HD_getMaximumRumors;
+	tavern.m.RumorsGiven = 1;
 	fence.Favor = 0.0;
 	R.st().Heard = {};
 	foreach (c in m.State.Contacts)
@@ -1112,6 +1123,106 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	F.push(f, -20.0, -1);  // then two for B
 	F.push(f, -20.0, -1);
 	check("sweep 2: switching sides counts: you back the side you helped most", f.PlayerSide == -1);
+}
+
+// --- Hardened and Crock Pot (0.21.0)
+{
+	local T = ::Const.FactionType;
+	local fac = function( _type, _m = null ) { return { m = _m == null ? {} : _m, getType = @() _type }; };
+	local village = fac(T.OrientalCityState, { CP_VizierCount = 2 });
+	local city = fac(T.OrientalCityState);
+	check("Crock Pot's southern village is a village", m.kindOf(village) == T.Settlement && m.rosterArchetype(village) == "elder" && m.rosterSize(village) == 2);
+	check("a city-state is still one", m.kindOf(city) == T.OrientalCityState && m.rosterArchetype(city) == "vizier" && m.rosterSize(city) == 4);
+	check("no ranks from a village", !::Contacts.Ranks.isCityState(village) && ::Contacts.Ranks.ladderOf(village) == null && ::Contacts.Ranks.ladderOf(city) != null);
+
+	// Second contract: one more than the house keeps open for others.
+	check("vanilla: two contracts at rank 2", ::Contacts.Ranks.contractLimit(fac(T.NobleHouse)) == 2);
+	local hd = fac(T.NobleHouse);
+	hd.HD_getMaxConcurrentContracts <- @() 3;
+	check("Hardened: four contracts at rank 2", ::Contacts.Ranks.contractLimit(hd) == 4);
+
+	// The rival company's name.
+	local names = "MercenaryCompanyNames" in ::Const.Strings ? ::Const.Strings.MercenaryCompanyNames : null;
+	::Const.Strings.MercenaryCompanyNames <- ["%randomname%'s Fellowship"];
+	::Const.Strings.CharacterNames <- ["Ulf"];
+	if (!("String" in ::MSU)) ::MSU.String <- {};
+	local had = "replace" in ::MSU.String ? ::MSU.String.replace : null;
+	::MSU.String.replace <- function( _s, _a, _b ) { local i = _s.find(_a); return i == null ? _s : _s.slice(0, i) + _b + _s.slice(i + _a.len()); };
+	local st = ::Contacts.Intrigue.st();
+	local rivals = st.Rivals;
+	st.Rivals = [];
+	check("a company name template is filled in", ::Contacts.Intrigue.rival().Name == "Ulf's Fellowship");
+	st.Rivals = [{ Name = "%randomname%'s Watch", Ties = {} }];
+	check("a raw name from an older save is mended", ::Contacts.Intrigue.rival().Name == "Ulf's Watch");
+	st.Rivals = rivals;
+	if (names != null) ::Const.Strings.MercenaryCompanyNames = names;
+	if (had != null) ::MSU.String.replace = had;
+
+	// Asked-for work is always on the town's list; other hidden offers stay hidden.
+	local offer = function( _id, _asked, _home, _origin = null ) {
+		return { m = { Flags = { has = @(_f) _asked && _f == "Contacts.Asked" } }, getID = @() _id, getHome = @() _home == null ? null : { getID = @() _home }, getOrigin = @() _origin == null ? null : { getID = @() _origin } };
+	};
+	local a = offer(1, true, 5), b = offer(2, false, 5), c = offer(3, true, 6), d = offer(4, true, null), e = offer(5, true, 5), g = offer(6, true, null, 5);
+	local town = { getID = @() 5, getFactions = @() [1] };
+	local getFaction = ::World.FactionManager.getFaction;
+	::World.FactionManager.getFaction = function( _id ) { return { getContracts = @() [a, b, c, d, e, g] }; };
+	local shown = [e];
+	::Contacts.Contracts.addAskedOffers(town, shown);
+	::World.FactionManager.getFaction = getFaction;
+	// a: this town's; d: a house's job, listed in all its towns; not b (not asked for), c (another town's), g (about this town).
+	check("asked-for work is listed, once, where vanilla would list it", shown.len() == 3 && shown[0] == e && shown[1] == a && shown[2] == d);
+
+	// Ranks with Hardened: only a fight you chose costs them, and only once the battle is over.
+	local K = ::Contacts.Ranks, enemy = false, contract = null;
+	local house = { m = {}, getID = @() 1, getName = @() "House 1", getType = @() T.NobleHouse, isTemporaryEnemy = @() enemy };
+	local fm = ::World.FactionManager.getFaction, hadC = "Contracts" in ::World ? ::World.Contracts : null;
+	::World.FactionManager.getFaction = function( _id ) { return house; };
+	::World.Contracts <- { getActiveContract = @() contract };
+	local reconcile = K.reconcile;
+	K.reconcile = function() {};
+	::Hardened <- {};
+	K.setRank(house, 3);
+	K.beforeRelation(house, -5.0, "Attacked them");
+	K.afterBattle();
+	check("Hardened: their patrol came for you, no rank lost", K.get(1) == 3);
+	enemy = true; contract = {};
+	K.beforeRelation(house, -5.0, "Attacked them");
+	K.afterBattle();
+	check("Hardened: a contract sent you, no rank lost", K.get(1) == 3);
+	K.Clicked = 1;
+	K.beforeRelation(house, -5.0, "Attacked them");
+	check("Hardened: you chose it, but nothing changes before the battle is over", K.get(1) == 3);
+	K.afterBattle();
+	check("Hardened: you chose it, the rank is gone", K.get(1) == 0 && K.Clicked == -1);
+	delete getroottable().Hardened;
+	K.setRank(house, 3);
+	K.beforeRelation(house, -50.0, "Attacked them");
+	check("without Hardened a rank is lost at once, as before", K.get(1) == 0);
+	K.reconcile = reconcile;
+	::World.FactionManager.getFaction = fm;
+	if (hadC != null) ::World.Contracts = hadC; else delete ::World.Contracts;
+
+	// Whose raid was it?
+	local B = ::Contacts.Battle, kind = "isKindOf" in ::getroottable() ? ::isKindOf : null, hadC2 = "Contracts" in ::World ? ::World.Contracts : null;
+	::isKindOf <- function( _o, _k ) { return _o.kind == _k; };
+	::World.Contracts <- { getActiveContract = @() contract };
+	contract = null;
+	local farm = { kind = "attached_location", getSettlement = @() { getID = @() 5 } };
+	local snap = function( _allied ) { return { Parties = [{ Allied = _allied, IsLocation = true, Party = { get = @() farm } }] }; };
+	B.InPlayerBattle = true;
+	B.PendingSnap = snap(false);
+	check("the company raided this town's farm", B.raidedByUs(town) && !B.raidedByUs({ getID = @() 6 }));
+	contract = { getType = @() "contract.raze_attached_location" };
+	check("not on the raze contract", !B.raidedByUs(town));
+	contract = null;
+	B.PendingSnap = snap(true);
+	check("defending a farm that falls isn't a raid", !B.raidedByUs(town));
+	B.InPlayerBattle = false;
+	B.PendingSnap = null;
+	if (kind != null) ::isKindOf = kind; else delete getroottable().isKindOf;
+	if (hadC2 != null) ::World.Contracts = hadC2; else delete ::World.Contracts;
+
+	check("a company in a sentence", ::Contacts.Intrigue.company("Iron Crows") == "the Iron Crows" && ::Contacts.Intrigue.company("Iron Crows", true) == "The Iron Crows" && ::Contacts.Intrigue.company("Ulf's Watch", true) == "Ulf's Watch");
 }
 
 print(fails == 0 ? "ALL PASS\n" : fails + " FAILED\n");

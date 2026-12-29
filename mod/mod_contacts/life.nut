@@ -36,11 +36,11 @@
 	}
 
 	// ---------------------------------------------------------------- wants
-	HostileFactionTypes = ["Bandits", "Orcs", "Goblins", "Undead", "Zombies", "Beasts", "Barbarians", "OrientalBandits"],
+	HostileFactionTypes = ["Bandits", "Orcs", "Goblins", "Undead", "Zombies", "RF_Draugr", "Beasts", "Barbarians", "OrientalBandits"],
 
 	function findCampNear( _s, _radius, _typeNames = null )
 	{
-		local types = (_typeNames == null ? this.HostileFactionTypes : _typeNames).map(@(_n) ::Const.FactionType[_n]);
+		local types = (_typeNames == null ? this.HostileFactionTypes : _typeNames).filter(@(_, _n) _n in ::Const.FactionType).map(@(_n) ::Const.FactionType[_n]);
 		local best = null;
 		local bestDist = 0;
 		foreach (loc in ::World.EntityManager.getLocations())
@@ -536,6 +536,8 @@
 		{
 			if (k.getPatronUID(contract) != _deadUID)
 				continue;
+			if (contract.m.Flags.has("Contacts.Asked"))
+				contract.m.Flags.set("Contacts.AskedOnce", true);   // still listed in town (addAskedOffers)
 			contract.m.Flags.remove("Contacts.Asked");   // the "asked for work" slight dies with the one who asked (decided after sweep 4)
 			local e = _heir == null ? null : m.getEntity(_heir);
 			if (e != null)
@@ -598,6 +600,16 @@
 		// Pass 3a: raids have a culprit; an ambushed trade road can start a trade dispute.
 		if (id == "situation.raided" && ::Contacts.Feuds.CurrentRaider != null)
 			::Contacts.Feuds.onRaid(_s, ::Contacts.Feuds.CurrentRaider);
+		// With Hardened the company can raid the farms and workshops around a town: its people know who did it.
+		if (id == "situation.raided" && ::Contacts.Battle.raidedByUs(_s))
+		{
+			foreach (c in residents)
+			{
+				m.addFavor(c.UID, this.cfg().RaidedByUsFavor, "your company raided " + _s.getName(), false);
+				m.remember(c, "Saw your company raid " + _s.getName(), this.cfg().RaidedByUsFavor);
+			}
+			::Contacts.Chronicle.add({ K = "custom", S = _s.getID(), T = "Your company raided " + _s.getName() + "." });
+		}
 		if (id == "situation.ambushed_trade_routes")
 			::Contacts.Feuds.onTradeAmbush(_s, residents, _repeat);
 		if (id == "situation.raided" && this.pct(this.cfg().RaidDeathChance))

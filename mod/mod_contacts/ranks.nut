@@ -32,7 +32,7 @@
 	{
 		if (::MSU.isNull(_f))
 			return null;
-		local t = _f.getType();
+		local t = ::Contacts.Manager.kindOf(_f);
 		if (t == ::Const.FactionType.NobleHouse)
 			return this.cfg().Noble;
 		if (t == ::Const.FactionType.OrientalCityState)
@@ -42,7 +42,7 @@
 
 	function isCityState( _f )
 	{
-		return !::MSU.isNull(_f) && _f.getType() == ::Const.FactionType.OrientalCityState;
+		return !::MSU.isNull(_f) && ::Contacts.Manager.kindOf(_f) == ::Const.FactionType.OrientalCityState;
 	}
 
 	function get( _fid )
@@ -81,7 +81,7 @@
 		}
 		else
 		{
-			if (_rank >= 2) ret.push("the house can keep two contracts open for you");
+			if (_rank >= 2) ret.push("HD_getMaxConcurrentContracts" in _f ? "the house keeps one more contract open for you than for others" : "the house can keep two contracts open for you");
 			if (_rank >= 3) ret.push("their regard for you fades half as fast");
 			if (_rank >= 4) ret.push("noble recruits in their towns; failed contracts cost half the relation");
 		}
@@ -200,7 +200,14 @@
 		local k = ::Contacts.Contracts;
 		local contracts = k.getM(_f, "Contracts", []);
 		local last = k.getM(_f, "LastContractTime", 0);
-		return contracts.len() < 2 && (last == 0 || ::Time.getVirtualTimeF() > last + ::World.getTime().SecondsPerDay * 3.0);
+		return contracts.len() < this.contractLimit(_f)
+			&& (last == 0 || ::Time.getVirtualTimeF() > last + ::World.getTime().SecondsPerDay * ("HD_getMaxConcurrentContracts" in _f ? 1.0 : 3.0));
+	}
+
+	// Offers a house keeps open for a company of rank 2+: one more than for others. Vanilla allows one, Hardened three.
+	function contractLimit( _f )
+	{
+		return ("HD_getMaxConcurrentContracts" in _f ? _f.HD_getMaxConcurrentContracts() : 1) + 1;
 	}
 
 	// Noble rank 3+: good relations fade half as fast.
@@ -208,6 +215,30 @@
 	{
 		// Good relations only: below 50 vanilla uses the same rate to recover, which must stay full (bug sweep 2).
 		return !this.isCityState(_f) && this.get(_f.getID()) >= 3 && _f.getPlayerRelation() > 50.0 ? 0.5 : 1.0;
+	}
+
+	// Hardened says "Attacked them" at the start of every battle, whoever began it. Vanilla says it only when you turn on
+	// them, which is what costs a rank: you clicked to attack them, or went for something of theirs with no contract
+	// sending you. A contract against them, or their patrol coming for you, doesn't.
+	Clicked = -1,    // runtime: the faction you last clicked to attack while on good terms
+	Fought = [],     // runtime: factions whose ranks go once the battle is over
+
+	function choseFight( _f )
+	{
+		return this.Clicked == _f.getID() || (_f.isTemporaryEnemy() && ::World.Contracts.getActiveContract() == null);
+	}
+
+	function afterBattle()
+	{
+		local list = this.Fought;
+		this.Fought = [];
+		this.Clicked = -1;
+		foreach (fid in list)
+		{
+			local f = ::World.FactionManager.getFaction(fid);
+			if (f != null)
+				this.loseAll(f, "you attacked their men");
+		}
 	}
 
 	// Called first in our addPlayerRelation wrapper: returns the change to apply.
@@ -218,7 +249,10 @@
 			return _r;
 		if (_reason == "Attacked them")
 		{
-			this.loseAll(_f, "you attacked their men");
+			if (!("Hardened" in ::getroottable()))
+				this.loseAll(_f, "you attacked their men");
+			else if (this.choseFight(_f) && this.Fought.find(_f.getID()) == null)
+				this.Fought.push(_f.getID());   // settled after the battle: the clock is at zero while it starts
 			return _r;
 		}
 		if (_r < 0 && rank >= 4 && !this.isCityState(_f))

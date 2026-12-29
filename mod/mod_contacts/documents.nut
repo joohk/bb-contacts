@@ -107,7 +107,7 @@
 			local f = ::World.FactionManager.getFaction(p.getFaction());
 			if (f == null)
 				continue;
-			local t = f.getType();
+			local t = ::Contacts.Manager.kindOf(f);
 			if (!p.isLocation() && (t == ::Const.FactionType.NobleHouse || t == ::Const.FactionType.OrientalCityState))
 			{
 				if (::Math.rand(1, 100) > this.Cfg.DispatchChance)

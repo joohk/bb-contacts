@@ -206,6 +206,26 @@
 		return { Parties = ret, PlayerTile = player == null ? null : player.getTile() };
 	}
 
+	// Did the company, in the battle just ending, fight a farm or workshop of this town? Defending one that falls anyway
+	// isn't a raid, and "make it look like brigands did it" keeps its own account (the contract's).
+	function raidedByUs( _town )
+	{
+		if (!this.InPlayerBattle || this.PendingSnap == null)
+			return false;
+		local active = ::World.Contracts.getActiveContract();
+		if (active != null && active.getType() == "contract.raze_attached_location")
+			return false;
+		foreach (p in this.PendingSnap.Parties)
+		{
+			if (p.Allied || !p.IsLocation || ::MSU.isNull(p.Party))
+				continue;
+			local place = p.Party.get();
+			if (::isKindOf(place, "attached_location") && !::MSU.isNull(place.getSettlement()) && place.getSettlement().getID() == _town.getID())
+				return true;
+		}
+		return false;
+	}
+
 	// Scripted fights: the enemy's faction type, when it is a real world faction (the generic "enemy" of events
 	// tells nothing).
 	function countKilledType( _actor )
@@ -244,7 +264,7 @@
 		local f = fid == -1 ? null : ::World.FactionManager.getFaction(fid);
 		if (f == null)
 			return null;
-		local type = f.getType();
+		local type = ::Contacts.Manager.kindOf(f);
 		local house = fid;
 		foreach (cat in ::Contacts.IntelOrder)
 		{
@@ -315,12 +335,13 @@
 		if (f == null)
 			return false;
 		foreach (n in this.cfg().WildFactions)
-			if (f.getType() == ::Const.FactionType[n]) return true;
+			if ((n in ::Const.FactionType) && f.getType() == ::Const.FactionType[n]) return true;
 		return false;
 	}
 
 	function resolvePending()
 	{
+		::Contacts.safeCall("ranks after battle", @() ::Contacts.Ranks.afterBattle());
 		local snap = this.PendingSnap;
 		this.PendingSnap = null;
 		if (snap != null)
@@ -811,7 +832,7 @@
 		if (::Contacts.Manager.State == null || _r >= 0)
 			return false;
 		local isWipe = _reason == "Attacked them";
-		local isKill = _reason == "" && _r == ::Const.World.Assets.RelationUnitKilled;
+		local isKill = (_reason == "" || _reason == "Killed one of their units") && _r == ::Const.World.Assets.RelationUnitKilled;   // Hardened names it
 		if (!isWipe && !isKill)
 			return false;
 		local target = _faction.getID();

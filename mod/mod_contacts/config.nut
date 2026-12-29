@@ -200,6 +200,7 @@
 	// M4 Pardon (PRD F5 P1): they settle someone's grudge against you (a kinsman, ally or friend of theirs).
 	Pardon       = { Name = "Pardon",       Verb = "Ask them to settle a grudge",    Standing = 40.0, Influence = 45.0, FavorCost = 12.0, CooldownDays = 20, Crowns = 300, SettledFavor = -10.0 }
 };
+::Contacts.Config.SouthElderRecruits <- ["daytaler_southern", "shepherd_southern", "caravan_hand_southern", "peddler_southern"];
 ::Contacts.Config.ServiceOrder <- ["Work", "Discount", "Recruits", "Intel", "Introduction", "Pardon"];
 
 // P-2 per-archetype service profiles. Discount: settlement modifier multipliers. Recruits: background IDs
@@ -226,7 +227,7 @@
 // town situations of their line. Up to Max items a use, within Radius tiles; places you haven't found, news not
 // told in the last NewsDays. News reaches 100 tiles, most of the 140-wide map ("increase the range"). Factions are ::Const.FactionType keys. The wiki's Services page has this table.
 ::Contacts.IntelKinds <- {
-	scout     = { Places = ["Beasts", "Orcs", "Goblins", "Undead", "Zombies"], Radius = 40, Max = 3, Text = "camps and lairs you haven't found",
+	scout     = { Places = ["Beasts", "Orcs", "Goblins", "Undead", "Zombies", "RF_Draugr"], Radius = 40, Max = 3, Text = "camps and lairs you haven't found",
 	              Say = "%s unrolls a trapper's map. \"My people see what passes through the wilds.\"" },
 	house     = { Places = ["Bandits", "Barbarians"], Radius = 25, Max = 3, Fallback = "court", Text = "brigand and barbarian hideouts near their lands",
 	              Say = "%s lowers their voice. \"These are the hideouts that trouble our lands. Clear them, and we'd both be glad.\"" },
@@ -392,6 +393,7 @@
 
 	// Deaths (R1.5 succession now happens in play). Only house nobles, councilmen and viziers die; heirs follow D17.
 	RaidDeathChance = 15,        // percent per raid of the town
+	RaidedByUsFavor = -15.0,      // Hardened: the company raided a place of theirs
 	DefenseFailDeathChance = 30, // percent: the patron of a failed town defense
 	OldAgeFromDay = 150,
 	OldAgeChancePerDay = 0.05,   // percent per roster contact per day
@@ -474,7 +476,7 @@
 	DefenseFavor = 3.0,
 	DefenseInfluence = 2.0,
 	DefenseArchetypes = ["castellan", "drillmaster", "elder", "lord", "vizier", "guildmaster"],
-	WildFactions = ["Bandits", "Orcs", "Goblins", "Undead", "Zombies", "Beasts", "Barbarians", "OrientalBandits"],
+	WildFactions = ["Bandits", "Orcs", "Goblins", "Undead", "Zombies", "RF_Draugr", "Beasts", "Barbarians", "OrientalBandits"],   // RF_Draugr: Reforged's barrowkin
 	// D86 troubles: beat what a town's hardship is about, near it, and the whole town is grateful.
 	TroubleRadius = 10,         // tiles from the town
 	TroubleFavor = 2.0,         // every contact there you know
@@ -486,13 +488,13 @@
 		["situation.ambushed_trade_routes"] = ["Bandits", "OrientalBandits", "Barbarians"],
 		["situation.unhold_attacks"] = ["Beasts"],
 		["situation.disappearing_villagers"] = ["Beasts"],
-		["situation.terrified_villagers"] = ["Undead", "Zombies"],   // vanilla raises it for undead raids only (sweep 4)
+		["situation.terrified_villagers"] = ["Undead", "Zombies", "RF_Draugr"],   // vanilla raises it for undead raids only (sweep 4)
 		["situation.terrifying_nightmares"] = ["Beasts"],
-		["situation.abducted_children"] = ["Beasts", "Undead", "Zombies"],
+		["situation.abducted_children"] = ["Beasts", "Undead", "Zombies", "RF_Draugr"],
 		["situation.raided"] = ["raider"],
 		["situation.besieged"] = ["*"]
 	},
-	TroubleCrises = { Greenskins = ["Orcs", "Goblins"], Undead = ["Undead", "Zombies"] },   // in a crisis every town counts
+	TroubleCrises = { Greenskins = ["Orcs", "Goblins"], Undead = ["Undead", "Zombies", "RF_Draugr"] },   // in a crisis every town counts
 	TroubleWords = {            // what the company struck back at (bug sweep 2: "struck back at raided")
 		["situation.greenskins"] = "the greenskins",
 		["situation.ambushed_trade_routes"] = "the road ambushers",
@@ -574,7 +576,7 @@
 	nomads     = { Text = "nomads",                 Factions = ["OrientalBandits"],                Takers = ["vizier", "thieftaker", "guildmaster"] },
 	barbarians = { Text = "barbarians",             Factions = ["Barbarians"],                     Takers = ["lord", "castellan", "thieftaker"] },
 	greenskins = { Text = "greenskins",             Factions = ["Orcs", "Goblins"],                Takers = ["lord", "castellan"] },
-	undead     = { Text = "the dead",               Factions = ["Undead", "Zombies"],              Takers = ["prior", "scholar"] },
+	undead     = { Text = "the dead",               Factions = ["Undead", "Zombies", "RF_Draugr"], Takers = ["prior", "scholar"] },
 	beasts     = { Text = "beasts",                 Factions = ["Beasts"],                         Takers = ["huntmaster", "herbalist", "elder"] },
 	soldiers   = { Text = "a house's soldiers",     Factions = ["NobleHouse", "OrientalCityState"], Takers = ["lord", "vizier"], OtherHouse = true },   // never their own house's
 	caravans   = { Text = "caravans and townsfolk", Factions = ["Settlement", "TradingCompany"],   Takers = ["fence"] },

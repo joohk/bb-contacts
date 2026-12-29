@@ -450,9 +450,21 @@
 		_res.List.push({ id = 10, icon = s.getIcon(), text = _town.getName() + " now has " + s.getName() });
 	}
 
+	// Who this kind of contact sends, without their traits. An elder of a southern village (Crock Pot) sends southerners.
+	function baseRecruits( _c )
+	{
+		if (_c.Archetype == "elder")
+		{
+			local home = ::Contacts.Life.getHome(_c);
+			if (home != null && home.isSouthern())
+				return ::Contacts.Config.SouthElderRecruits;
+		}
+		return this.getProfile(_c).Recruits;
+	}
+
 	function getRecruitPool( _c )
 	{
-		local pool = clone this.getProfile(_c).Recruits;
+		local pool = clone this.baseRecruits(_c);
 		foreach (t in _c.Traits)
 		{
 			local def = ::Contacts.Traits[t.ID];
@@ -488,7 +500,7 @@
 			added.push(bro);
 		}
 		// A recruit from a hidden trait's circle gives the trait away: say so (sweep 4).
-		local basePool = this.getProfile(_c).Recruits;
+		local basePool = this.baseRecruits(_c);
 		foreach (t in _c.Traits)
 		{
 			local td = ::Contacts.Traits[t.ID];
@@ -553,7 +565,7 @@
 	// Camps (or a legendary place) you haven't found within reach, nearest first; roaming beast packs after them.
 	function findPlaces( _kind, _town )
 	{
-		local types = _kind.Places == null ? null : _kind.Places.map(@(_n) ::Const.FactionType[_n]);
+		local types = _kind.Places == null ? null : _kind.Places.filter(@(_, _n) _n in ::Const.FactionType).map(@(_n) ::Const.FactionType[_n]);
 		local found = [];
 		foreach (loc in ::World.EntityManager.getLocations())
 		{

@@ -25,6 +25,8 @@
 		::Contacts.UI.CheckPending = false;
 		::Contacts.UI.QueuedHunters = {};
 		::Contacts.Battle.CurrentAction = null;
+		::Contacts.Ranks.Clicked = -1;
+		::Contacts.Ranks.Fought = [];
 		::Contacts.Battle.Record = {};
 		::Contacts.Battle.KilledFactions = {};
 		::Contacts.Feuds.Watch = [];   // references from the old campaign
@@ -175,7 +177,8 @@
 				continue;
 			local fid = f.getID();
 			local members = this.contactsWhere(@(_c) _c.FactionID == fid && !_c.IsExtra);
-			if (f.getType() == ::Const.FactionType.NobleHouse)
+			local kind = this.kindOf(f);
+			if (kind == ::Const.FactionType.NobleHouse)
 			{
 				counts.kin += this.linkAllPairs(members, s.HouseKin);
 				// Fort staff (extras in the house roster) serve all the house's lords.
@@ -183,7 +186,7 @@
 					foreach (lord in members)
 						counts.fort += this.addLink(x.UID, lord.UID, s.FortStaff) ? 1 : 0;
 			}
-			else if (f.getType() == ::Const.FactionType.OrientalCityState)
+			else if (kind == ::Const.FactionType.OrientalCityState)
 				counts.kin += this.linkAllPairs(members, s.CityStateKin);
 			else
 				counts.council += this.linkAllPairs(members, s.Council);
@@ -433,9 +436,32 @@
 		return t == ::Const.FactionType.NobleHouse || t == ::Const.FactionType.Settlement || t == ::Const.FactionType.OrientalCityState;
 	}
 
+	// What a faction is to us: its type, except that Crock Pot's southern villages call themselves city-states so that
+	// vanilla treats them as southern. They are villages: elders, no ranks, a smaller council.
+	function kindOf( _f )
+	{
+		local t = _f.getType();
+		return t == ::Const.FactionType.OrientalCityState && ::Contacts.Contracts.getM(_f, "CP_VizierCount", null) != null ? ::Const.FactionType.Settlement : t;
+	}
+
+	// How many people vanilla (or Crock Pot) keeps in a faction's roster, without our extras.
+	function rosterSize( _f )
+	{
+		local villagers = ::Contacts.Contracts.getM(_f, "CP_VizierCount", null);
+		if (villagers != null)
+			return villagers;
+		local n = ::Contacts.Config.VanillaRosterSize;
+		switch (_f.getType())
+		{
+			case ::Const.FactionType.NobleHouse: return n.NobleHouse;
+			case ::Const.FactionType.OrientalCityState: return n.CityState;
+		}
+		return n.Settlement;
+	}
+
 	function rosterArchetype( _f )
 	{
-		switch (_f.getType())
+		switch (this.kindOf(_f))
 		{
 			case ::Const.FactionType.NobleHouse: return "lord";
 			case ::Const.FactionType.Settlement: return "elder";
@@ -472,7 +498,18 @@
 		if (_s.isMilitary() || ::isKindOf(_s, "city_state"))
 			host = _s.getOwner();
 		else
+		{
 			host = _s.getFactionOfType(::Const.FactionType.Settlement);
+			if (host == null)   // a southern village's faction (see kindOf)
+			{
+				foreach (fid in _s.getFactions())
+				{
+					local f = ::World.FactionManager.getFaction(fid);
+					if (f != null && this.kindOf(f) == ::Const.FactionType.Settlement)
+						host = f;
+				}
+			}
+		}
 		return this.isContactFaction(host) ? host : null;
 	}
 
@@ -1016,8 +1053,7 @@
 	{
 		local typeKey = _f.getType() == ::Const.FactionType.NobleHouse ? "NobleHouse"
 			: (_f.getType() == ::Const.FactionType.OrientalCityState ? "CityState" : "Settlement");
-		local target = ::Contacts.Config.VanillaRosterSize[typeKey];
-		local missing = target - this.nonExtraCount(_f);
+		local missing = this.rosterSize(_f) - this.nonExtraCount(_f);
 		local roster = _f.getRoster();
 		for (local i = 0; i < missing; i++)
 		{
@@ -1185,6 +1221,7 @@
 			return;
 		local days = ::Math.min(30, day - this.State.LastDailyUpdate);
 		this.State.LastDailyUpdate = day;
+		::Contacts.Ranks.Clicked = -1;
 		::Contacts.safeCall("fixHomes", @() ::Contacts.Manager.fixHomes());
 
 		local cfg = ::Contacts.Config;

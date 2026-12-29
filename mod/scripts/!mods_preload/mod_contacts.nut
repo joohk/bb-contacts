@@ -1,6 +1,6 @@
 ::Contacts <- {
 	ID = "mod_contacts",
-	Version = "0.20.0",
+	Version = "0.21.0",
 	Name = "Contacts",
 	LogPrefix = "[Contacts] "
 };
@@ -8,7 +8,9 @@
 ::Contacts.HooksMod <- ::Hooks.register(::Contacts.ID, ::Contacts.Version, ::Contacts.Name);
 ::Contacts.HooksMod.require("mod_reforged >= 0.9.3");
 
-::Contacts.HooksMod.queue(">mod_reforged", function() {
+// With Hardened we load after it, as we do after Reforged: our hooks go around its versions of the same functions
+// (offers, taverns, relations). Its file comes before ours, so it has registered by now. Without it nothing changes.
+::Contacts.HooksMod.queue(">mod_reforged", ">mod_hardened", ">mod_EIMO", function() {
 	::Contacts.Mod <- ::MSU.Class.Mod(::Contacts.ID, ::Contacts.Version, ::Contacts.Name);
 
 	// Guard for mod code running inside vanilla flows: log the error instead of breaking the game's own logic.
@@ -71,5 +73,5 @@
 		}
 	});
 
-	::logInfo(::Contacts.LogPrefix + ::Contacts.Name + " " + ::Contacts.Version + " loaded (Reforged " + ::Reforged.Version + ")");
-});
+	::logInfo(::Contacts.LogPrefix + ::Contacts.Name + " " + ::Contacts.Version + " loaded (Reforged " + ::Reforged.Version + (::Hooks.hasMod("mod_hardened") ? ", Hardened" : "") + ")");
+}, ::Hooks.hasMod("mod_hardened") ? ::Hooks.QueueBucket.Late : ::Hooks.QueueBucket.Normal);

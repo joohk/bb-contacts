@@ -42,4 +42,17 @@
 		::Contacts.safeCall("shop swap", @() ::Contacts.Stash.afterSwap(self));
 		return ret;
 	}
+
+	// EIMO's "Sell All" sells without going through onSwapItem.
+	if (q.contains("eimo_onSellAllButtonClicked", true))
+	{
+		q.eimo_onSellAllButtonClicked = @(__original) function()
+		{
+			local box = { List = [] };
+			::Contacts.safeCall("sell all", function() { box.List = ::Contacts.Stash.beforeSellAll(); });
+			local ret = __original();
+			::Contacts.safeCall("sell all", @() ::Contacts.Stash.afterSellAll(box.List));
+			return ret;
+		}
+	}
 });

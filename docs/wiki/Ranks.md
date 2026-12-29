@@ -40,4 +40,5 @@ stateDiagram-v2
 ```
 
 - **Losing a rank** sends a letter, and the Chronicle notes it.
+- **With Hardened,** attacking costs your ranks only if you chose the fight, once the battle is over ([details](FAQ.md)).
 - **Where perks show:** local perks (noble rank 4, city-state ranks 2–4) appear as a situation named after your rank (for example "Household Company of House Grauwall") in the faction's towns, for as long as you hold it. Your rank shows on sponsors' pages, their ledger cards, and the vanilla relations screen.

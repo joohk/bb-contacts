@@ -368,7 +368,7 @@
 			if (text == null)
 				return null;
 			local c = ::Contacts.Battle.ownerOf(_e);
-			return [{ id = 30, type = "text", icon = c != null && c.Known ? this.moodIcon(c.Favor) : "ui/icons/relations.png", text = text }];
+			return [{ id = 7730, type = "text", icon = c != null && c.Known ? this.moodIcon(c.Favor) : "ui/icons/relations.png", text = text }];
 		}
 		if (!::isKindOf(_e, "settlement"))
 			return null;
@@ -383,12 +383,12 @@
 		{
 			local c = here[i];
 			local extra = ::Contacts.Life.hasBounty(c) ? ", hunting you" : (::Contacts.Life.hasWant(c) ? ", wants something" : "");
-			ret.push({ id = 31, type = "text", icon = this.moodIcon(c.Favor), text = c.Name + " (" + m.getFavorLabel(c.Favor) + extra + ")" });
+			ret.push({ id = 7731, type = "text", icon = this.moodIcon(c.Favor), text = c.Name + " (" + m.getFavorLabel(c.Favor) + extra + ")" });
 		}
 		if (here.len() > 5)
-			ret.push({ id = 32, type = "text", icon = "ui/icons/relations.png", text = "... and " + (here.len() - 5) + " more you know" });
+			ret.push({ id = 7732, type = "text", icon = "ui/icons/relations.png", text = "... and " + (here.len() - 5) + " more you know" });
 		if (unknown > 0)
-			ret.push({ id = 33, type = "text", icon = "ui/icons/unknown_traits.png", text = unknown + (unknown == 1 ? " person of note here you haven't met" : " people of note here you haven't met") });
+			ret.push({ id = 7733, type = "text", icon = "ui/icons/unknown_traits.png", text = unknown + (unknown == 1 ? " person of note here you haven't met" : " people of note here you haven't met") });
 		return ret;
 	}
 

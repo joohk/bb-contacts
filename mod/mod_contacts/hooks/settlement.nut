@@ -30,6 +30,14 @@
 		return ret;
 	}
 
+	q.getContracts = @(__original) function()
+	{
+		local ret = __original();
+		local self = this;
+		::Contacts.safeCall("asked-for offers", @() ::Contacts.Contracts.addAskedOffers(self, ret));
+		return ret;
+	}
+
 	// R10.4: each contract entry in the town list carries the patron's Favor colour (drawn as a dot by our town JS).
 	q.getUIContractInformation = @(__original) function()
 	{

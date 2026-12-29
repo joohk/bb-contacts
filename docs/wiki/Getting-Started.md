@@ -6,7 +6,7 @@
 2. Download `mod_contacts.zip` from the [latest release](https://github.com/joohk/bb-contacts/releases/latest) and put it in your Battle Brothers `data` folder, next to the other mods. To upgrade, replace the old file (the name stays the same in every release).
 3. Start a new campaign, or load an existing one: the mod creates the contacts the first time the world updates. Saves made with the mod keep everything (contacts, wants, letters, feuds, ranks…). Once you have saved with it, don't remove the mod from that campaign.
 
-> Requires Reforged 0.9.3 or later. The mod changes no vanilla files: everything is done through hooks, so it fits in with the rest of the stack.
+> Requires Reforged 0.9.3 or later. Works with [Hardened](FAQ.md) too. The mod changes no vanilla files: everything is done through hooks, so it fits in with the rest of the stack.
 
 > Building it yourself: in the [repository](https://github.com/joohk/bb-contacts), `tools/make_release.sh` checks, tests and zips the `mod/` folder into `dist/mod_contacts.zip`.
 

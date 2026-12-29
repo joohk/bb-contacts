@@ -98,7 +98,7 @@
 			if (ret == null)
 				return;
 			foreach (e in ret)
-				if (("id" in e) && e.id >= 30 && e.id <= 33) return;
+				if (("id" in e) && e.id >= 7730 && e.id <= 7733) return;   // our own numbers: Hardened uses 30 on camps
 			local extra = ::Contacts.UI.getMapTooltipExtra(self);
 			if (extra != null)
 				ret.extend(extra);

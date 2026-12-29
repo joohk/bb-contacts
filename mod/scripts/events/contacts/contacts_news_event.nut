@@ -128,7 +128,7 @@ this.contacts_news_event <- this.inherit("scripts/events/event", {
 		this.m.Data.Crowns <- crowns;
 		if (w != null)
 			_screen.Text = "[img]gfx/ui/events/event_07.png[/img]A band of hard men steps onto the road, crossbows already wound. At their head walks " + ::Contacts.UI.eventSafe(w.Hunter)
-				+ (w.Company != "" ? " of the " + ::Contacts.UI.eventSafe(w.Company) : "") + ", who unrolls a warrant and reads it aloud. \"The %companyname%. "
+				+ (w.Company != "" ? " of " + ::Contacts.UI.eventSafe(::Contacts.Intrigue.company(w.Company)) : "") + ", who unrolls a warrant and reads it aloud. \"The %companyname%. "
 				+ format("%d crowns", w.Value) + ", sworn by " + name + ".\"" + (w.Strikes > 0 ? " You have met these hunters before. There are more of them this time." : "");
 		else
 			_screen.Text = "[img]gfx/ui/events/event_07.png[/img]A band of hard men steps onto the road, crossbows already wound. Their leader unrolls a writ and squints at it. \"The %companyname%? "

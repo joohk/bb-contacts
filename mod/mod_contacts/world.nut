@@ -145,7 +145,7 @@
 				local rival = ::Contacts.Intrigue.rival().Name;   // pass 3c: the rival company took it
 				if (ok)
 					::Contacts.Intrigue.tieRival(uid, 10);
-				::Contacts.Chronicle.add({ K = "custom", A = uid, T = "The " + rival + " took the work " + p.Name + " offered you. " + (ok ? "It went well for them." : "It went badly.") });
+				::Contacts.Chronicle.add({ K = "custom", A = uid, T = ::Contacts.Intrigue.company(rival, true) + " took the work " + p.Name + " offered you. " + (ok ? "It went well for them." : "It went badly.") });
 			}
 		}
 	}

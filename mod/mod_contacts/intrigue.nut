@@ -54,7 +54,23 @@
 			local names = ::Const.Strings.MercenaryCompanyNames;
 			s.Rivals.push({ Name = names[::Math.rand(0, names.len() - 1)], Ties = {} });
 		}
+		// Hardened's company names are templates ("%randomname%'s Fellowship"); this also mends one already saved raw.
+		if (s.Rivals[0].Name.find("%randomname%") != null)
+		{
+			local people = ::Const.Strings.CharacterNames;
+			s.Rivals[0].Name = ::MSU.String.replace(s.Rivals[0].Name, "%randomname%", people[::Math.rand(0, people.len() - 1)]);
+		}
 		return s.Rivals[0];
+	}
+
+	// A company's name in a sentence: "the Iron Crows", but "Ulf's Fellowship".
+	function company( _name, _starts = false )
+	{
+		if (_name.find("%randomname%") != null)
+			_name = this.rival().Name;   // a warrant written before the name was filled in
+		if (_name.find("'s ") != null)
+			return _name;
+		return (_starts ? "The " : "the ") + _name;
 	}
 
 	function tieRival( _uid, _delta )
@@ -77,10 +93,10 @@
 		if (::Math.rand(1, 100) > this.Cfg.RivalTakesWant)
 			return false;
 		local r = this.rival();
-		::Contacts.Manager.addFavor(_c.UID, this.Cfg.RivalWantFavor, "the " + r.Name + " did what you didn't", false);
-		::Contacts.Manager.remember(_c, "Got what they needed from the " + r.Name + " instead", this.Cfg.RivalWantFavor);
+		::Contacts.Manager.addFavor(_c.UID, this.Cfg.RivalWantFavor, this.company(r.Name) + " did what you didn't", false);
+		::Contacts.Manager.remember(_c, "Got what they needed from " + this.company(r.Name) + " instead", this.Cfg.RivalWantFavor);
 		this.tieRival(_c.UID, 10);
-		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = "The " + r.Name + " did what " + _c.Name + " had asked of you." });
+		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = this.company(r.Name, true) + " did what " + _c.Name + " had asked of you." });
 		return true;
 	}
 
@@ -113,7 +129,7 @@
 			return null;
 		local b = _c.Bounty;
 		return format("Has sworn a warrant on your head: %d crowns, carried by %s%s%s.", b.Value, b.Hunter,
-			b.Company != "" ? " of the " + b.Company : "", b.Strikes > 0 ? format(" (strike %d)", b.Strikes + 1) : "");
+			b.Company != "" ? " of " + this.company(b.Company) : "", b.Strikes > 0 ? format(" (strike %d)", b.Strikes + 1) : "");
 	}
 
 	// The hunters' party: heavier each strike, led by the named champion. _w: the warrant snapshot from the dialog.

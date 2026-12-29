@@ -649,6 +649,36 @@
 	}
 
 	// ---------------------------------------------------------------- the shop (#13, #14)
+	function beforeSellAll()
+	{
+		local list = [];
+		if (::Contacts.Manager.State == null)
+			return list;
+		foreach (e in ::World.Assets.getStash().getItems())
+			if (e != null && e.eimo_shouldBeSold())
+				list.push({ Item = e, Price = e.getSellPrice() });
+		return list;
+	}
+
+	function afterSellAll( _list )
+	{
+		local town = ::World.State.getCurrentTown();
+		if (_list.len() == 0 || ::MSU.isNull(town))
+			return;
+		local kept = {};
+		foreach (e in ::World.Assets.getStash().getItems())
+			if (e != null)
+				kept[e.getInstanceID()] <- true;
+		foreach (s in _list)
+		{
+			if (s.Item.getInstanceID() in kept)
+				continue;
+			this.onSold(s.Item, town, s.Price);
+			::Contacts.Heirlooms.onSold(s.Item, town);
+			this.countTrade(s.Item, town, s.Price, true);
+		}
+	}
+
 	function beforeSwap( _module, _data )
 	{
 		this.LastSwap = null;

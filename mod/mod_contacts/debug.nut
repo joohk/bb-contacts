@@ -682,11 +682,14 @@
 			ev.m.Town = here.Town;
 		else
 			ev.m.Town <- here.Town;
+		local oldScreen = ::Contacts.Contracts.getM(ev, "ActiveScreen", null);
+		ev.m.ActiveScreen <- { List = [] };   // Hardened adds the relation change to the screen's list
 		::World.Events.m.ActiveEvent = ev;
 		local f = here.Town.getFactionOfType(::Const.FactionType.Settlement);
 		local before = here.Contacts.map(@(_c) _c.Favor);
 		f.addPlayerRelation(8.0, "You helped build a mill");
 		::World.Events.m.ActiveEvent = null;
+		ev.m.ActiveScreen = oldScreen;
 		if (hadTown)
 			ev.m.Town = oldTown;
 		else
@@ -1191,11 +1194,25 @@
 					alive += (a.isAlive() && !a.isAlliedWithPlayer()) ? 1 : 0;
 			}
 			if (alive > 0)
-				this.testKillEnemies();
+			{
+				// Only on one of our turns: with every enemy dead before the first turn, the game can't leave the battle.
+				local active = ::Tactical.TurnSequenceBar.getActiveEntity();
+				if (active != null && active.isPlayerControlled())
+					this.testKillEnemies();
+			}
 			else if (::Tactical.State != null)
 			{
-				::Tactical.State.exitTactical();
-				st.Battles++;
+				// Leave as a player does, from the results screen: forcing the way out before it opened could hang
+				// (found with Hardened, 0.21.0). End the turn if the battle hasn't noticed it is over.
+				local ts = ::Tactical.State;
+				local results = ts.m.TacticalCombatResultScreen;
+				if (results != null && results.isVisible() && !results.isAnimating())
+				{
+					ts.tactical_combat_result_screen_onLeavePressed();
+					st.Battles++;
+				}
+				else if (!ts.isBattleEnded() && this.SoakTicks % 4 == 0)
+					::Tactical.TurnSequenceBar.onNextTurnButtonPressed();
 			}
 			return;
 		}
@@ -1356,8 +1373,7 @@
 			if (f == null || !m.isContactFaction(f) || f.getRoster().getSize() == 0)
 				continue;
 			checks++;
-			local want = f.getType() == ::Const.FactionType.Settlement ? ::Contacts.Config.VanillaRosterSize.Settlement
-				: (f.getType() == ::Const.FactionType.NobleHouse ? ::Contacts.Config.VanillaRosterSize.NobleHouse : ::Contacts.Config.VanillaRosterSize.CityState);
+			local want = m.rosterSize(f);
 			if (m.nonExtraCount(f) != want)
 				fails.push(f.getName() + ": " + m.nonExtraCount(f) + " vanilla roster members, expected " + want);
 		}
