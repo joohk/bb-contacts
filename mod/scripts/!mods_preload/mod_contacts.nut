@@ -1,6 +1,6 @@
 ::Contacts <- {
 	ID = "mod_contacts",
-	Version = "0.21.0",
+	Version = "0.22.0",
 	Name = "Contacts",
 	LogPrefix = "[Contacts] "
 };
@@ -49,6 +49,7 @@
 	::include("mod_contacts/rumors.nut");
 	::include("mod_contacts/ui.nut");
 	::include("mod_contacts/ledger.nut");
+	::include("mod_contacts/town_screen.nut");
 	::include("mod_contacts/debug.nut");
 	foreach (file in ::IO.enumerateFiles("mod_contacts/hooks"))
 	{
@@ -58,6 +59,8 @@
 
 	::Hooks.registerJS("ui/mods/mod_contacts/world_town_screen.js");
 	::Hooks.registerCSS("ui/mods/mod_contacts/world_town_screen.css");
+	::Hooks.registerJS("ui/mods/mod_contacts/contacts_town_dialog.js");
+	::Hooks.registerCSS("ui/mods/mod_contacts/contacts_town_dialog.css");
 	::Hooks.registerJS("ui/mods/mod_contacts/world_relations_screen.js");
 	::Hooks.registerJS("ui/mods/mod_contacts/contacts_ledger_screen.js");
 	::Hooks.registerCSS("ui/mods/mod_contacts/contacts_ledger_screen.css");
@@ -65,6 +68,7 @@
 	::MSU.UI.registerConnection(::Contacts.LedgerScreen);
 	::Contacts.Mod.Tooltips.setTooltips({
 		Contact = ::MSU.Class.CustomTooltip(@(_data) ::Contacts.UI.getContactTooltip(_data.ExtraData.tointeger())),
+		StoredItem = ::MSU.Class.CustomTooltip(@(_data) ::Contacts.TownScreen.itemTooltip(_data.ExtraData)),
 		Ledger = {
 			TopbarButton = ::MSU.Class.BasicTooltip("Contacts (B)", "Everyone of note who knows your company: who likes you, who has sway, and who can help you right now.")
 		},

@@ -1,0 +1,902 @@
+/* The town's Contacts screen (contacts_town_dialog.js). Same frame, art and type as the town's other dialogs; only the
+   layout is ours. Sizes are rem, as in the game's own files (the UI scale setting moves them together). */
+
+.world-town-screen > .l-contacts-dialog-container
+{
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 102.4rem;
+	height: 76.8rem;
+	position: absolute;
+	margin: auto;
+	z-index: 2;
+}
+
+/* ---------------- the company's crowns, food and so on (vanilla styles these per dialog) */
+.world-town-screen > .l-contacts-dialog-container .l-tab-container
+{
+	top: -1.0rem;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 88.0rem;
+	height: 3.0rem;
+	position: absolute;
+	margin: auto;
+}
+
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset
+{
+	top: 0;
+	bottom: 0;
+	width: 13.0rem;
+	height: 4.3rem;
+	position: absolute;
+}
+
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-money { left: 0; }
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-food { left: 15.0rem; }
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-supplies { left: 30.0rem; }
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-ammo { left: 45.0rem; }
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-medicine { left: 60.0rem; }
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset.is-brothers { left: 75.0rem; width: 9.8rem; }
+
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset img
+{
+	top: 0;
+	bottom: 0;
+	left: 0;
+	width: 2.8rem;
+	height: 2.8rem;
+	margin: auto;
+	margin-left: 1.0rem;
+	position: absolute;
+}
+
+.world-town-screen > .l-contacts-dialog-container .l-tab-asset .label
+{
+	top: 0;
+	bottom: 0;
+	left: 3.1rem;
+	width: 13.0rem;
+	height: 3.0rem;
+	margin: auto;
+	margin-left: 1.5rem;
+	position: absolute;
+	text-align: left;
+	line-height: 3.0rem;
+}
+
+.world-town-screen > .l-contacts-dialog-container .footer .l-button-bar
+{
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	width: 16.0rem;
+	height: 4.3rem;
+	position: absolute;
+	margin: auto;
+}
+
+.world-town-screen > .l-contacts-dialog-container .footer .l-leave-button
+{
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: 17.5rem;
+	position: absolute;
+	line-height: 3.0rem;
+}
+
+/* ---------------- the two panels */
+.l-contacts-dialog-container .contacts-td-panel
+{
+	position: absolute;
+	top: 0;
+	bottom: 0.4rem;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-panel.is-people { left: 0.4rem; width: 34.0rem; }
+.l-contacts-dialog-container .contacts-td-panel.is-person { left: 34.4rem; right: 0.4rem; }
+
+/* Vanilla's panel art cut in nine, so its frame keeps its shape at our two widths. */
+.l-contacts-dialog-container .contacts-td-panel-skin
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	border-style: solid;
+	border-width: 2.4rem;
+	border-image: url("coui://gfx/ui/skin/dialog_panel_01.png") 24 fill stretch;
+	pointer-events: none;
+}
+
+/* How someone feels, or the good and bad side of a number. Brighter than the game's own two: this text is small. */
+.l-contacts-dialog-container .contacts-td-tone { color: #d8ccb0; }
+.l-contacts-dialog-container .contacts-td-tone.is-good { color: #6fbf4a; }
+.l-contacts-dialog-container .contacts-td-tone.is-bad { color: #e0604a; }
+
+/* ---------------- left: the people here */
+.l-contacts-dialog-container .contacts-td-people
+{
+	position: absolute;
+	top: 1.2rem;
+	left: 1.2rem;
+	right: 1.0rem;
+	bottom: 1.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-row
+{
+	position: relative;
+	width: 29.4rem;
+	height: 7.6rem;
+	margin-bottom: 0.4rem;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-row-skin
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	border-style: solid;
+	border-width: 1.2rem;
+	border-image: url("coui://gfx/ui/skin/list_item_01.png") 12 fill stretch;
+}
+
+.l-contacts-dialog-container .contacts-td-row:hover .contacts-td-row-skin,
+.l-contacts-dialog-container .contacts-td-row.is-selected .contacts-td-row-skin
+{
+	border-image-source: url("coui://gfx/ui/skin/list_item_01_hovered.png");
+}
+
+/* The one you're talking to is marked by more than its shade. */
+.l-contacts-dialog-container .contacts-td-row.is-selected:after
+{
+	content: "";
+	position: absolute;
+	top: 0.6rem;
+	left: 0.3rem;
+	bottom: 0.6rem;
+	width: 0.4rem;
+	background-color: #dda21f;
+}
+
+.l-contacts-dialog-container .contacts-td-row-face
+{
+	position: absolute;
+	top: 0.3rem;
+	left: 0.8rem;
+	bottom: 0.3rem;
+	width: 6.8rem;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-face
+{
+	position: absolute;
+	top: 50%;
+	left: 50%;
+}
+
+.l-contacts-dialog-container .contacts-td-mood
+{
+	position: absolute;
+	right: 0;
+	bottom: 0.2rem;
+	width: 2.2rem;
+	height: 2.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-row-name
+{
+	position: absolute;
+	top: 0.9rem;
+	left: 8.0rem;
+	right: 0.4rem;
+	height: 2.2rem;
+	line-height: 2.2rem;
+	font-size: 1.4rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.l-contacts-dialog-container .contacts-td-row-type
+{
+	position: absolute;
+	top: 3.0rem;
+	left: 8.0rem;
+	right: 6.4rem;
+	line-height: 1.8rem;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-row-favor
+{
+	position: absolute;
+	top: 4.9rem;
+	left: 8.0rem;
+	line-height: 1.8rem;
+	white-space: nowrap;
+	text-shadow: 1px 1px 1px #000;
+}
+
+.l-contacts-dialog-container .contacts-td-row-ready
+{
+	position: absolute;
+	top: 4.9rem;
+	right: 1.0rem;
+	line-height: 1.8rem;
+	color: #d7b174;
+	text-shadow: 1px 1px 1px #000;
+}
+
+.l-contacts-dialog-container .contacts-td-row-marks
+{
+	position: absolute;
+	top: 2.9rem;
+	right: 0.8rem;
+	height: 2.0rem;
+}
+
+.l-contacts-dialog-container .contacts-td-mark
+{
+	float: right;
+	width: 2.0rem;
+	height: 2.0rem;
+	margin-left: 0.3rem;
+}
+
+.l-contacts-dialog-container .contacts-td-mark img
+{
+	width: 2.0rem;
+	height: 2.0rem;
+}
+
+/* You carry what they asked for. */
+.l-contacts-dialog-container .contacts-td-mark.is-ready
+{
+	border-radius: 50%;
+	background-color: rgba(221, 162, 31, 0.35);
+	box-shadow: 0 0 0.6rem 0.2rem rgba(221, 162, 31, 0.7);
+}
+
+.l-contacts-dialog-container .contacts-td-people-footer
+{
+	position: absolute;
+	left: 1.2rem;
+	right: 1.2rem;
+	bottom: 0.9rem;
+}
+
+.l-contacts-dialog-container .contacts-td-footline
+{
+	height: 3.4rem;
+	line-height: 3.4rem;
+	padding-left: 0.8rem;
+	white-space: nowrap;
+	overflow: hidden;
+	border-top: 0.1rem solid rgba(140, 110, 70, 0.35);
+}
+
+.l-contacts-dialog-container .contacts-td-footline img
+{
+	width: 2.2rem;
+	height: 2.2rem;
+	margin-right: 0.8rem;
+	vertical-align: middle;
+}
+
+.l-contacts-dialog-container .contacts-td-news:hover,
+.l-contacts-dialog-container .contacts-td-news.is-selected
+{
+	background-color: rgba(221, 162, 31, 0.16);
+}
+
+/* ---------------- right: who you're talking to */
+.l-contacts-dialog-container .contacts-td-person,
+.l-contacts-dialog-container .contacts-td-page
+{
+	position: absolute;
+	top: 1.2rem;
+	left: 1.4rem;
+	right: 1.2rem;
+	bottom: 1.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-header
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 13.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-header-face
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 12.0rem;
+	height: 13.2rem;
+	overflow: hidden;
+	background-image: radial-gradient(circle at 50% 55%, rgba(0, 0, 0, 0.55) 0%, transparent 70%);
+}
+
+.l-contacts-dialog-container .contacts-td-banner
+{
+	position: absolute;
+	top: 0;
+	right: 0.6rem;
+	max-width: 5.6rem;
+	max-height: 9.0rem;
+}
+
+.l-contacts-dialog-container .contacts-td-name
+{
+	position: absolute;
+	top: 0.4rem;
+	left: 13.0rem;
+	right: 7.0rem;
+	height: 3.0rem;
+	line-height: 3.0rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.l-contacts-dialog-container .contacts-td-description
+{
+	position: absolute;
+	top: 3.3rem;
+	left: 13.0rem;
+	right: 7.0rem;
+	height: 2.4rem;
+	line-height: 2.4rem;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.l-contacts-dialog-container .contacts-td-greeting
+{
+	position: absolute;
+	top: 5.8rem;
+	left: 13.0rem;
+	right: 7.0rem;
+	height: 4.4rem;
+	line-height: 2.2rem;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-meter
+{
+	position: absolute;
+	top: 10.5rem;
+	width: 18.4rem;
+	height: 2.6rem;
+}
+
+.l-contacts-dialog-container .contacts-td-meter.is-favor { left: 13.0rem; }
+.l-contacts-dialog-container .contacts-td-meter.is-influence { left: 32.2rem; }
+
+.l-contacts-dialog-container .contacts-td-meter-icon
+{
+	position: absolute;
+	top: 0.1rem;
+	left: 0;
+	width: 2.4rem;
+	height: 2.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-meter-track
+{
+	position: absolute;
+	top: 0;
+	left: 3.0rem;
+	right: 0;
+	height: 2.6rem;
+	background-image: url("coui://gfx/ui/skin/relations_bar_empty.png");
+	background-size: 100% 100%;
+}
+
+.l-contacts-dialog-container .contacts-td-meter-fill
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0;
+	height: 2.6rem;
+	background-repeat: no-repeat;
+	background-size: 15.4rem 2.6rem;
+}
+
+.l-contacts-dialog-container .contacts-td-meter.is-favor .contacts-td-meter-fill
+{
+	background-image: url("coui://gfx/ui/skin/relations_bar_fill.png");
+}
+
+.l-contacts-dialog-container .contacts-td-meter.is-influence .contacts-td-meter-fill
+{
+	background-image: url("coui://gfx/ui/skin/bar_fill_fatigue.png");
+}
+
+.l-contacts-dialog-container .contacts-td-meter-label
+{
+	position: absolute;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 2.6rem;
+	line-height: 2.6rem;
+	text-align: center;
+	white-space: nowrap;
+	overflow: hidden;
+}
+
+.l-contacts-dialog-container .contacts-td-meter-delta
+{
+	position: absolute;
+	top: 0;
+	right: 0.6rem;
+	line-height: 2.6rem;
+	text-shadow: 1px 1px 2px #000;
+}
+
+.l-contacts-dialog-container .contacts-td-meter-delta.is-gain { color: #8fd063; }
+.l-contacts-dialog-container .contacts-td-meter-delta.is-loss { color: #e06a52; }
+
+.l-contacts-dialog-container .contacts-td-standing
+{
+	position: absolute;
+	top: 10.5rem;
+	left: 51.6rem;
+	line-height: 2.6rem;
+	white-space: nowrap;
+}
+
+/* ---------------- Talk, Trade, About */
+.l-contacts-dialog-container .contacts-td-tabs
+{
+	position: absolute;
+	top: 13.6rem;
+	left: 0;
+	right: 0;
+	height: 4.3rem;
+}
+
+.l-contacts-dialog-container .contacts-td-tab
+{
+	float: left;
+	width: 17.4rem;
+	height: 4.3rem;
+	margin-right: 0.6rem;
+	line-height: 3.0rem;
+}
+
+.l-contacts-dialog-container .contacts-td-body
+{
+	position: absolute;
+	top: 18.4rem;
+	left: 0;
+	right: 0;
+	bottom: 0;
+}
+
+.l-contacts-dialog-container .contacts-td-section
+{
+	width: 62.4rem;
+	padding-bottom: 0.8rem;
+}
+
+.l-contacts-dialog-container .contacts-td-section-title
+{
+	height: 3.0rem;
+	line-height: 3.0rem;
+	margin-bottom: 0.4rem;
+	padding-left: 0.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-line
+{
+	position: relative;
+	min-height: 2.8rem;
+	padding: 0.3rem 0.6rem 0.3rem 4.0rem;
+	line-height: 2.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-line > img
+{
+	position: absolute;
+	top: 0.2rem;
+	left: 0.6rem;
+	width: 2.4rem;
+	height: 2.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-line.is-muted { opacity: 0.75; }
+
+.l-contacts-dialog-container .contacts-td-line.is-note
+{
+	width: 62.4rem;
+	margin-bottom: 0.4rem;
+	background-color: rgba(0, 0, 0, 0.25);
+}
+
+.l-contacts-dialog-container .contacts-td-empty
+{
+	width: 62.4rem;
+	padding: 5.0rem 8.0rem 0 8.0rem;
+	line-height: 2.6rem;
+	text-align: center;
+}
+
+.l-contacts-dialog-container .contacts-td-line.is-later { margin: 0.4rem 0 0 0; }
+
+/* Buttons at any width: vanilla's art stretched to the box instead of cut off. */
+.l-contacts-dialog-container .contacts-td-button
+{
+	position: relative;
+	width: 10.0rem;
+	height: 3.6rem;
+}
+
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1,
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1:hover,
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1.is-selected,
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1[disabled],
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1[disabled]:hover
+{
+	background-size: 100% 100%;
+}
+
+.l-contacts-dialog-container .contacts-td-button .ui-control.button-1 > .label
+{
+	margin-top: 0;
+	line-height: 3.4rem;
+	white-space: nowrap;
+}
+
+/* What they want: set apart from what they offer. */
+.l-contacts-dialog-container .contacts-td-ask
+{
+	position: relative;
+	min-height: 4.2rem;
+	margin-bottom: 0.4rem;
+	border-left: 0.4rem solid #8c6e46;
+	background-color: rgba(140, 110, 70, 0.14);
+}
+
+.l-contacts-dialog-container .contacts-td-ask.is-want
+{
+	border-left-color: #dda21f;
+	background-color: rgba(221, 162, 31, 0.14);
+}
+
+.l-contacts-dialog-container .contacts-td-ask.is-bad
+{
+	border-left-color: #b03a2a;
+	background-color: rgba(176, 58, 42, 0.16);
+}
+
+.l-contacts-dialog-container .contacts-td-ask-icon
+{
+	position: absolute;
+	top: 0.6rem;
+	left: 0.8rem;
+	width: 2.8rem;
+	height: 2.8rem;
+}
+
+.l-contacts-dialog-container .contacts-td-ask-text
+{
+	padding: 0.8rem 1.0rem 0.8rem 4.6rem;
+	line-height: 2.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-ask.has-button .contacts-td-ask-text { padding-right: 16.0rem; }
+
+.l-contacts-dialog-container .contacts-td-ask .contacts-td-button
+{
+	position: absolute;
+	top: 0;
+	right: 0.6rem;
+	bottom: 0;
+	width: 14.0rem;
+	margin: auto;
+}
+
+/* Dealt with: stays in its place until you turn to something else. */
+.l-contacts-dialog-container .contacts-td-ask.is-done { background-color: transparent; border-left-color: #5a4a36; }
+.l-contacts-dialog-container .contacts-td-ask.is-done > * { opacity: 0.4; }
+
+/* What they can do: ready ones as rows with a price and a button, the rest slimmer and dimmed. */
+.l-contacts-dialog-container .contacts-td-service
+{
+	position: relative;
+	border-bottom: 0.1rem solid rgba(140, 110, 70, 0.3);
+}
+
+.l-contacts-dialog-container .contacts-td-service:last-child { border-bottom: none; }
+.l-contacts-dialog-container .contacts-td-service.is-ready:hover { background-color: rgba(221, 162, 31, 0.08); }
+
+/* As tall as its text needs. */
+.l-contacts-dialog-container .contacts-td-service-info
+{
+	min-height: 5.2rem;
+	margin-right: 25.0rem;
+	padding: 0.5rem 0 0.6rem 5.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-service-icon
+{
+	position: absolute;
+	top: 0.7rem;
+	left: 0.6rem;
+	width: 3.8rem;
+	height: 3.8rem;
+}
+
+.l-contacts-dialog-container .contacts-td-service-name
+{
+	line-height: 2.2rem;
+	font-size: 1.6rem;
+}
+
+.l-contacts-dialog-container .contacts-td-service-text { line-height: 1.8rem; }
+
+.l-contacts-dialog-container .contacts-td-cost
+{
+	position: absolute;
+	top: 0;
+	right: 11.2rem;
+	bottom: 0;
+	height: 2.4rem;
+	line-height: 2.4rem;
+	margin: auto;
+	white-space: nowrap;
+}
+
+.l-contacts-dialog-container .contacts-td-cost-part
+{
+	display: inline-block;
+	margin-left: 0.9rem;
+}
+
+.l-contacts-dialog-container .contacts-td-cost-part img
+{
+	width: 2.2rem;
+	height: 2.2rem;
+	margin-left: 0.3rem;
+	vertical-align: middle;
+}
+
+.l-contacts-dialog-container .contacts-td-free { opacity: 0.75; }
+
+.l-contacts-dialog-container .contacts-td-service .contacts-td-button
+{
+	position: absolute;
+	top: 0;
+	right: 0.6rem;
+	bottom: 0;
+	margin: auto;
+}
+
+.l-contacts-dialog-container .contacts-td-service.is-used .contacts-td-service-info { opacity: 0.6; }   /* asked just now, or no longer affordable */
+
+.l-contacts-dialog-container .contacts-td-service.is-locked .contacts-td-service-info { min-height: 0; margin-right: 0; padding: 0.7rem 0.6rem 0.7rem 5.4rem; opacity: 0.6; }
+.l-contacts-dialog-container .contacts-td-service.is-locked .contacts-td-service-icon { top: 0.5rem; left: 1.3rem; width: 2.4rem; height: 2.4rem; }
+.l-contacts-dialog-container .contacts-td-service.is-locked .contacts-td-service-name { float: left; width: 15.0rem; line-height: 2.0rem; font-size: 1.4rem; }
+.l-contacts-dialog-container .contacts-td-service.is-locked .contacts-td-service-text { margin-left: 15.4rem; line-height: 2.0rem; }
+
+/* Trade: one line per kind of item, sell on the left, give on the right. */
+.l-contacts-dialog-container .contacts-td-goods
+{
+	position: relative;
+	width: 62.4rem;
+	border-bottom: 0.1rem solid rgba(140, 110, 70, 0.3);
+}
+
+.l-contacts-dialog-container .contacts-td-goods:hover { background-color: rgba(221, 162, 31, 0.08); }
+.l-contacts-dialog-container .contacts-td-goods.is-special { background-color: rgba(221, 162, 31, 0.12); }
+
+/* As tall as its text needs, and at least its buttons. */
+.l-contacts-dialog-container .contacts-td-goods-info
+{
+	min-height: 5.8rem;
+	margin-right: 31.4rem;
+	padding: 0.9rem 0 0.7rem 6.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-goods.is-stack .contacts-td-goods-info { min-height: 7.6rem; padding-top: 1.6rem; }
+.l-contacts-dialog-container .contacts-td-goods.is-special .contacts-td-goods-info { margin-right: 16.0rem; }
+
+.l-contacts-dialog-container .contacts-td-goods-icon
+{
+	position: absolute;
+	top: 0;
+	left: 0.4rem;
+	bottom: 0;
+	width: 5.0rem;
+	height: 5.0rem;
+	margin: auto;
+	text-align: center;
+}
+
+.l-contacts-dialog-container .contacts-td-goods-icon img
+{
+	max-width: 5.0rem;
+	max-height: 5.0rem;
+}
+
+.l-contacts-dialog-container .contacts-td-goods-count
+{
+	position: absolute;
+	right: 0.2rem;
+	bottom: -0.2rem;
+	line-height: 1.8rem;
+	text-shadow: 1px 1px 2px #000, -1px -1px 2px #000;
+}
+
+.l-contacts-dialog-container .contacts-td-goods-name
+{
+	line-height: 2.2rem;
+	font-size: 1.6rem;
+}
+
+.l-contacts-dialog-container .contacts-td-goods-note { line-height: 1.8rem; }
+
+.l-contacts-dialog-container .contacts-td-goods-note.is-love { color: #8fbf5a !important; }
+
+.l-contacts-dialog-container .contacts-td-goods-actions
+{
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	width: 15.0rem;
+	height: 3.4rem;
+	margin: auto;
+}
+
+.l-contacts-dialog-container .contacts-td-goods.is-stack .contacts-td-goods-actions { height: 7.0rem; }
+.l-contacts-dialog-container .contacts-td-goods-actions.is-sell { right: 16.0rem; }
+.l-contacts-dialog-container .contacts-td-goods-actions.is-give { right: 0.4rem; }
+.l-contacts-dialog-container .contacts-td-goods-actions .contacts-td-button { width: 15.0rem; height: 3.4rem; margin-bottom: 0.2rem; }
+.l-contacts-dialog-container .contacts-td-goods-actions .contacts-td-button .ui-control.button-1 > .label { line-height: 3.2rem; font-size: 1.5rem; }
+
+.l-contacts-dialog-container .contacts-td-goods-none
+{
+	line-height: 3.4rem;
+	text-align: center;
+	opacity: 0.6;
+}
+
+.l-contacts-dialog-container .contacts-td-goods.is-stack .contacts-td-goods-none { line-height: 7.0rem; }
+
+.l-contacts-dialog-container .contacts-td-deal-verb
+{
+	position: absolute;
+	left: 1.0rem;
+}
+
+.l-contacts-dialog-container .contacts-td-deal-yield
+{
+	position: absolute;
+	right: 0.8rem;
+}
+
+.l-contacts-dialog-container .contacts-td-deal-yield.is-long { font-size: 1.2rem; }
+
+.l-contacts-dialog-container .contacts-td-goods.is-gone { background-color: transparent; }
+.l-contacts-dialog-container .contacts-td-goods.is-gone .contacts-td-goods-info { opacity: 0.4; }
+
+.l-contacts-dialog-container .contacts-td-deal-yield img
+{
+	width: 1.8rem;
+	height: 1.8rem;
+	margin-left: 0.3rem;
+	margin-bottom: 0.2rem;
+	vertical-align: middle;
+}
+
+/* About */
+.l-contacts-dialog-container .contacts-td-chips
+{
+	overflow: hidden;
+	padding-left: 0.4rem;
+}
+
+.l-contacts-dialog-container .contacts-td-chip
+{
+	float: left;
+	height: 2.8rem;
+	line-height: 2.6rem;
+	padding: 0 0.9rem 0 0.5rem;
+	margin: 0 0.6rem 0.6rem 0;
+	background-color: rgba(0, 0, 0, 0.45);
+	border: 0.1rem solid #5a4a36;
+}
+
+.l-contacts-dialog-container .contacts-td-chip img
+{
+	width: 2.0rem;
+	height: 2.0rem;
+	margin-right: 0.5rem;
+	vertical-align: middle;
+}
+
+.l-contacts-dialog-container .contacts-td-chip.is-ally { border-color: #3fa53f; }
+.l-contacts-dialog-container .contacts-td-chip.is-friend { border-color: #7f9f4f; }
+.l-contacts-dialog-container .contacts-td-chip.is-rival { border-color: #b0703a; }
+.l-contacts-dialog-container .contacts-td-chip.is-enemy { border-color: #c03030; }
+.l-contacts-dialog-container .contacts-td-chip.is-plain { border-color: transparent; background-color: transparent; }
+.l-contacts-dialog-container .contacts-td-chip.is-clickable:hover { background-color: rgba(221, 162, 31, 0.3); }
+
+/* ---------------- what happened */
+.l-contacts-dialog-container .contacts-td-result
+{
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	padding: 0.8rem 0.6rem 0.8rem 1.0rem;
+	background-color: #1c130b;
+	border-top: 0.2rem solid #dda21f;
+	box-shadow: 0 -0.8rem 1.6rem rgba(0, 0, 0, 0.6);
+}
+
+.l-contacts-dialog-container .contacts-td-result-frame
+{
+	position: relative;
+	width: 100%;
+	height: 100%;
+}
+
+.l-contacts-dialog-container .contacts-td-result-content { width: 61.0rem; }
+
+.l-contacts-dialog-container .contacts-td-result-text
+{
+	padding: 0.2rem 4.0rem 0.8rem 0.6rem;
+	line-height: 2.2rem;
+}
+
+.l-contacts-dialog-container .contacts-td-result-close
+{
+	position: absolute;
+	top: 0.2rem;
+	right: 2.8rem;
+	z-index: 10010;          /* over the list beside it: vanilla puts scroll lists at 10001 and their bars at 10004 */
+	width: 3.0rem;
+	height: 3.0rem;
+	line-height: 3.0rem;
+	font-size: 2.6rem;
+	text-align: center;
+}
+
+.l-contacts-dialog-container .contacts-td-result-close:hover { background-color: rgba(221, 162, 31, 0.25); }
+
+.l-contacts-dialog-container .contacts-td-result-next { padding: 0.8rem 0 0.4rem 0.6rem; }
+.l-contacts-dialog-container .contacts-td-result-next .contacts-td-button { width: 17.5rem; height: 3.8rem; }
+
+/* ---------------- instead of a person */
+.l-contacts-dialog-container .contacts-td-nobody
+{
+	padding-top: 5.0rem;
+	text-align: center;
+	line-height: 2.8rem;
+}
+
+.l-contacts-dialog-container .contacts-td-nobody img { margin-bottom: 2.0rem; }
+.l-contacts-dialog-container .contacts-td-nobody .text-font-normal { padding: 1.0rem 8.0rem 0 8.0rem; }

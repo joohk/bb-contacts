@@ -1437,11 +1437,11 @@
 		kb.addSQKeybind("OpenContactsHere", "ctrl+shift+6", world, function() {
 			local town = ::World.State.getCurrentTown();
 			if (::MSU.isNull(town))
-				::Contacts.Debug.log("Ctrl+Shift+6 opens the Contacts dialog inside a town");
+				::Contacts.Debug.log("Ctrl+Shift+6 opens the Contacts screen inside a town");
 			else
-				::Contacts.UI.openTownMeeting(town);
+				::Contacts.UI.openTownScreen(town);
 			return true;
-		}, "Contacts: open the dialog in this town", null, "Same as the Contacts button on the town screen");
+		}, "Contacts: open the screen in this town", null, "Same as the Contacts button on the town screen");
 		kb.addSQKeybind("SelfCheck", "ctrl+shift+9", world, function() {
 			::Contacts.safeCall("selfcheck", @() ::Contacts.Debug.selfCheck());
 			return true;

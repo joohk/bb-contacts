@@ -58,7 +58,7 @@ this.contacts_document_item <- this.inherit("scripts/items/item", {
 			{ id = 2, type = "description", text = this.getDescription() }
 		];
 		ret.push({ id = 3, type = "image", image = this.getIcon() });
-		ret.push({ id = 65, type = "hint", icon = "ui/icons/papers.png", text = "Show it to the right contact in town (their page: \"Trade with them…\"). Shops won't buy it." });
+		ret.push({ id = 65, type = "hint", icon = "ui/icons/papers.png", text = "Show it to the right contact in town (on their Trade tab). Shops won't buy it." });
 		return ret;
 	}
 });

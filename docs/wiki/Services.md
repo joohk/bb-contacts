@@ -1,12 +1,12 @@
 # Services
 
-A contact who thinks well of you can do things for your company. Each **service** has requirements (your [Standing](Core-Concepts.md#standing) with them and their [Influence](Core-Concepts.md#influence)), a **cost** in their Favor (and sometimes crowns, or some of their own Influence), and a **cooldown**. Ask on their page under **What can you do for me?** The ledger lists every contact's services and why one isn't ready ("Your Standing is too low (needs +30, you have +12)", "Lacks the influence for this (needs 40)", "Not again so soon (3 more days)").
+A contact who thinks well of you can do things for your company. Each **service** has requirements (your [Standing](Core-Concepts.md#standing) with them and their [Influence](Core-Concepts.md#influence)), a **cost** in their Favor (and sometimes crowns, or some of their own Influence), and a **cooldown**. Ask on the town's Contacts screen, under **Talk**. The ledger lists every contact's services and why one isn't ready ("Your Standing is too low (needs +30, you have +12)", "Lacks the influence for this (needs 40)", "Not again so soon (3 more days)").
 
 Both lists show only what that kind of contact can ever offer: a herbalist's has no Rank, Writ or Famed Arms.
 
 All of these numbers are first settings, to be tuned from play: if one feels off, say which.
 
-![What a contact can do for you](images/services.jpg)
+![What a contact can do for you](images/contacts-talk.jpg)
 
 ## All services
 
@@ -31,8 +31,7 @@ Notes:
 - **Favor costs don't ripple**: spending a contact's goodwill doesn't upset their friends.
 - **Traits change prices**: Greedy contacts charge 20% more Favor and crowns; Influential ones need 20% less Influence. A contact who became your **patron** through a [patron arc](Wants-and-Favors.md#patron-arcs) charges a quarter less Favor.
 - **A historian or monk** in your company has a 15% chance to read something hidden about the contact each time you pay for a service.
-- **Seeing who can help:** the town list shows "(N ready)" next to each person, and their page's button says "What can you do for me? (N ready)".
-- **More than four ready:** the services screen has buttons for four at a time; **More…** shows the next four. A ready service on another page says "under More".
+- **Seeing who can help:** the town's Contacts screen shows how many services are ready next to each person. On their page the ready ones come first, with the price beside the **Ask** button; rest the mouse on one for the full rules.
 - **"No work today":** if Work or a Private Job finds nothing to offer, it costs nothing, and you can ask again the next day.
 
 ## Intel

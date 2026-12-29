@@ -16,9 +16,9 @@
 - **Giving** earns Favor, and Influence for intel they take.
 - **Favor from gifts is capped,** so you can't buy a friend with money alone. STF works the same way.
 
-## Trading with a contact (their page → Trade with them…)
+## Trading with a contact (their Trade tab)
 
-You pick each kind of item and choose **sell one, sell all, give one or give all**. The tooltip on every button shows exactly what you'd get.
+For each kind of item you choose **sell 1, sell all, give 1 or give all**. Every button shows what you'd get.
 
 | | Crowns | Favor | Their Influence | Setting (`Config.Trade` / `Config.Stash`) |
 |---|---|---|---|---|

@@ -4,18 +4,16 @@ What you carry matters to people.
 
 ## Trading with a contact
 
-On a contact's page, **Trade with them…** lists what they'd take from your stores, grouped by kind ("Unusually Large Wolf Pelt ×3"), papers and heirlooms first, then by how much they'd like them, four kinds to a page. Pick one to see exactly what it earns, then:
+On the town's Contacts screen, a contact's **Trade** tab lists what they'd take from your stores, one line per kind of item, papers and heirlooms first, then by how much they'd like them. What each choice earns is on its button:
 
 | Button | What you get |
 |---|---|
-| **Sell one / Sell all** | Crowns, for what they like (45% of its value) or love (60%). Selling doesn't change Favor, and they won't buy what they don't care for (they'd still take it as a gift). [Intel](#intel-what-your-battles-loot-tells) they take pays 40%, and gains them half the Influence a gift of it would bring. |
-| **Give one / Give all** | Favor, by their taste (several at once count as one gift); for intel they take, Influence too |
+| **Sell 1 / Sell all** | Crowns, for what they like (45% of its value) or love (60%). Selling doesn't change Favor, and they won't buy what they don't care for (they'd still take it as a gift). [Intel](#intel-what-your-battles-loot-tells) they take pays 40%, and gains them half the Influence a gift of it would bring. |
+| **Give 1 / Give all** | Favor, by their taste (several at once count as one gift); for intel they take, Influence too |
 
-Every button's tooltip shows the crowns, Favor and Influence before you choose. Papers and heirlooms keep their own actions (give back, show the liege, sell to a rival). If they asked for these very items as a [want](Wants-and-Favors.md), the page says so: hand them over from their page to fulfil it. The numbers are on the [work-in-progress economy page](Trade-Economy-WIP.md).
+The tooltip has the rest. Papers and heirlooms have one button of their own (give back, hand over or sell). If they asked for some of these items as a [want](Wants-and-Favors.md), those are set aside, and the tab says so: hand them over under **Talk**. The tab stays open when you click another contact, so you can compare what they pay. The numbers are on the [work-in-progress economy page](Trade-Economy-WIP.md).
 
-![What a contact would take from your stores, grouped by kind](images/trade-list.jpg)
-
-![One kind of item: sell or give one or all, with the yield shown first](images/trade-item.jpg)
+![What a contact would take from your stores, with what each choice earns](images/contacts-trade.jpg)
 
 ## Gifts
 
@@ -79,7 +77,7 @@ The same table by contact:
 | Herbalist | beasts |
 | Scholar | the dead, legendary places |
 
-**What intel earns.** On their page, **Trade with them…** lists it as *"Gemstones ×2 (intel on brigands)"*:
+**What intel earns.** Their **Trade** tab says *"intel on brigands"* under such an item (and *"who trouble their town"* when it counts for more):
 - **Given:** Favor by their taste, as any [gift](#gifts), and their **Influence** rises by the intel's points.
 - **Sold:** 40% of its value in crowns, and half the points.
 - **Points:** a beast part counts by the beast's strength (table below); any other intel counts its value ÷ 300, from 1 to 5 (a 1,200-crown gem is 4).

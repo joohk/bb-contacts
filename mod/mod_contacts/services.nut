@@ -396,6 +396,7 @@
 		_res.Text = format("%s has something in mind for your company. \"%s. Come see me%s and we'll talk terms.\"",
 			_c.Name, k.getName(), where);
 		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "New contract" + where + ": " + k.getName() });
+		_res.ContractID <- k.getID();   // the Contacts screen offers to hear the terms right away
 	}
 
 	// R4.7: a private job (contact-exclusive work): Ask for work's contract, on the contact's own terms.
@@ -423,6 +424,7 @@
 		local where = ::MSU.isNull(home) ? "" : " in " + home.getName();
 		_res.Text = format("%s closes the door before saying a word. \"%s. This stays between us. Do it well and I won't forget it; botch it and I won't forget that either.\"", _c.Name, k.getName());
 		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "Private job" + where + ": " + k.getName() });
+		_res.ContractID <- k.getID();
 		_res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("%d%% more pay than usual", ((def.PayMult - 1.0) * 100).tointeger()) });
 	}
 

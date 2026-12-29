@@ -1,44 +1,35 @@
 # Interface Guide
 
-Everything the mod shows is built from the game's own screens and art: the event dialog, the relations screen's skin, vanilla icons, portraits and mood masks.
+Everything the mod shows is built from the game's own screens and art: the town and event dialogs, the relations screen's skin, vanilla icons, portraits and mood masks.
 
-## The town's Contacts dialog
+## The town's Contacts screen
 
-Click **Contacts** on a town screen (or press Ctrl+Shift+6 while you are in the town).
+Click **Contacts** on a town screen (or press Ctrl+Shift+6 while you are in the town). It works like the town's other dialogs: **Leave** or Escape goes back to the town, your crowns and stores are at the top, and the roster button opens your company.
 
-![The people of note in a town](images/town-list.jpg)
+![The Contacts screen: people on the left, the one you're talking to on the right](images/contacts-talk.jpg)
 
-- **People who know you:** each with their kind, Favor, how many services are ready, and whether they want something. With six or more, **Others here…** pages through them, four at a time.
-- **Out of sight:** how many others here you haven't met yet ("2 others here work out of sight"). An introduction, their contract or a tavern trail finds them; see [Known and hidden](Core-Concepts.md#known-and-hidden).
-- **Recent news:** the latest Chronicle entries you'd have heard of here (scroll down).
+**On the left, everyone here who knows you**, always in view. Click someone to talk to them. Each line shows:
+- their mood (the mask and the word) and how many services are **ready**
+- a **star** if they want something; it glows when you can hand it over right now
+- a **warning sign** if they have put a price on your head
 
-## A contact's page
+Below the list: how many others here you haven't met yet (an introduction, their contract or a tavern trail finds them; see [Known and hidden](Core-Concepts.md#known-and-hidden)), and **News of** the town, the latest things you'd have heard of here.
 
-![A contact's page](images/contact-page.jpg)
+**On the right, the person you're talking to:** who they are, what they say when you walk in, and their **Favor**, **Influence** and **Standing** (rest the mouse on any of them for what it means). Under that, three tabs:
 
-From the top:
-- **Header:** name, kind and town; **Favor**, **Influence** and **Standing**; your **rank** with their house (for sponsors).
-- **Greeting** in their voice.
-- **What you know of them:** traits, and a hint if some are still hidden.
-- **What they want:** wants, bounties and warrants, feuds, schemes you've heard of, contested seats.
-- **What they can do for you:** a one-line summary of ready services.
-- **People they know:** known links, and brothers in your company tied to them.
-
-**Buttons:**
-- a hand-over when you carry what they asked for (or a purse, if they asked for crowns)
-- an intrigue action (warn, help, back a claim)
-- **What can you do for me?**
-- **Trade with them…**
-- **Speak with someone else**
-- **Leave**
-
-Button tooltips explain every service's effect and cost.
-
-| Screen | What it's for |
+| Tab | What it's for |
 |---|---|
-| **What can you do for me?** | Every service this kind of contact can offer, with its state; buttons for the ready ones, four at a time (**More…** shows the rest). See [Services](Services.md) |
-| **Trade with them…** | What they'd take from your stores, grouped by kind, four to a page; pick one to sell or give one or all, with crowns, Favor and Influence in every tooltip. See [Trading with a contact](Gifts-Loot-and-Items.md#trading-with-a-contact) |
-| **Result** | What you gave and got, how Favor moved (with ripples), and anything you learned |
+| **Talk** | **Matters at hand:** what they've asked for, warrants, feuds, schemes you've heard of and contested seats, with the button to act on each. **What they can do for you:** every service their kind can offer: the ready ones with their price, the others with what's missing. See [Services](Services.md) |
+| **Trade** | What they'd take from your stores, one line per kind of item, with what you'd get on the buttons: crowns if you sell, Favor (or Influence) if you give. See [Trading with a contact](Gifts-Loot-and-Items.md#trading-with-a-contact) |
+| **About** | What you know of them, your rank with their house and what it brings, the people they know (click someone who is here too to talk to them), brothers in your company tied to them, and what they remember of you |
+
+The tab stays open when you click someone else, so you can see what each of them pays for the same goods.
+
+![The About tab: what you know of them, your rank with their house, and who they know](images/contacts-about.jpg)
+
+**What happened** appears at the bottom of the same screen: what you gave and got, how Favor moved, and anything you learned. It stays until you close it or do the next thing. After **Work** or a **Private Job**, **Hear the terms** opens the new contract right there (if it's offered in this town and you have no contract running); after an **Introduction** to someone in this town, **Speak with them** takes you to them.
+
+![A wish granted: what it paid, and whose Favor moved](images/contacts-result.jpg)
 
 ## The ledger
 

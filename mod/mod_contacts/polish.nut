@@ -47,10 +47,7 @@
 			return;
 		foreach (sit in clone _s.getSituations())
 			if (sit.getID() == "situation.contacts_summons") _s.removeSituationByInstance(sit.getInstanceID());
-		local town = _s;
-		::Time.scheduleEvent(::TimeUnit.Real, 700, function( _t ) {
-			::Contacts.safeCall("summons dialog", @() ::Contacts.UI.openTownMeeting(town, first));
-		}, null);
+		::Contacts.UI.callToTownScreen(_s, first);
 	}
 
 	// The want behind it was met elsewhere: no need to come (bug sweep 2: it still cost Favor when it ran out).

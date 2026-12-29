@@ -168,14 +168,6 @@
 		return ret;
 	}
 
-	function listItems( _n, _town = null )
-	{
-		local ret = [];
-		foreach (e in this.recent(_n, _town))
-			ret.push({ id = 50, icon = this.icon(e), text = format("Day %d: %s", e.D, this.text(e)) });
-		return ret;
-	}
-
 	// ---------------------------------------------------------------- tavern talk (#10)
 	// Tavern rumors moved to rumors.nut (D88). Kept for the debug probes: one rumor, told, as plain text.
 	function rumorFor( _s, _paid )

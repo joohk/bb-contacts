@@ -6,7 +6,7 @@ It is inspired by the contacts of *Star Traders: Frontiers*, rebuilt on Battle B
 
 **[Download the latest release](https://github.com/joohk/bb-contacts/releases/latest)** · [The wiki](https://github.com/joohk/bb-contacts/wiki) · [Features at a glance](docs/wiki/Features.md) · [Install](docs/wiki/Getting-Started.md#install) · [FAQ](docs/wiki/FAQ.md)
 
-![A contact's page](docs/wiki/images/contact-page.jpg)
+![A contact's page](docs/wiki/images/contacts-talk.jpg)
 
 ## Requirements
 

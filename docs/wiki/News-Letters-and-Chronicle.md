@@ -36,7 +36,7 @@ Someone at Favor 30+ who wants something may **send for you**: an **"X Awaits Yo
 
 The mod keeps the latest things that happened that you'd have heard of, up to 40 (what you couldn't have heard of makes room first): deaths and heirs, bounties, Pardons, wants met, towns defended, ranks, conquests, crises, feuds, schemes, sponsored situations, and work taken by the rival company.
 
-- **In a town:** the Contacts dialog lists the four most recent under **Recent news**.
+- **In a town:** the Contacts screen lists the latest ones about that town under **News of** the town.
 - **In the ledger:** the **Chronicle** button shows all of them.
 
 ![The ledger's Chronicle](images/chronicle.jpg)

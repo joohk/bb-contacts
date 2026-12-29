@@ -13,20 +13,20 @@
 ## Your first hour
 
 1. **Walk into a town** and click the **Contacts** button on the town screen. You see the people of note there who know your company, how they feel about you, and how many of their services are ready. Some people (fences, thief-takers, huntmasters, herbalists, scholars) work out of sight: you'll have to [find them](Core-Concepts.md#known-and-hidden).
-2. **Talk to someone.** Their page shows what you know of them (traits), what they want, what they can do for you, and who they know. A greeting in their own voice tells you their mood at a glance.
+2. **Talk to someone.** Click anyone on the left. **Talk** shows what they want and what they can do for you, **Trade** what they'd take from your stores, **About** what you know of them and who they know. A greeting in their own voice tells you their mood at a glance.
 3. **Take a contract** from the town's list as usual. Its tooltip now says who offers it ("Your contact Ulrich the Castellan is Friendly toward you") and, if it hurts someone, who ("Against: Baron Giselher von Grauwall").
 4. **Finish it.** A **Word Travels** dialog lists who heard and how their Favor moved, your patron's friends and rivals included.
 5. **Open the ledger** (press **B** on the world map, or the button in the top bar) to see everyone who knows your company: search, filter by type or faction, sort, star favorites, and read the **Chronicle** of recent news.
 6. **Visit the tavern.** Most rumors are now about the people around you, and paying gets names. See [tavern talk](News-Letters-and-Chronicle.md#tavern-talk).
 
-![The town's Contacts dialog](images/town-list.jpg)
+![The town's Contacts screen](images/contacts-talk.jpg)
 
 ## Keys
 
 | Key | Where | What |
 |---|---|---|
 | **B** | World map | Open the contacts ledger |
-| Ctrl+Shift+6 | In a town | Open the Contacts dialog for the town you are in |
+| Ctrl+Shift+6 | In a town | Open the Contacts screen for the town you are in |
 | Ctrl+Shift+9 | World map | Run the mod's self-check (writes to the game's `log.html`) |
 | Ctrl+Shift+1 | World map | Write every contact's state to the log |
 

@@ -2,7 +2,7 @@
 
 Everything Contacts does, on one page, grouped by what you meet in play. Each line links to the page with the details and the numbers. To install, see [Getting Started](Getting-Started.md#install).
 
-![A contact's page: who they are, what they think of you, and what they want](images/contact-page.jpg)
+![A contact's page: who they are, what they think of you, and what they want](images/contacts-talk.jpg)
 
 Contacts fills the world with named people who remember your company. Each has an opinion of you, sway of their own, friends, rivals and wants. Who you work for, who you fight, and what you loot, sell and give all change how they treat you, and the world keeps moving when you aren't looking.
 
@@ -57,7 +57,7 @@ Contacts fills the world with named people who remember your company. Each has a
 
 ## Services
 
-A contact who thinks well of you can do things for your company. Each service needs your Standing with them and their Influence, costs some of their Favor (some cost crowns too), and has a cooldown. Ask on their page under **What can you do for me?** ([Services](Services.md#all-services)):
+A contact who thinks well of you can do things for your company. Each service needs your Standing with them and their Influence, costs some of their Favor (some cost crowns too), and has a cooldown. Ask under **Talk** on the town's Contacts screen ([Services](Services.md#all-services)):
 
 - **Work:** a contract of the kind they like, with them as your patron. Costs no Favor.
 - **Private Job:** work only they offer: 25% more pay; success counts 1.5× and reveals a trait, failure costs double.
@@ -92,7 +92,7 @@ Also:
 
 ## Trading
 
-- **[Trade with them…](Gifts-Loot-and-Items.md#trading-with-a-contact)** lists what a contact would take from your stores, grouped by kind. Sell one or all, or give one or all, with the crowns, Favor and Influence shown before you choose.
+- **[The Trade tab](Gifts-Loot-and-Items.md#trading-with-a-contact)** lists what a contact would take from your stores, one line per kind. Sell one or all, or give one or all, with the crowns, Favor and Influence shown before you choose.
 - **[Selling](Gifts-Loot-and-Items.md#trading-with-a-contact)** pays crowns for what they like (45% of its value) or love (60%), and doesn't change Favor. They won't buy what they don't care for.
 - **[Gifts by taste](Gifts-Loot-and-Items.md#gifts).** A prior loves relics and refuses vice; a castellan loves named arms; a Greedy contact loves valuables. Gifts alone never lift Favor above +40. A gift they love, like or refuse reveals the trait behind it, and a scholar, herbalist or prior who loves a gift shares what they know (at most every 10 days).
 - **[Intel](Gifts-Loot-and-Items.md#intel-what-your-battles-loot-tells).** The treasures, ingredients and trade goods you loot are intel on the enemy who dropped them. Each kind of contact takes intel on certain enemies (a thief-taker on brigands, a prior on the dead, a huntmaster on beasts), and it raises their Influence. Half again while their town suffers from those enemies.
@@ -146,7 +146,7 @@ Also:
 - **[Letters](News-Letters-and-Chronicle.md#letters).** Wants, summons, thanks with a purse, follow-ups after good work (a purse, an introduction or a warning), patron arcs, deaths and heirs, feuds, contested seats, schemes, lost ranks, new titles, and a cold letter when a tied brother dies. They arrive on the road and are saved with the game.
 - **[Paced mail](News-Letters-and-Chronicle.md#letters).** At most two letters wait at once and ordinary ones come five days apart, so the game's own crisis news is never pushed out. Urgent letters don't wait.
 - **[Summons](News-Letters-and-Chronicle.md#summons).** Someone who likes you sends for you. Walk into their town in time and their page opens at once.
-- **[The Chronicle](News-Letters-and-Chronicle.md#the-chronicle).** The latest things you heard of (up to 40). The town's Contacts dialog shows the four most recent; the ledger shows them all.
+- **[The Chronicle](News-Letters-and-Chronicle.md#the-chronicle).** The latest things you heard of (up to 40). The town's Contacts screen shows the latest about that town; the ledger shows them all.
 - **[Tavern talk](News-Letters-and-Chronicle.md#tavern-talk).** Most rumors are real information about the people around you: warrants, schemes, feuds, wants, troubles, famed arms, who has sway. A free rumor is a hint; paying gets names, shown in gold with the person's card on hover.
 - **[Hidden contacts, step by step](News-Letters-and-Chronicle.md#tavern-talk).** A hint in their town, a trail from elsewhere, then a paid round that names them.
 - **[A friend at the bar](News-Letters-and-Chronicle.md#tavern-talk).** A contact in town who likes you makes every rumor sharper and names hidden contacts sooner.
@@ -163,9 +163,8 @@ Also:
 
 ## The interface
 
-- **[The town's Contacts dialog](Interface-Guide.md#the-towns-contacts-dialog).** A **Contacts** button on every town screen: who knows you here, their mood, how many services are ready, who wants something, how many others work out of sight, and recent news.
-- **[A contact's page](Interface-Guide.md#a-contacts-page).** Who they are, their greeting, what you know of them, what they want, what they can do for you, and who they know.
-- **[Services and trade screens](Interface-Guide.md#a-contacts-page).** Every service with its state and price; every item they'd take, with what it earns; button tooltips that give the exact effect and cost; a result screen after each.
+- **[The town's Contacts screen](Interface-Guide.md#the-towns-contacts-screen).** A **Contacts** button on every town screen opens one screen for everything: who knows you here, their mood, how many services are ready and who wants something on the left; talking, trading and what you know of them on the right. How many others work out of sight, and news of the town, are below the list.
+- **[Talk, Trade and About](Interface-Guide.md#the-towns-contacts-screen).** Three tabs for the person you're talking to: what they want and every service with its state and price; every item they'd take, with what it earns; what you know of them and who they know. What each choice did shows at the bottom of the same screen.
 - **[The ledger](Interface-Guide.md#the-ledger).** Press **B** or use the top-bar button: everyone you know, with search, filters, sorting, a "ready to help" filter and stars; a card for each with Favor and Influence bars, traits, wants, services, memories and links; and the Chronicle.
 - **[Contract tooltips](Interface-Guide.md#elsewhere-in-the-game).** The patron, their mood, who the job hurts and any private-job terms, and a mood dot on the town's contract list.
 - **[Map tooltips](Interface-Guide.md#elsewhere-in-the-game).** Towns list the people you know there, with moods and markers; warbands say whose men they are.
@@ -182,7 +181,7 @@ Also:
 - **[Safe to add to a campaign](FAQ.md).** Contacts are created the first time the world updates after loading; origin networks apply to new campaigns only.
 - **[Saved with the game](For-Modders.md#state-and-saving).** Contacts, wants, letters, feuds, ranks and the rest live in your save, and saves from older versions are updated when they load. Removing the mod from a campaign you've saved with isn't supported.
 - **[Upgrading](Getting-Started.md#install).** Replace `mod_contacts.zip`; the file keeps its name in every release.
-- **[Keys](Getting-Started.md#keys).** **B** opens the ledger; Ctrl+Shift+6 opens the Contacts dialog in town; Ctrl+Shift+9 runs a self-check; Ctrl+Shift+1 writes every contact to the log. They are MSU keybinds.
+- **[Keys](Getting-Started.md#keys).** **B** opens the ledger; Ctrl+Shift+6 opens the Contacts screen in town; Ctrl+Shift+9 runs a self-check; Ctrl+Shift+1 writes every contact to the log. They are MSU keybinds.
 - **[Debug keys](Getting-Started.md#keys).** Test keys that change Favor, finish contracts or kill a contact are off unless you turn on **Debug keys** in MSU's settings (Contacts → General).
 - **[Bug reports](FAQ.md).** The self-check and the contact dump write what's needed to the game's log; send it [with an issue](https://github.com/joohk/bb-contacts/issues).
 - **[Other mods](FAQ.md).** Mods that also use hooks usually get along with it. Mods that heavily rewrite the town screen, contracts or town situations are the likeliest to clash.

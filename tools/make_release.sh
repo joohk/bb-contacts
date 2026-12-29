@@ -31,6 +31,8 @@ echo "built $ZIP ($(unzip -Z1 "$ZIP" | grep -c '\.nut$') .nut files, $(du -k "$Z
 # Release notes: this version's changelog line, then requirements and install steps.
 CHANGES="$(grep -F "| **$VERSION** |" docs/wiki/Changelog.md | awk -F'|' '{gsub(/^ +| +$/, "", $3); print $3}')"
 ABOUT="$(grep -m1 '^\*\*Contacts\*\* is' docs/wiki/Home.md || true)"
+# Links between wiki pages ("Page.md#part") lead nowhere from a release: point them at the wiki.
+CHANGES="$(echo "$CHANGES" | sed -E 's#\]\(([A-Za-z0-9_-]+)\.md(\#[^)]*)?\)#](https://github.com/joohk/bb-contacts/wiki/\1\2)#g')"
 cat > "$NOTES" <<EOF
 **Contacts $VERSION** for Battle Brothers (Reforged stack).
 

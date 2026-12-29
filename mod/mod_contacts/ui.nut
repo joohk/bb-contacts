@@ -1,4 +1,4 @@
-// F10 minimal UI: contact tooltip (MSU nested tooltip), contract "Offered by" extension, town meeting dialog.
+// F10 minimal UI: contact tooltip (MSU nested tooltip), contract "Offered by" extension, opening the town's Contacts screen.
 // R10.5: Favor and Influence show as words with a bar; exact numbers only in tooltips.
 
 ::Contacts.UI <- {
@@ -426,7 +426,7 @@
 		return ret;
 	}
 
-	// ---------------------------------------------------------------- town meeting dialog
+	// ---------------------------------------------------------------- the town's Contacts screen (town_screen.nut)
 	// The character screen opened from town leaves the town screen up, and a dialog shown then went underneath it and
 	// trapped the player (bug sweep 2).
 	function characterScreenUp()
@@ -435,30 +435,71 @@
 		return cs != null && (cs.isVisible() || cs.isAnimating());
 	}
 
-	function openTownMeeting( _town, _uid = -1 )
+	// Whether the town's Contacts screen is up (or waiting behind an event or the character screen).
+	function townScreenOpen()
+	{
+		local ts = ::MSU.isNull(::World.State) ? null : ::World.State.getTownScreen();
+		return ts != null && ts.isVisible() && ts.Contacts_isDialogOpen();
+	}
+
+	// _uid: who to show (-1: whoever was selected last on this visit, or the screen's pick). Returns whether they're now on screen.
+	function openTownScreen( _town, _uid = -1 )
 	{
 		if (::MSU.isNull(_town) || ::Contacts.Manager.State == null)
-			return;
+			return false;
 		// Only while the company is still in that town with its screen up (bug sweep 2: a summons opened 0.7 s after
 		// entering could land on the world map, or under the character screen).
-		local here = ::World.State.getCurrentTown();
-		local ts = ::World.State.getTownScreen();
-		if (::MSU.isNull(here) || here.getID() != _town.getID() || ts == null || !ts.isVisible() || this.characterScreenUp())
-			return;
-		::Contacts.Manager.ensureSynced("contacts button");
 		local state = ::World.State;
-		if (::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating())
-		{
-			::Contacts.Debug.log("Contacts dialog not opened: another event is showing");
-			return;
-		}
-		local ev = ::new("scripts/events/contacts/contacts_meeting_event");
-		ev.setTown(_town);
-		ev.m.ContactUID = _uid;   // polish #19: open straight onto someone's page
-		ev.m.SavedLastEventID = ::World.Events.m.LastEventID;   // closing our dialog must not change vanilla's repeat guard
-		::World.Events.m.ActiveEvent = ev;
-		ev.fire();
-		state.showEventScreenFromTown(ev, false, true);
+		local here = state.getCurrentTown();
+		local ts = state.getTownScreen();
+		if (::MSU.isNull(here) || here.getID() != _town.getID() || ts == null || !ts.isVisible() || this.characterScreenUp())
+			return false;
+		if (::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating() || ts.isAnimating())
+			return false;
+		::Contacts.Manager.ensureSynced("contacts button");
+		if (ts.Contacts_isDialogOpen())
+			return _uid == -1 || ts.Contacts_showDialog(_uid);
+		// Over a shop (Ctrl+Shift+6 works there too): closing goes back to it.
+		local before = ts.m.LastActiveModule;
+		if (!ts.Contacts_showDialog(_uid))
+			return false;
+		state.getMenuStack().push(function() {
+			local screen = this.getTownScreen();
+			::Contacts.safeCall("contacts dialog closed", @() screen.m.ContactsDialogModule.onClosed());   // whatever happens, the town comes back
+			if (before == null)
+				return screen.showMainDialog();
+			screen.m.LastActiveModule = before;
+			screen.showLastActiveDialog();
+		}, function() {
+			return !this.getTownScreen().isAnimating();
+		});
+		return true;
+	}
+
+	// Someone who sent for you steps up shortly after you enter, once you're on the town's own page: not over a town
+	// event, a news dialog or a shop, however long you take there. If you open the screen yourself first, it opens on them.
+	function callToTownScreen( _town, _uid )
+	{
+		local ts = ::World.State.getTownScreen();
+		if (ts != null && ts.m.ContactsDialogModule != null)
+			ts.m.ContactsDialogModule.m.SelectedUID = _uid;
+		this.stepUpSoon(_town, _uid, 700);
+	}
+
+	function stepUpSoon( _town, _uid, _delay )
+	{
+		::Time.scheduleEvent(::TimeUnit.Real, _delay, function( _t ) {
+			::Contacts.safeCall("summons", function() {
+				if (::MSU.isNull(::World.State) || ::MSU.isNull(_town))
+					return;
+				local here = ::World.State.getCurrentTown();
+				local ts = ::World.State.getTownScreen();
+				if (::MSU.isNull(here) || here.getID() != _town.getID() || ts == null || ts.Contacts_isDialogOpen())
+					return;   // gone again, or already talking
+				if (ts.m.LastActiveModule != null || !::Contacts.UI.openTownScreen(_town, _uid))
+					::Contacts.UI.stepUpSoon(_town, _uid, 500);
+			});
+		}, null);
 	}
 
 	// ---------------------------------------------------------------- queued dialogs
@@ -539,7 +580,7 @@
 		local battle = ::Tactical.isVisible() || ::Tactical.isActive()   // never in the middle of a battle
 			|| (::LoadingScreen != null && (::LoadingScreen.isVisible() || ::LoadingScreen.isAnimating()));   // nor over a loading screen (bug sweep)
 		local busy = battle || ::World.Events.m.ActiveEvent != null || state.m.EventScreen.isVisible() || state.m.EventScreen.isAnimating()
-			|| this.characterScreenUp();
+			|| this.characterScreenUp() || this.townScreenOpen();   // news waits until the player is done talking
 		local ev = ::World.Events.m.ActiveEvent;
 		local ours = ev != null && ev.getID().find("event.contacts") == 0;   // reading one of our own dialogs
 		local townScreen = state.getTownScreen();
@@ -624,28 +665,5 @@
 		}
 		if (this.Queue.len() != 0)
 			this.scheduleQueueCheck();
-	}
-
-	// The town's main dialog only reloads its situation list on refresh: do that once the dialog has closed.
-	// After a service changes the town (a new contract, a situation): refresh once the dialog has fully closed. Its
-	// slide-out takes 400 ms, so a single check at 250 ms never refreshed (sweep 3). Polls for up to ~2 s; leaves
-	// the screen alone while a sub-dialog (shop, hiring) is open, since refresh() would close it.
-	function refreshTownScreenSoon( _tries = 0 )
-	{
-		::Time.scheduleEvent(::TimeUnit.Real, 150, function( _tag ) {
-			::Contacts.safeCall("town refresh", function() {
-				local es = ::World.State.m.EventScreen;
-				if (es.isVisible() || es.isAnimating() || ::World.Events.m.ActiveEvent != null)
-				{
-					if (_tries < 13)
-						::Contacts.UI.refreshTownScreenSoon(_tries + 1);
-					return;
-				}
-				local ts = ::World.State.getTownScreen();
-				if (ts != null && ts.isVisible() && !::MSU.isNull(::World.State.getCurrentTown())
-					&& ::Contacts.Contracts.getM(ts, "LastActiveModule", null) == null)
-					ts.refresh();
-			});
-		}, null);
 	}
 };

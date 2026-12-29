@@ -1,6 +1,6 @@
 # Wants and Favors
 
-Contacts who know you sometimes **want something**, with a deadline. Their page shows it under **What they want**, the ledger marks them "wants something", the map tooltip of their town lists it, and if it matters they write to you (or [send for you](News-Letters-and-Chronicle.md#summons)).
+Contacts who know you sometimes **want something**, with a deadline. The town's Contacts screen shows it under **Talk**, in **Matters at hand**, the ledger marks them "wants something", the map tooltip of their town lists it, and if it matters they write to you (or [send for you](News-Letters-and-Chronicle.md#summons)).
 
 ## Fulfilling a want
 
@@ -37,7 +37,7 @@ stateDiagram-v2
 | **Their family's heirloom** | lords, viziers and elders (Influence 30+) near a raiders' camp | Clear the camp, then give it back | +10 more Favor and +2 more Influence. See [Heirlooms](Gifts-Loot-and-Items.md#heirlooms) |
 | **A champion's head** | thief-takers, castellans and lords (Influence 30+) | Kill the named champion of a nearby raiding band | 200–500 crowns. See [The Battlefield](The-Battlefield.md#champion-bounties) |
 
-![Handing over what they asked for](images/hand-over.jpg)
+![What they asked for, handed over: the result shows at the bottom of the same screen](images/contacts-result.jpg)
 
 ## Patron arcs
 

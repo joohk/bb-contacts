@@ -1,6 +1,6 @@
 // M4 pass 2, 2b stretch goals (loot that names names, #8 heirlooms come home).
 // Documents (a dispatch, a gang ledger, a hunter's writ) and heirlooms are items whose worth is to the right person:
-// shown, sold or returned through a contact's "Trade with them…" screen.
+// shown, sold or returned on a contact's Trade tab.
 
 ::Contacts.Documents <- {
 	PendingWrit = -1,   // runtime: the contact whose hunters the company is fighting (their writ drops on a win)

@@ -15,8 +15,7 @@
 	IntelPointsMin = 1.0, IntelPointsMax = 5.0,   // ...from 1 to 5 (beast parts: ::Contacts.BeastParts, by the beast's strength)
 	SaleFavor = 0.0,                           // selling never changes Favor; giving does
 	IntelRelevanceMult = 1.5,                  // intel's Influence while the contact's town suffers from those enemies
-	RelevantSituations = { beasts = ["situation.hunting_season"] },   // besides the troubles (Config.Battle.TroubleSituations)
-	PageSize = 4                               // groups per page (the footer holds six buttons: four, More, Back)
+	RelevantSituations = { beasts = ["situation.hunting_season"] }   // besides the troubles (Config.Battle.TroubleSituations)
 };
 
 ::Contacts.Trade <- {
@@ -136,7 +135,7 @@
 				: (::Contacts.Heirlooms.isHeirloom(it) ? ::Contacts.Heirlooms.roleFor(_c, it) : null);
 			if (special != null)
 			{
-				list.push({ Key = "s" + list.len(), Special = special, Items = [it], Name = stash.itemName(it), Icon = it.getIcon(), Rank = -1 });
+				list.push({ Key = "s" + it.getInstanceID(), Special = special, Items = [it], Name = stash.itemName(it), Icon = it.getIcon(), Rank = -1 });
 				continue;
 			}
 			if (::Contacts.Heirlooms.isHeirloom(it))

@@ -31,13 +31,15 @@ mod/
     pinnacle.nut     pinnacle services (Famed Arms, Famed Hideouts, A Trained Eye), what beast parts are worth
     ui.nut           tooltips, text helpers, the dialog queue
     ledger.nut       data for the ledger screen
+    town_screen.nut  the town's Contacts screen: its data, and what its buttons do
     debug.nut        self-check, keybinds, logging, test helpers
     hooks/           every hook into vanilla and Reforged, grouped by system
-  scripts/events/contacts/     the town dialog and news dialogs (not in the random event pool)
+  scripts/events/contacts/     the news and Word Travels dialogs (not in the random event pool)
   scripts/events/events/contacts/   the letter event (in the pool, fired by vanilla's news system)
   scripts/entity/world/settlements/situations/   our town situations
   scripts/items/misc/contacts_document_item.nut  papers
-  ui/mods/mod_contacts/        JS/CSS: ledger screen, town-screen button, relations badges
+  scripts/ui/screens/world/modules/world_town_screen/   the Contacts screen as a dialog of the game's town screen
+  ui/mods/mod_contacts/        JS/CSS: ledger screen, the town's Contacts screen and button, relations badges
 tests/headless/                logic tests that run without the game
 tools/                         check_syntax.sh, test_headless.sh, make_release.sh
 ```
