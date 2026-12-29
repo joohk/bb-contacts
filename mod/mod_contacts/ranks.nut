@@ -98,7 +98,7 @@
 			return { Reason = "Has no ranks to give" };
 		local next = this.get(_c.FactionID) + 1;
 		if (next > ladder.len())
-			return { Reason = "You already hold their highest rank" };
+			return { Reason = "You already hold the highest rank" };
 		local d = ladder[next - 1];
 		local cfg = this.cfg();
 		if (cfg.LowSponsors.find(_c.Archetype) != null && next > 2)
@@ -155,7 +155,7 @@
 		local n = _st.Target;
 		this.setRank(n.Faction, n.Rank, _c.UID);
 		local t = this.title(n.Faction, n.Rank);
-		_res.Text = format("%s reads your company's record twice, then sets their seal to the papers. From today your company is known as the %s.", _c.Name, t);
+		_res.Text = format("%s reads your company's record twice, then sets his seal to the papers. From today your company is known as the %s.", _c.Name, t);
 		_res.List.push({ id = 10, icon = ::Contacts.Icons.Services.Rank, text = "Rank " + n.Rank + " of 4: " + t });
 		foreach (l in this.perkLines(n.Faction, n.Rank))
 			_res.List.push({ id = 11, icon = "ui/icons/special.png", text = l });

@@ -126,7 +126,7 @@
 			ImagePath = e == null ? null : e.getImagePath(),
 			Banner = kind == ::Const.FactionType.NobleHouse || kind == ::Const.FactionType.OrientalCityState ? f.getUIBannerSmall() : null,
 			FactionID = _c.FactionID,
-			FactionName = f == null ? "their faction" : ui.plainText(f.getName()),
+			FactionName = f == null ? "his faction" : ui.plainText(f.getName()),
 			Favor = this.toInt(_c.Favor),
 			FavorLabel = m.getFavorLabel(_c.Favor),
 			Influence = this.toInt(_c.Influence),
@@ -162,7 +162,7 @@
 			local text = I.schemeText(against);
 			if (text != "")
 				ret.push({ Icon = ::Contacts.Icons.Bounty, Text = text, Tone = "bad", Action = against.Warned || against.Abetted ? null
-					: { Do = "warn", ID = against.ID, Text = "Warn them", Enabled = true } });
+					: { Do = "warn", ID = against.ID, Text = "Warn him", Enabled = true } });
 		}
 		local by = I.schemeBy(_c.UID);
 		if (by != null && by.Heard)
@@ -177,8 +177,8 @@
 		{
 			local other = m.getContact(contest.Heir == _c.UID ? contest.Claimant : contest.Heir);
 			ret.push({ Icon = ::Contacts.Icons.Services.Rank, Text = format("Contesting %s's seat with %s (%s)%s", contest.Seat, other == null ? "a rival" : other.Name,
-				ui.daysLeft(contest.EndDay - ::World.getTime().Days), contest.Backed == -1 ? "" : (contest.Backed == _c.UID ? "; you back them" : "; you back their rival")),
-				Tone = "plain", Action = contest.Backed != -1 ? null : { Do = "back", ID = _c.UID, Text = "Back them", Enabled = true } });
+				ui.daysLeft(contest.EndDay - ::World.getTime().Days), contest.Backed == -1 ? "" : (contest.Backed == _c.UID ? "; you back " + _c.Name : "; you back his rival")),
+				Tone = "plain", Action = contest.Backed != -1 ? null : { Do = "back", ID = _c.UID, Text = "Back claim", Enabled = true } });
 		}
 		local feud = ::Contacts.Feuds.feudOf(_c.UID);
 		if (feud != null)
@@ -241,7 +241,7 @@
 		local def = svc.getDef(_id);
 		switch (_id)
 		{
-			case "Work": return "A contract of their choosing";
+			case "Work": return "A contract of his choosing";
 			case "PrivateJob": return format("%d%% more pay, but more at stake", ((def.PayMult - 1.0) * 100 + 0.5).tointeger());
 			case "Rank":
 				local n = ::Contacts.Ranks.nextFor(_c);
@@ -255,10 +255,10 @@
 				// hideout is near (review, 0.22.0).
 				local kindID = svc.getProfile(_c).Intel;
 				if (kindID == null)
-					return "They know nothing worth selling";
+					return "He knows nothing worth selling";
 				local kind = ::Contacts.IntelKinds[kindID];
 				return this.upperFirst(kind.Text) + ("Fallback" in kind ? ", or court news" : ("News" in kind ? "" : ", marked on your map"));
-			case "Introduction": return "Meet one of their friends or allies";
+			case "Introduction": return "Meet one of his friends or allies";
 			case "Pardon": return "Settles the grudge of " + (_st.Target == null ? "someone who hates you" : _st.Target.Name);
 			case "Writ": return format("For %d days, you fight in the house's name", def.Days);
 			case "BlackMarket": return format("For %d days, loot sells for 15%% more", def.Days);
@@ -339,11 +339,11 @@
 		if (ret.Rows.len() == 0)
 			return ret;
 		if (::Contacts.Life.hasWant(_c) && _c.Want.Type == "items" && ("ItemID" in _c.Want) && ::Contacts.Stash.countItems(_c.Want.ItemID) > 0)
-			ret.Notes.push({ Icon = ::Contacts.Icons.Want, Text = format("What they asked for (%s) is set aside. Hand it over under Talk.", ::Contacts.UI.counted(_c.Want.Count, _c.Want.ItemName)) });
+			ret.Notes.push({ Icon = ::Contacts.Icons.Want, Text = format("What he asked for (%s) is set aside. Hand it over under Talk.", ::Contacts.UI.counted(_c.Want.Count, _c.Want.ItemName)) });
 		if (_c.Favor >= ::Contacts.Config.Stash.GiftCeiling)
-			ret.Notes.push({ Icon = "ui/icons/warning.png", Text = format("Gifts won't lift their Favor above +%d: deeds will.", ::Contacts.Config.Stash.GiftCeiling.tointeger()) });
+			ret.Notes.push({ Icon = "ui/icons/warning.png", Text = format("Gifts won't lift his Favor above +%d: deeds will.", ::Contacts.Config.Stash.GiftCeiling.tointeger()) });
 		else if (::Contacts.Stash.recentGifts(_c) > 0)
-			ret.Notes.push({ Icon = "ui/icons/days_wounded.png", Text = "They had a gift from you recently: another so soon means less." });
+			ret.Notes.push({ Icon = "ui/icons/days_wounded.png", Text = "He had a gift from you recently: another so soon means less." });
 		return ret;
 	}
 
@@ -376,7 +376,7 @@
 		row.Note = ::Contacts.Stash.shownTasteText(o.Shown, o.Intel);
 		if (("Intel" in _g) && _g.Intel != null)
 			row.Note = (o.Shown == "neutral" ? "Intel on " : row.Note + "; intel on ") + _g.Intel
-				+ (T.relevance(_c, ::Contacts.Stash.intelOf(it)) > 1.0 ? ", who trouble their town" : "");
+				+ (T.relevance(_c, ::Contacts.Stash.intelOf(it)) > 1.0 ? ", who trouble his town" : "");
 		// Influence is counted item by item, as the trade applies it.
 		local share = ::Contacts.Config.Trade.IntelSellInfluenceShare;
 		local raws = _g.Items.map(@(_x) T.intelPoints(_c, _x));
@@ -467,7 +467,7 @@
 		local box = { Result = null };
 		::Contacts.safeCall("town screen action " + _d.Do, function() {
 			local c = ::Contacts.TownScreen.findContact(_town, _d.UID);
-			box.Result = c == null ? { Text = "They are gone.", List = [] } : ::Contacts.TownScreen.doAction(c, _town, _d);
+			box.Result = c == null ? { Text = "He is gone.", List = [] } : ::Contacts.TownScreen.doAction(c, _town, _d);
 		});
 		return box.Result != null ? box.Result : { Text = "Something went wrong. The details are in the log.", List = [] };
 	}
@@ -480,7 +480,7 @@
 			case "gift": return this.doGift(_c);
 			case "handover":
 				local res = ::Contacts.Stash.handOver(_c, _town);
-				return res != null ? res : { Text = "They look over what you brought and shake their head. Not enough.", List = [] };
+				return res != null ? res : { Text = "He looks over what you brought and shakes his head. Not enough.", List = [] };
 			case "warn":
 			case "abet":
 			case "back": return this.doIntrigue(_d.Do, _d.ID);
@@ -500,7 +500,7 @@
 		local crowns = ::Contacts.Life.hasWant(_c) && _c.Want.Type == "gift" ? _c.Want.Crowns : 0;
 		local lines = ::Contacts.Life.giveGift(_c);
 		if (lines == null)
-			return { Text = "They wave the purse away. Not now.", List = [] };
+			return { Text = "He waves the purse away. Not now.", List = [] };
 		local list = [{ id = 10, icon = "ui/icons/asset_money.png", text = "You spend " + crowns + " crowns" }];
 		list.extend(lines);
 		return { Text = format("You hand over a purse of %d crowns. %s weighs it in one hand and smiles.", crowns, _c.Name), List = list };

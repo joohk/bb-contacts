@@ -220,8 +220,8 @@
 	{
 		switch (_level)
 		{
-			case "love": return "They'd treasure this";
-			case "like": return "A fine gift for them";
+			case "love": return "He'd treasure this";
+			case "like": return "A fine gift for him";
 		}
 		return _intel ? "Welcome as intel" : "A polite gift";   // intel they take is wanted for what it tells (2026-12-10)
 	}
@@ -263,7 +263,7 @@
 				_c.GiftDays.remove(0);
 			if (favor > 0)
 				m.addFavor(_c.UID, favor, "gift", false);
-			m.remember(_c, "Gave them " + name, favor);
+			m.remember(_c, "Gave him " + name, favor);
 			res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You give away " + name });
 			if (favor > 0)
 				res.List.push({ id = 20, icon = "ui/icons/relations.png", text = format("%s's Favor: [color=%s]+%d[/color] (now %s)",
@@ -271,16 +271,16 @@
 			switch (taste.Level)
 			{
 				case "love":
-					res.Text = format("%s turns the %s over in their hands for a long moment. \"Where did you find this?\" They don't hide how pleased they are.", _c.Name, name);
+					res.Text = format("%s turns the %s over in his hands for a long moment. \"Where did you find this?\" He doesn't hide how pleased he is.", _c.Name, name);
 					break;
 				case "like":
-					res.Text = format("%s accepts the %s with a nod. A fine thing, and they know its worth.", _c.Name, name);
+					res.Text = format("%s accepts the %s with a nod. A fine thing, and he knows its worth.", _c.Name, name);
 					break;
 				default:
 					res.Text = format("%s thanks you for the %s, politely enough.", _c.Name, name);
 			}
 			if (favor <= 0)
-				res.Text += " Gifts alone won't win more of their trust: they'll judge you by what you do.";
+				res.Text += " Gifts alone won't win more of his trust: he'll judge you by what you do.";
 			if (taste.Level == "love" && _item.getValue() >= cfg.ShowOffValue)
 				this.showOff(_c, res);
 			// Scholars, herbalists and priors who love a gift share what they know, once, for free.
@@ -288,7 +288,7 @@
 				this.freeIntel(_c, _town, res);
 		}
 		if (learned != null)
-			res.List.push({ id = 12, icon = ui.traitIcon(learned.ID), text = "You learn something about them: " + ui.traitText(learned) });
+			res.List.push({ id = 12, icon = ui.traitIcon(learned.ID), text = "You learn something about " + _c.Name + ": " + ui.traitText(learned) });
 		::Contacts.Debug.log(format("Gift: %s to %s (%s)", name, _c.Name, taste.Level));
 		return res;
 	}
@@ -300,7 +300,7 @@
 		::Contacts.Manager.addInfluence(_c.UID, 2.0, "showed off a gift");
 		local gained = ((_c.Influence - inf0) + 0.5).tointeger();
 		if (gained > 0)
-			_res.List.push({ id = 21, icon = ::Contacts.Icons.Influence, text = format("%s shows it off to their peers: Influence +%d", _c.Name, gained) });
+			_res.List.push({ id = 21, icon = ::Contacts.Icons.Influence, text = format("%s shows it off to his peers: Influence +%d", _c.Name, gained) });
 	}
 
 	// A loved gift's free share of what they know: at most once every FreeIntelDays, on its own timer so it never
@@ -422,9 +422,9 @@
 				local crowns = (w.Value * w.Count * this.cfg().ItemWantCrownShare).tointeger();
 				::World.Assets.addMoney(crowns);
 				res.List.push({ id = 10, icon = "ui/items/" + w.Icon, text = "You hand over " + ::Contacts.UI.counted(w.Count, w.ItemName) });
-				res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("They pay you [color=%s]%d[/color] crowns for them", ::Const.UI.Color.PositiveEventValue, crowns) });
+				res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("He pays you [color=%s]%d[/color] crowns for them", ::Const.UI.Color.PositiveEventValue, crowns) });
 				res.Text = _c.Name + " looks over what you brought twice, then pays you for it. \"Exactly what I needed.\"";
-				how = "you brought them " + ::Contacts.UI.counted(w.Count, w.ItemName);
+				how = "you brought him " + ::Contacts.UI.counted(w.Count, w.ItemName);
 				break;
 			default:
 				if (w.Type == "food")
@@ -462,14 +462,14 @@
 					::World.Assets.addArmorParts(-w.Count);
 					res.List.push({ id = 10, icon = "ui/icons/asset_supplies.png", text = format("You hand over %d tools and supplies", w.Count) });
 				}
-				res.Text = format("%s sees the supplies unloaded with their own eyes. By nightfall the whole town knows who brought them, and %s makes sure they know who asked.", _c.Name, _c.Name);
-				how = "you brought the supplies " + (_town == null ? "their town" : _town.getName()) + " needed";
+				res.Text = format("%s sees the supplies unloaded with his own eyes. By nightfall the whole town knows who brought them, and %s makes sure they know who asked.", _c.Name, _c.Name);
+				how = "you brought the supplies " + (_town == null ? "his town" : _town.getName()) + " needed";
 				pre = { Favor = _c.Favor, Influence = _c.Influence };   // before the supplies' own Influence (sweep 5)
 				local inf0 = _c.Influence;
 				m.addInfluence(_c.UID, this.cfg().SupplyInfluence, "brought supplies");
 				local gainedInf = ((_c.Influence - inf0) + 0.5).tointeger();
 				if (gainedInf > 0)
-					extra.push({ id = 13, icon = ::Contacts.Icons.Influence, text = format("%s's Influence +%d: they saw the town through", _c.Name, gainedInf) });
+					extra.push({ id = 13, icon = ::Contacts.Icons.Influence, text = format("%s's Influence +%d: he saw the town through", _c.Name, gainedInf) });
 				local f = ::World.FactionManager.getFaction(_c.FactionID);
 				if (f != null)
 				{
@@ -772,7 +772,7 @@
 			tally.HeraldryRival[key] <- so_far + d;
 			m.addFavor(c.UID, d, "enemy heraldry sold", false);
 			if (so_far == 0.0)
-				m.remember(c, "Heard you sold " + houseName + "'s shields in their market", d);
+				m.remember(c, "Heard you sold " + houseName + "'s shields in his market", d);
 		}
 	}
 

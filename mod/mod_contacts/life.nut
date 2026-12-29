@@ -190,10 +190,10 @@
 				local o = m.getContact(w.Target);
 				local k = m.linkKey(_c.UID, w.Target);
 				local kind = (k in m.State.Links) ? m.linkKind(m.State.Links[k].Score) : "friend";
-				return "wants you to do a job for " + (o == null ? "a friend" : o.Name) + ", their " + kind;
+				return "wants you to do a job for " + (o == null ? "a friend" : o.Name) + ", his " + kind;
 			case "clear":
 				local loc = ::World.getEntityByID(w.Target);
-				return "wants " + (::MSU.isNull(loc) ? "a camp" : ::Contacts.UI.plainText(loc.getName())) + " near their home cleared out";
+				return "wants " + (::MSU.isNull(loc) ? "a camp" : ::Contacts.UI.plainText(loc.getName())) + " near his home cleared out";
 			case "gift":
 				return "would welcome a gift of " + w.Crowns + " crowns" + (::World.Assets.getMoney() < w.Crowns ? " (you have " + ::World.Assets.getMoney() + ")" : "");
 			case "items":
@@ -207,10 +207,10 @@
 			case "champion":
 				return ::Contacts.Champions.wantText(w);
 			case "avenge":
-				return "wants you to make " + w.FactionName + " pay for raiding their home";
+				return "wants you to make " + w.FactionName + " pay for raiding his home";
 			case "heirloom":
 				local loc = ::World.getEntityByID(w.Target);
-				return "wants " + ::Contacts.Heirlooms.ref(w.ItemName) + " back, taken from their family by " + (::MSU.isNull(loc) ? "raiders" : "the raiders of " + ::Contacts.UI.plainText(loc.getName()))
+				return "wants " + ::Contacts.Heirlooms.ref(w.ItemName) + " back, taken from his family by " + (::MSU.isNull(loc) ? "raiders" : "the raiders of " + ::Contacts.UI.plainText(loc.getName()))
 					+ (::Contacts.Heirlooms.held(_c.UID, true) != null ? " (you have it)" : (::Contacts.Heirlooms.held(_c.UID) != null ? " (one of your men carries it: put it in your stores to hand it back)" : ""));
 		}
 		return "wants something";
@@ -250,7 +250,7 @@
 		m.addInfluence(_c.UID, r.Influence, "want fulfilled");
 		local gained = _c.Influence - before;   // gains shrink as Influence rises: show what really changed
 		local t = m.revealTrait(_c);
-		m.remember(_c, "You did what they asked: " + _how, r.Favor);
+		m.remember(_c, "You did what he asked: " + _how, r.Favor);
 		::Contacts.Chronicle.add({ K = "want_met", A = _c.UID, T = _how });
 		::Contacts.safeCall("arc", @() ::Contacts.Arcs.onWantFulfilled(_c, arcStep, pre));
 		::Contacts.Debug.log("Want fulfilled: " + _c.Name + " (" + _how + ")");
@@ -258,7 +258,7 @@
 		if (gained >= 0.5)
 			list.push({ id = 11, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]+%d[/color]", _c.Name, ::Const.UI.Color.PositiveEventValue, (gained + 0.5).tointeger()) });
 		if (t != null)
-			list.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });   // list items keep "%" (bug sweep 2)
+			list.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about " + _c.Name + ": " + ::Contacts.UI.traitText(t) });   // list items keep "%" (bug sweep 2)
 		if (_extra != null)
 			list.extend(_extra);
 		if (_inDialog)
@@ -268,7 +268,7 @@
 		}
 		::Contacts.UI.queueNews({
 			Title = "A Favor Returned",
-			Text = format("%s hears that %s, just as they had hoped. They won't forget it.", _c.Name, _how),
+			Text = format("Just as he had hoped, %s hears that %s. He won't forget it.", _c.Name, _how),
 			Characters = [_c.UID],
 			List = list,
 			Changes = report
@@ -295,9 +295,9 @@
 					continue;   // they never asked the company: nothing to hold against it (decided after sweep 3)
 				// Nobody else did it when it's still undone, so the memory says what's true (sweep 5).
 				if (undone)
-					::Contacts.Manager.remember(c, seen ? "Heard you had their family's heirloom, and it never came home" : "Gave up waiting on you", 0.0);
+					::Contacts.Manager.remember(c, seen ? "Heard you had his family's heirloom, and it never came home" : "Gave up waiting on you", 0.0);
 				else if (!::Contacts.Intrigue.onWantExpired(c))   // pass 3c: or the rival company did it
-					::Contacts.Manager.remember(c, "Found someone else for what they needed", 0.0);
+					::Contacts.Manager.remember(c, "Found someone else for what he needed", 0.0);
 			}
 		}
 	}
@@ -310,7 +310,7 @@
 			if (this.hasWant(c) && c.Want.Type == "work" && c.Want.Target == _patronUID)
 			{
 				local p = ::Contacts.Manager.getContact(_patronUID);
-				this.fulfillWant(c, "you did good work for " + (p == null ? "their friend" : p.Name));
+				this.fulfillWant(c, "you did good work for " + (p == null ? "his friend" : p.Name));
 			}
 		}
 	}
@@ -327,7 +327,7 @@
 			{
 				::Contacts.Debug.log("Want ended: " + c.Name + "'s camp was destroyed by someone else");
 				::Contacts.Life.endWant(c);
-				::Contacts.Manager.remember(c, "Someone else dealt with the camp they had asked about", 0.0);
+				::Contacts.Manager.remember(c, "Someone else dealt with the camp he had asked about", 0.0);
 			}
 		}
 	}
@@ -361,7 +361,7 @@
 			return null;
 		local crowns = _c.Want.Crowns;
 		::World.Assets.addMoney(-crowns);
-		return this.fulfillWant(_c, "you gave them " + crowns + " crowns", null, true);
+		return this.fulfillWant(_c, "you gave him " + crowns + " crowns", null, true);
 	}
 
 	// ---------------------------------------------------------------- deaths (R1.5)
@@ -739,7 +739,7 @@
 		::Contacts.UI.queueNews({
 			WarnUID = _c.UID,
 			Title = "A Price on Your Head",
-			Text = format("A rider catches up with the company on the road. %s, %s, has put a price on the heads of the %s. Hunters will come within days, unless someone with enough sway talks them down first.",
+			Text = format("A rider catches up with the company on the road. %s, %s, has put a price on the heads of the %s. Hunters will come within days, unless someone with enough sway talks him down first.",
 				_c.Name, ::Contacts.UI.lowerFirst(::Contacts.UI.describe(_c)), "%companyname%"),
 			Characters = [_c.UID],
 			List = [{ id = 10, icon = ::Contacts.Icons.Bounty, text = "Hunters expected within " + ::Contacts.UI.days(::Math.max(1, _c.Bounty.AttackDay - day)) }],

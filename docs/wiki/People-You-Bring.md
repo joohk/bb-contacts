@@ -43,7 +43,7 @@ About a third of recruits with certain backgrounds bring a **tie** to the neares
 | Gambler | a fence's old crew | +4 | yes |
 | Cultist | branded a heretic by a prior | −15 | no |
 
-- **Warm ties are a small thanks:** a contact's Favor rises from hiring their people at most once a month, and never past +40 (the same ceiling as gifts). Ties that cost Favor always count.
+- **Warm ties are a small thanks:** a contact's Favor rises from hiring his people at most once a month, and never past +40 (the same ceiling as gifts). Ties that cost Favor always count.
 - The tie shows in the brother's **background tooltip** ("Wanted by Ulrich, thief-taker of Tiefbach") and on the contact's page ("In your company: …").
 - **A warm-tied brother dies:** the contact loses 15 Favor and writes you a cold letter.
 - **The contact dies:** warm-tied brothers mourn, then every brother's tie passes to the heir (the tooltip and the heir's page show it).
@@ -59,10 +59,10 @@ About a third of recruits with certain backgrounds bring a **tie** to the neares
 
 ## Invoke a name
 
-When lawmen come for one of your men (vanilla's *lawmen after a criminal* event), you can name a patron of their house: **"We ride for Count Erhard."** It's available if you know someone of that house at Favor 20+, and each contact can be named once every 14 days.
+When lawmen come for one of your men (vanilla's *lawmen after a criminal* event), you can name a patron of the lawmen's house: **"We ride for Count Erhard."** It's available if you know someone of that house at Favor 20+, and each contact can be named once every 14 days.
 
-- **Chance:** 25% + half their Influence + a quarter of your Standing with them (10% to 90%).
-- **Success:** the lawmen ride off; the contact loses 3 Favor (you spent their name).
-- **Failure:** the captain laughs, and you're back to handing him over or fighting; the contact loses 2 Favor and 2 Influence.
+- **Chance:** 25% + half his Influence + a quarter of your Standing with him (10% to 90%).
+- **Success:** the lawmen ride off; the contact loses 3 Favor (you spent his name).
+- **Failure:** the captain laughs, and you're back to handing your man over or fighting; the contact loses 2 Favor and 2 Influence.
 
 ![Invoking a name](images/invoke.jpg)

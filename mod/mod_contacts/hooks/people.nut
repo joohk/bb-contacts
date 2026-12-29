@@ -95,7 +95,7 @@
 		};
 		this.m.Screens.push({
 			ID = "ContactsInvokeWin",
-			Text = "[img]gfx/ui/events/event_78.png[/img]You tell the captain whose company this is, and whose name stands behind it. His face changes. He looks at the bannerman, then back at you, and lets the drawing roll shut.%SPEECH_ON%We'll tell the lord we didn't find him.%SPEECH_OFF%The lawmen turn their horses and ride back the way they came. Somewhere, someone will hear that their name was spent today.",
+			Text = "[img]gfx/ui/events/event_78.png[/img]You tell the captain whose company this is, and whose name stands behind it. His face changes. He looks at the bannerman, then back at you, and lets the drawing roll shut.%SPEECH_ON%We'll tell the lord we didn't find him.%SPEECH_OFF%The lawmen turn their horses and ride back the way they came. Somewhere, someone will hear that his name was spent today.",
 			Image = "",
 			Banner = "",
 			List = [],

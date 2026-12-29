@@ -225,7 +225,7 @@
 		];
 		if (!c.Known)
 		{
-			ret.push({ id = 3, type = "hint", icon = "ui/icons/unknown_traits.png", text = "You haven't met them yet. Taking their contract, visiting their town or an introduction will change that." });
+			ret.push({ id = 3, type = "hint", icon = "ui/icons/unknown_traits.png", text = "You haven't met him yet. Taking his contract, visiting his town or an introduction will change that." });
 			return ret;
 		}
 		local standing = m.getStanding(c);
@@ -245,7 +245,7 @@
 				hidden++;
 		}
 		if (hidden > 0)
-			ret.push({ id = 11, type = "text", icon = "ui/icons/unknown_traits.png", text = hidden == 1 ? "There is something about them you don't know yet" : "There are things about them you don't know yet" });
+			ret.push({ id = 11, type = "text", icon = "ui/icons/unknown_traits.png", text = hidden == 1 ? "There is something about him you don't know yet" : "There are things about him you don't know yet" });
 
 		if (::Contacts.Life.hasWant(c))
 			ret.push({ id = 14, type = "text", icon = ::Contacts.Icons.Want, text = c.Name + " " + this.withDays(::Contacts.Life.wantText(c), ::Contacts.Life.wantDaysLeft(c)) });
@@ -253,7 +253,7 @@
 			ret.push({ id = 14, type = "text", icon = ::Contacts.Icons.Bounty, text = "[color=" + ::Const.UI.Color.NegativeValue + "]Has put a price on your head[/color]" });
 		local writ = ::Contacts.Writs.forFaction(c.FactionID);
 		if (writ != null && writ.GiverUID == c.UID)
-			ret.push({ id = 14, type = "text", icon = "ui/icons/contract_scroll.png", text = "Your writ from them runs until day " + writ.UntilDay });
+			ret.push({ id = 14, type = "text", icon = "ui/icons/contract_scroll.png", text = "Your writ from him runs until day " + writ.UntilDay });
 		if (("Memory" in c) && c.Memory != null && c.Memory.len() != 0)
 		{
 			local last = c.Memory[c.Memory.len() - 1];
@@ -415,7 +415,7 @@
 				m.State.Links[k].Known = true;   // shown here, so known from now on, as papers do (sweep 5)
 				rel = " (" + m.linkKind(m.State.Links[k].Score) + " of " + c.Name + ")";
 			}
-			ret += "\nAgainst: " + ::Contacts.Mod.Tooltips.parseString("[" + t.Name + "|Contact+" + t.UID + "]") + rel + ". They will not forget it.";
+			ret += "\nAgainst: " + ::Contacts.Mod.Tooltips.parseString("[" + t.Name + "|Contact+" + t.UID + "]") + rel + ". " + t.Name + " will not forget it.";
 		}
 		foreach (t in c.Traits)
 		{

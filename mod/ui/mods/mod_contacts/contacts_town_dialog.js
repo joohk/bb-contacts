@@ -410,7 +410,7 @@ ContactsTownDialogModule.prototype.holdGoods = function (_new, _old, _taken)
 		if (gone === undefined)
 		{
 			if (deal === null || deal.Key !== _g.Key || !_taken)
-				gone = 'They won\'t take it';
+				gone = 'He won\'t take it';
 			else if (deal.Do === 'sell' || _g.Special === 'Sell')
 				gone = 'Sold';
 			else
@@ -558,7 +558,7 @@ ContactsTownDialogModule.prototype.updateRow = function (_row, _c)
 		this.createMark(marks, 'ui/icons/warning.png', 'Hunting you', _c.Name + ' has put a price on your head.');
 	if (_c.Wants === true)
 	{
-		this.createMark(marks, 'ui/icons/special.png', _c.CanGrant ? 'You have what they want' : 'Wants something',
+		this.createMark(marks, 'ui/icons/special.png', _c.CanGrant ? 'You have what he wants' : 'Wants something',
 			_c.CanGrant ? _c.Name + ' asked for something you can hand over right now.' : _c.Name + ' has asked something of you.')
 			.toggleClass('is-ready', _c.CanGrant === true);
 	}
@@ -692,11 +692,11 @@ ContactsTownDialogModule.prototype.renderHeader = function (_animate)
 	h.Greeting.text('"' + d.Greeting + '"');
 	this.updateMeter(h.Favor, d.Favor, (d.Favor + 100) / 200, d.FavorLabel + ' (' + ContactsTownDialogModule.signed(d.Favor) + ')', _animate);
 	this.updateMeter(h.Influence, d.Influence, d.Influence / 100, d.InfluenceLabel + ' (' + d.Influence + ')', _animate);
-	h.Favor.Root.bindTooltip(ContactsTownDialogModule.textTooltip('Favor: ' + d.FavorLabel, 'How ' + d.Name + ' feels about your company. Work for them, gifts and granted wishes raise it; most of what you ask of them costs some.'));
-	h.Influence.Root.bindTooltip(ContactsTownDialogModule.textTooltip('Influence: ' + d.InfluenceLabel, 'How much say ' + d.Name + ' has. The more they have, the more they can do for you. Your work for them raises it.'));
+	h.Favor.Root.bindTooltip(ContactsTownDialogModule.textTooltip('Favor: ' + d.FavorLabel, 'How ' + d.Name + ' feels about your company. Work for him, gifts and granted wishes raise it; most of what you ask of him costs some.'));
+	h.Influence.Root.bindTooltip(ContactsTownDialogModule.textTooltip('Influence: ' + d.InfluenceLabel, 'How much say ' + d.Name + ' has. The more he has, the more he can do for you. Your work for him raises it.'));
 	h.Standing.html('Standing <span class="contacts-td-tone">' + ContactsTownDialogModule.signed(d.Standing) + '</span>');
 	ContactsTownDialogModule.setTone(h.Standing.find('.contacts-td-tone'), d.Standing);
-	h.Standing.bindTooltip(ContactsTownDialogModule.textTooltip('Standing', 'What they go by when you ask for something: their Favor, plus your company\'s relations with ' + d.FactionName + '.'));
+	h.Standing.bindTooltip(ContactsTownDialogModule.textTooltip('Standing', 'What he goes by when you ask for something: his Favor, plus your company\'s relations with ' + d.FactionName + '.'));
 };
 
 ContactsTownDialogModule.prototype.createTab = function (_parentDiv, _tab)
@@ -795,7 +795,7 @@ ContactsTownDialogModule.prototype.renderTalk = function (_body)
 		for (i = 0; i < d.Asks.length; ++i)
 			this.createAsk(asks, d.Asks[i]);
 	}
-	var services = this.createSection(_body, 'What they can do for you');
+	var services = this.createSection(_body, 'What he can do for you');
 	for (i = 0; i < d.Services.length; ++i)
 		this.createService(services, d.Services[i]);
 };
@@ -852,7 +852,7 @@ ContactsTownDialogModule.prototype.renderTrade = function (_body)
 	var i;
 	if (d.Trade.Rows.length === 0)
 	{
-		_body.append($('<div class="contacts-td-empty text-font-normal font-bottom-shadow font-color-description"/>').text('Nothing in your stores interests ' + d.Name + '. Loot, trophies and trade goods they care for will show up here.'));
+		_body.append($('<div class="contacts-td-empty text-font-normal font-bottom-shadow font-color-description"/>').text('Nothing in your stores interests ' + d.Name + '. Loot, trophies and trade goods he cares for will show up here.'));
 		return;
 	}
 	for (i = 0; i < d.Trade.Notes.length; ++i)
@@ -922,7 +922,7 @@ ContactsTownDialogModule.prototype.createDeal = function (_parentDiv, _do, _g, _
 	else
 		tooltip.push({ id: 3, type: 'text', icon: ContactsTownDialogModule.FAVOR_ICON, text: _deal.Favor > 0 ? 'Favor +' + _deal.Favor : 'Hardly any Favor' });   // a note with the list says why
 	if (_deal.Influence > 0)
-		tooltip.push({ id: 4, type: 'text', icon: ContactsTownDialogModule.INFLUENCE_ICON, text: 'Their Influence +' + _deal.Influence });
+		tooltip.push({ id: 4, type: 'text', icon: ContactsTownDialogModule.INFLUENCE_ICON, text: 'His Influence +' + _deal.Influence });
 	var html = '<span class="contacts-td-deal-verb">' + verb + amount + '</span><span class="contacts-td-deal-yield' + (String(yields).length > 6 ? ' is-long' : '') + '">' + yields
 		+ '<img src="' + Path.GFX + icon + '"/></span>';
 	this.createButton(_parentDiv, html, true, { contentType: 'verbatim', tooltip: tooltip }, function () { self.act(_do, 0, _g.Key, _all); });
@@ -934,11 +934,11 @@ ContactsTownDialogModule.prototype.renderAbout = function (_body)
 {
 	var a = this.mDetail.About;
 	var i;
-	var traits = this.createSection(_body, 'What you know of them');
+	var traits = this.createSection(_body, 'What you know of him');
 	for (i = 0; i < a.Traits.length; ++i)
 		this.createLine(traits, a.Traits[i].Icon, a.Traits[i].Text);
 	if (a.HiddenTraits > 0)
-		this.createLine(traits, 'ui/icons/unknown_traits.png', a.Traits.length === 0 ? 'You know little of them yet. Dealing with them will tell you more.' : 'There is more to them than you know.', 'is-muted');
+		this.createLine(traits, 'ui/icons/unknown_traits.png', a.Traits.length === 0 ? 'You know little of him yet. Dealing with him will tell you more.' : 'There is more to him than you know.', 'is-muted');
 	else if (a.Traits.length === 0)
 		this.createLine(traits, null, 'Nothing remarkable.', 'is-muted');
 
@@ -952,7 +952,7 @@ ContactsTownDialogModule.prototype.renderAbout = function (_body)
 
 	if (a.Links.length > 0 || a.Brothers.length > 0)
 	{
-		var links = this.createSection(_body, 'People they know');
+		var links = this.createSection(_body, 'People he knows');
 		var chips = $('<div class="contacts-td-chips"/>').appendTo(links);
 		for (i = 0; i < a.Links.length; ++i)
 			this.createChip(chips, a.Links[i]);
@@ -964,7 +964,7 @@ ContactsTownDialogModule.prototype.renderAbout = function (_body)
 
 	if (a.Memory.length > 0)
 	{
-		var memory = this.createSection(_body, 'They remember');
+		var memory = this.createSection(_body, 'He remembers');
 		for (i = 0; i < a.Memory.length; ++i)
 		{
 			var e = a.Memory[i];
@@ -1067,7 +1067,7 @@ ContactsTownDialogModule.prototype.showResult = function (_result)
 	if (_result.Contract !== null)
 		this.createButton($('<div class="contacts-td-result-next"/>').appendTo(content), 'Hear the terms', true, null, function () { self.notifyBackend('onContractPressed', _result.Contract); });
 	else if (_result.Met !== null)
-		this.createButton($('<div class="contacts-td-result-next"/>').appendTo(content), 'Speak with them', true, ContactsTownDialogModule.contactTooltip(_result.Met.UID), function () { self.goTo(_result.Met.UID); });
+		this.createButton($('<div class="contacts-td-result-next"/>').appendTo(content), 'Speak with him', true, ContactsTownDialogModule.contactTooltip(_result.Met.UID), function () { self.goTo(_result.Met.UID); });
 	r.css({ opacity: 0 }).velocity('finish', true).velocity({ opacity: 1 }, { duration: Constants.CONTENT_ROLL_IN_OUT_DELAY });
 };
 

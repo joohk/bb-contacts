@@ -75,13 +75,13 @@
 		switch (_e.K)
 		{
 			case "death":
-				return _e.AN + " " + _e.T + "." + (_e.BN != "" ? " " + _e.BN + " takes their place." : "");
+				return _e.AN + " " + _e.T + "." + (_e.BN != "" ? " " + _e.BN + " takes his place." : "");
 			case "bounty":
 				return _e.AN + " has put a price on your company's head.";
 			case "pardon":
-				return _e.AN + " talked " + _e.BN + " out of their grudge against your company.";
+				return _e.AN + " talked " + _e.BN + " out of his grudge against your company.";
 			case "want_met":
-				return _e.AN + " got what they asked of you: " + _e.T + ".";
+				return _e.AN + " got what he asked of you: " + _e.T + ".";
 			case "defended":
 				return "Your company drove off " + _e.T + (town != "" ? " near " + town : "") + ".";
 			case "rank":
@@ -391,7 +391,7 @@
 						m.revealLinks(o.UID);
 						m.remember(o, "Introduced by letter from " + name, 0.0);
 						d.Characters.push(o.UID);
-						d.Text = format("A letter from %s: \"You should know %s, %s. I've told them about your company. Look them up.\"", name, o.Name, ui.describe(o));
+						d.Text = format("A letter from %s: \"You should know %s, %s. I've told him about your company. Look him up.\"", name, o.Name, ui.describe(o));
 						d.List.push({ id = 10, icon = ::Contacts.Icons.Services.Introduction, text = "You now know " + o.Name });
 						break;
 					}
@@ -406,7 +406,7 @@
 						if (!o.Known)
 						{
 							o.Known = true;
-							m.remember(o, "Warned about them by " + name, 0.0);
+							m.remember(o, "Warned about him by " + name, 0.0);
 						}
 						d.Characters.push(o.UID);
 						d.Text = format("A letter from %s, short and to the point: \"%s has been asking about your company, and not kindly. Watch your back.\"", name, o.Name);
@@ -434,7 +434,7 @@
 					d.Text = format("A letter from %s about a quarrel that has since been settled.", name);
 				else
 				{
-					d.Text = format("%s writes: %s. \"%s\" Work for one side and you'll make a friend of them, and an enemy of the other.",
+					d.Text = format("%s writes: %s. \"%s\" Work for one of them and you'll make a friend of him, and an enemy of the other.",
 						name, _n.get("Why"), ::Contacts.Feuds.title(f));
 					local o = m.getContact(f.A == uid ? f.B : f.A);
 					if (o != null && m.nameable(o))
@@ -457,13 +457,13 @@
 					local bName = b != null && b.Known ? b.Name : null;
 					d.Text = format("A hurried note from %s: \"%s is moving against %s.%s Do what you think is right, but do it soon.\"", name,
 						aName == null ? "Someone" : aName, bName == null ? "a friend of mine" : bName, aName != null && bName != null ? " You know them both." : "");
-					d.List.push({ id = 10, icon = ::Contacts.Icons.Bounty, text = "Warn " + (bName == null ? "them" : bName) + ", help " + (aName == null ? "the schemer" : aName)
-						+ ", or stay out of it (talk to " + (aName != null && bName != null ? "either" : "them") + " in their town)" });
+					d.List.push({ id = 10, icon = ::Contacts.Icons.Bounty, text = "Warn " + (bName == null ? "the friend" : bName) + ", help " + (aName == null ? "the schemer" : aName)
+						+ ", or stay out of it (talk to " + ((aName == null) == (bName == null) ? "either" : (bName != null ? bName : aName)) + " in his town)" });
 				}
 				break;
 			case "raised":
 				d.Title = "A New Title";
-				d.Text = format("%s writes to tell you they have been raised to %s by their liege. \"Your company had a part in this. I remember my friends.\"", name, _n.get("Title").tolower());
+				d.Text = format("%s writes to tell you he has been raised to %s by his liege. \"Your company had a part in this. I remember my friends.\"", name, _n.get("Title").tolower());
 				break;
 			case "claim":
 				local o = m.getContact(_n.get("Other"));
@@ -518,9 +518,9 @@
 				local heir = _n.get("Heir");
 				local mood = _n.get("Mood");
 				if (heir != "")
-					d.Text += " " + heir + " takes their place" + (mood > 0 ? ", and keeps half of the goodwill you had earned." : (mood < 0 ? ", and every grudge with it." : "."));
+					d.Text += " " + heir + " takes his place" + (mood > 0 ? ", and keeps half of the goodwill you had earned." : (mood < 0 ? ", and every grudge with it." : "."));
 				if (c != null && mood > 0)
-					d.Text += format(" %s adds a line of their own: \"My predecessor spoke well of your company.\"", name);
+					d.Text += format(" %s adds a line of his own: \"My predecessor spoke well of your company.\"", name);
 				break;
 			default:
 				d.Text = "A letter arrives, but the ink has run and you can't make it out.";

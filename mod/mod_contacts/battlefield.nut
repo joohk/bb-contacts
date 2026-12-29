@@ -394,10 +394,10 @@
 			if (!e.Allied && rec.ByPlayer > 0)
 			{
 				local loss = ::Math.minf(cfg.KillFavorCap, cfg.KillFavor + cfg.KillFavorPerKill * rec.ByPlayer);
-				m.addFavor(c.UID, -loss, "you killed " + rec.ByPlayer + " of their men", true);
-				m.remember(c, format("You killed %d of their men", rec.ByPlayer), -loss);
+				m.addFavor(c.UID, -loss, "you killed " + rec.ByPlayer + " of his men", true);
+				m.remember(c, format("You killed %d of his men", rec.ByPlayer), -loss);
 				if (!alive)
-					m.addInfluence(c.UID, cfg.DestroyedInfluence, "their " + e.Name + " destroyed by you");
+					m.addInfluence(c.UID, cfg.DestroyedInfluence, "his " + e.Name + " destroyed by you");
 				notes.push(c.UID);
 			}
 			else if (e.Allied && alive && playerWon && !(c.UID in thanked))
@@ -405,8 +405,8 @@
 				// Bug sweep: only a won fight counts (joining and retreating at once farmed this), once per owner.
 				thanked[c.UID] <- true;
 				local gain = (e.IsCaravan && savedCaravan) ? cfg.SavedCaravanFavor : cfg.BesideFavor;
-				m.addFavor(c.UID, gain, e.IsCaravan && savedCaravan ? "you saved their caravan" : "you fought beside their men", true);
-				m.remember(c, e.IsCaravan && savedCaravan ? "You saved their caravan" : "You fought beside their men", gain);
+				m.addFavor(c.UID, gain, e.IsCaravan && savedCaravan ? "you saved his caravan" : "you fought beside his men", true);
+				m.remember(c, e.IsCaravan && savedCaravan ? "You saved his caravan" : "You fought beside his men", gain);
 				notes.push(c.UID);
 			}
 		}
@@ -654,14 +654,14 @@
 					if (c.Archetype == "fence")
 					{
 						favor = raided ? cfg.RaidFenceFavor : cfg.SaveFenceFavor;
-						why = raided ? "you raided a caravan: goods for them to move" : "you saved a caravan they'd have liked to see robbed";
+						why = raided ? "you raided a caravan: goods for him to move" : "you saved a caravan he'd have liked to see robbed";
 						if (raided)
 							m.addInfluence(c.UID, cfg.RaidFenceInfluence, "goods from a raided caravan", false);
 					}
 					else if (c.Archetype == "guildmaster")
 					{
 						favor = raided ? cfg.RaidGuildFavor : cfg.SaveGuildFavor;
-						why = raided ? "you raided a caravan on their roads" : "you saved a caravan on their roads";
+						why = raided ? "you raided a caravan on his roads" : "you saved a caravan on his roads";
 					}
 					else if (c.Archetype == "thieftaker" && raided)
 					{
@@ -715,7 +715,7 @@
 			return;
 		local m = ::Contacts.Manager;
 		local c = _c;
-		m.addInfluence(c.UID, this.cfg().LostPartyInfluence, "their " + _name + " was lost", false);
+		m.addInfluence(c.UID, this.cfg().LostPartyInfluence, "his " + _name + " was lost", false);
 		// Council quick win 3: a caravan robbed off-screen hurts its town's trade (D40's rules do the rest).
 		if (_isCaravan && _fromID != -1)
 		{
@@ -808,8 +808,8 @@
 		}
 		local gain = ::Math.minf(cfg.WritFavorCap - w.Earned, cfg.WritFavorPerParty * _n);
 		w.Earned += gain;
-		m.addFavor(c.UID, gain, "enemies of the house beaten under their writ", false);
-		m.remember(c, "You fought the house's enemies under their writ", gain);
+		m.addFavor(c.UID, gain, "enemies of the house beaten under his writ", false);
+		m.remember(c, "You fought the house's enemies under his writ", gain);
 		return gain > 0 ? c.UID : null;
 	}
 

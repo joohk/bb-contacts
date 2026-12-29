@@ -223,7 +223,7 @@
 		if (taste.Trait != null && !taste.Trait.Known && taste.Level != "neutral")
 		{
 			taste.Trait.Known = true;
-			_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(taste.Trait.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(taste.Trait) });
+			_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(taste.Trait.ID), text = "You learn something about " + _c.Name + ": " + ::Contacts.UI.traitText(taste.Trait) });
 		}
 	}
 
@@ -257,7 +257,7 @@
 				_c.GiftDays.remove(0);
 			if (favor > 0)
 				m.addFavor(_c.UID, favor, "gift", false);
-			m.remember(_c, "Gave them " + ::Contacts.UI.counted(_items.len(), name), favor);
+			m.remember(_c, "Gave him " + ::Contacts.UI.counted(_items.len(), name), favor);
 			res.List.insert(0, { id = 10, icon = "ui/items/" + _items[0].getIcon(), text = "You give away " + ::Contacts.UI.counted(_items.len(), name) });
 			if (favor > 0)
 				res.List.push({ id = 20, icon = "ui/icons/relations.png", text = format("%s's Favor: [color=%s]+%d[/color] (now %s)",
@@ -265,7 +265,7 @@
 			res.Text = level == "love" ? format("%s looks the lot over twice. \"All of it? You know what I like.\"", _c.Name)
 				: format("%s accepts the %s with a nod.", _c.Name, ::Contacts.UI.counted(_items.len(), name));
 			if (favor <= 0)
-				res.Text += " Gifts alone won't win more of their trust: they'll judge you by what you do.";
+				res.Text += " Gifts alone won't win more of his trust: he'll judge you by what you do.";
 			// The one-at-a-time extras, once for the whole gift (decided after the bug sweep). Items[0] is the most valuable.
 			if (level == "love" && _items[0].getValue() >= stash.cfg().ShowOffValue)
 				stash.showOff(_c, res);
@@ -311,7 +311,7 @@
 		if (sold.len() == 0)
 		{
 			this.revealTaste(_c, _items[0], res);
-			res.Text = _c.Name + " shakes their head. \"Not something I'd pay for.\"";
+			res.Text = _c.Name + " shakes his head. \"Not something I'd pay for.\"";
 			return res;
 		}
 		local name = stash.itemName(sold[0]);
@@ -325,8 +325,8 @@
 		res.List.insert(0, { id = 10, icon = "ui/items/" + sold[0].getIcon(), text = "You sell " + ::Contacts.UI.counted(sold.len(), name) });
 		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("You receive [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
 		if (sold.len() < _items.len())
-			res.List.push({ id = 12, icon = "ui/icons/warning.png", text = format("They wouldn't pay for the other %d; you keep them", _items.len() - sold.len()) });
-		this.addIntelInfluence(_c, raws, "they'll pass it on with your name attached", res);
+			res.List.push({ id = 12, icon = "ui/icons/warning.png", text = format("He wouldn't pay for the other %d; you keep them", _items.len() - sold.len()) });
+		this.addIntelInfluence(_c, raws, "he'll pass it on with your name attached", res);
 		res.Text = format("%s counts out the coin without haggling much. \"%s. Good doing business with you.\"", _c.Name,
 			sold.len() == 1 ? "A fair price for it" : "A fair price for the lot");
 		::Contacts.Debug.log(format("Trade: sold %d x %s to %s for %d crowns", sold.len(), name, _c.Name, crowns));

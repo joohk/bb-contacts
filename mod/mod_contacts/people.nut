@@ -219,7 +219,7 @@
 			return;
 		local t = ::Contacts.Manager.revealTrait(_c);
 		if (t != null)
-			_res.List.push({ id = 30, icon = ::Contacts.UI.traitIcon(t.ID), text = bro.getName() + " watched them closely: " + ::Contacts.UI.traitText(t) });
+			_res.List.push({ id = 30, icon = ::Contacts.UI.traitIcon(t.ID), text = bro.getName() + " watched " + _c.Name + " closely: " + ::Contacts.UI.traitText(t) });
 	}
 
 	// Review fix: after the brothers mourn, their ties pass to the heir, so the heir's page and the brother's
@@ -288,7 +288,7 @@
 			Text = "We ride for " + c.Name + ".",
 			Tooltip = [
 				{ id = 1, type = "title", text = "Invoke a name" },
-				{ id = 2, type = "description", text = format("Name %s as your patron. The stronger they are, the more likely the lawmen back down (about %d%%). It costs a little of their Favor either way, and some of their Influence if the lawmen laugh.", c.Name, this.invokeChance(c)) }
+				{ id = 2, type = "description", text = format("Name %s as your patron. The stronger he is, the more likely the lawmen back down (about %d%%). It costs a little of his Favor either way, and some of his Influence if the lawmen laugh.", c.Name, this.invokeChance(c)) }
 			],
 			function getResult( _event )
 			{
@@ -311,14 +311,14 @@
 		local inf0 = c.Influence;
 		if (ok)
 		{
-			m.addFavor(_uid, -3.0, "you used their name with the lawmen", false);
-			m.remember(c, "You used their name to send the lawmen away", -3.0);
+			m.addFavor(_uid, -3.0, "you used his name with the lawmen", false);
+			m.remember(c, "You used his name to send the lawmen away", -3.0);
 		}
 		else
 		{
-			m.addFavor(_uid, -2.0, "you used their name, and it didn't work", false);
-			m.addInfluence(_uid, -2.0, "their name failed to impress the lawmen", false);
-			m.remember(c, "You used their name with the lawmen, and they laughed", -2.0);
+			m.addFavor(_uid, -2.0, "you used his name, and it didn't work", false);
+			m.addInfluence(_uid, -2.0, "his name failed to impress the lawmen", false);
+			m.remember(c, "You used his name with the lawmen, and they laughed", -2.0);
 		}
 		// Review fix: the result screens now say what it cost.
 		this.LastList = ::Contacts.UI.changeLines(m.Report);

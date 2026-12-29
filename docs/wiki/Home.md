@@ -6,14 +6,14 @@ It is inspired by the contacts system of *Star Traders: Frontiers*, rebuilt on B
 
 **[Download the latest release](https://github.com/joohk/bb-contacts/releases/latest)** · [Install](Getting-Started.md#install) · [Every feature](Features.md) · [FAQ](FAQ.md) · [Report a bug](https://github.com/joohk/bb-contacts/issues)
 
-Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.22.0.
+Needs Battle Brothers with the Reforged stack (Reforged 0.9.3 or later). Safe to add to a campaign in progress. Version 0.22.1.
 
-![A contact's page: who they are, what they think of you, and what they want](images/contacts-talk.jpg)
+![A contact's page: who he is, what he thinks of you, and what he wants](images/contacts-talk.jpg)
 
 ## The mod in one minute
 
 - **Every town has people of note.** Click **Contacts** on a town screen to talk to them: their Favor toward you, their Influence, their traits, who they know, and what they want.
-- **Contracts have a face.** Each contract comes from a real person, your **patron**. Do well and they, and their friends, think better of you; fail and they remember. Their rivals notice either way.
+- **Contracts have a face.** Each contract comes from a real person, your **patron**. Do well and he, and his friends, think better of you; fail and he remembers. His rivals notice either way.
 - **Favor is currency.** Contacts who like you give you discounts, recruits, intel, introductions, private jobs, ranks in their house, writs and more. Each service costs some of their goodwill. At the top, a huntmaster who knows where famed arms lie, and a drillmaster who can tell you a recruit's talents.
 - **They want things.** A job done for a friend, a camp cleared, two wolf pelts, provisions in a famine, their family's stolen sword back. Deliver and they won't forget.
 - **Trade is personal.** Sell or give from your stores and see exactly what it earns. A prior loves relics, a thief-taker takes intel on the brigands you beat, and dispatches and gang ledgers found on the dead are worth more to the right person than to any shop.
@@ -37,7 +37,7 @@ flowchart LR
 
 | | |
 |---|---|
-| <a href="Interface-Guide.md"><img src="images/contacts-talk.jpg" width="420" alt="A town's Contacts screen"></a><br>**A town's people of note**, their mood, and what they can do for you | <a href="Wants-and-Favors.md"><img src="images/contacts-result.jpg" width="420" alt="Granting a contact's wish"></a><br>**Favors go both ways**: grant a wish, and they remember it |
+| <a href="Interface-Guide.md"><img src="images/contacts-talk.jpg" width="420" alt="A town's Contacts screen"></a><br>**A town's people of note**, their mood, and what they can do for you | <a href="Wants-and-Favors.md"><img src="images/contacts-result.jpg" width="420" alt="Granting a contact's wish"></a><br>**Favors go both ways**: grant a contact's wish, and he remembers it |
 | <a href="Interface-Guide.md"><img src="images/ledger.jpg" width="420" alt="The contacts ledger"></a><br>**The ledger** (press B): everyone you know, searchable | <a href="News-Letters-and-Chronicle.md"><img src="images/letter.jpg" width="420" alt="A letter"></a><br>**Letters** bring news, thanks, asks and warnings |
 | <a href="Grudges-and-Hunters.md"><img src="images/hunters.jpg" width="420" alt="Bounty hunters"></a><br>**Grudges** turn into hunters with a named champion | <a href="News-Letters-and-Chronicle.md"><img src="images/chronicle.jpg" width="420" alt="The Chronicle"></a><br>**The Chronicle**: what you've heard of the world |
 | <a href="Gifts-Loot-and-Items.md"><img src="images/contacts-trade.jpg" width="420" alt="Trading with a contact"></a><br>**Trade**: sell or give, with what it earns shown first | <a href="Services.md"><img src="images/hire-stars.jpg" width="420" alt="Talent stars on the hiring screen"></a><br>**A Trained Eye**: a recruit's best talents, after his tryout |
@@ -69,7 +69,7 @@ flowchart LR
 
 | | |
 |---|---|
-| **Version** | 0.22.0 ([what's new](Changelog.md)) |
+| **Version** | 0.22.1 ([what's new](Changelog.md)) |
 | **Requires** | Battle Brothers 1.5.2 with the Reforged stack (MSU, Modern Hooks, Reforged 0.9.3+) |
 | **Get it** | [Latest release](https://github.com/joohk/bb-contacts/releases/latest) (`mod_contacts.zip`); install steps in [Getting Started](Getting-Started.md#install) |
 | **Saves** | Safe to add to a running campaign; everything is saved with the game |

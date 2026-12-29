@@ -258,10 +258,10 @@
 		local kind = _item.getFlags().get("Contacts.Kind");
 		switch (_role)
 		{
-			case "gone": return "Whoever wrote it is gone: they'd take it off your hands";
-			case "author": return kind == "writ" ? "They'd pay to have this back" : "It's theirs: they'd want it back";
-			case "liege": return "Their liege should see this";
-			case "buyer": return kind == "ledger" ? "They'd pay for this" : "They'd use this against a rival";   // only ledgers pay crowns (bug sweep 2)
+			case "gone": return "No one is left to want it back: he'd take it off your hands";
+			case "author": return kind == "writ" ? "He'd pay to have this back" : "He'd want this back";
+			case "liege": return "As the issuer's liege, he should see this";
+			case "buyer": return kind == "ledger" ? "He'd pay for this" : "He'd use this against a rival";   // only ledgers pay crowns (bug sweep 2)
 		}
 		return "";
 	}
@@ -305,7 +305,7 @@
 			this.handWrit(_c, author, _role, res);
 		else if (_role == "author")
 		{
-			m.addFavor(_c.UID, cfg.ReturnFavor, "returned their papers", true);
+			m.addFavor(_c.UID, cfg.ReturnFavor, "returned his papers", true);
 			m.addInfluence(_c.UID, cfg.ReturnInfluence, "papers returned");
 			m.remember(_c, "Returned the " + name, cfg.ReturnFavor);
 			res.Text = format("%s breaks the seal, reads, and lets out a long breath. \"You could have sold this. I won't forget that you didn't.\"", _c.Name);
@@ -317,7 +317,7 @@
 			if (author != null)
 			{
 				m.addInfluence(author.UID, cfg.AuthorInfluence * age, "papers fell into a rival's hands", false);
-				m.remember(author, "Heard you sold their papers to " + _c.Name, 0.0);
+				m.remember(author, "Heard you sold his papers to " + _c.Name, 0.0);
 				res.List.push({ id = 13, icon = ::Contacts.Icons.Influence, text = author.Name + " loses face" });
 			}
 			m.remember(_c, "Bought the " + name + " from you", cfg.BuyerFavor * age);
@@ -326,7 +326,7 @@
 			{
 				crowns = (::Math.rand(cfg.LedgerCrowns[0], cfg.LedgerCrowns[1]) * age / 10.0).tointeger() * 10;
 				::World.Assets.addMoney(crowns);
-				res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("They pay you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
+				res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("He pays you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
 			}
 			res.Text = format("%s reads the %s twice, slowly%s. \"This will be useful. Very useful.\"", _c.Name, name, age < 0.6 ? ", though the news is stale" : "");
 		}
@@ -353,20 +353,20 @@
 				::World.Assets.addMoney(crowns);
 				_issuer.Bounty <- null;
 				_issuer.HunterCooldownUntil <- this.today() + cfg.WritPeaceDays;
-				m.remember(_issuer, "Bought back the writ their hunters carried", 0.0);
+				m.remember(_issuer, "Bought back the writ his hunters carried", 0.0);
 				_res.Text = format("%s turns the writ over, then counts out coin without meeting your eye. \"This never happened. Nor will it again.\"", _issuer.Name);
-				_res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("They pay you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
+				_res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("He pays you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
 				_res.List.push({ id = 12, icon = ::Contacts.Icons.Bounty, text = "No more hunters from " + _issuer.Name + " for " + cfg.WritPeaceDays + " days" });
 				break;
 			case "liege":
 				_issuer.PardonHalf <- true;
-				m.addFavor(_c.UID, 3.0, "showed them the writ", false);
-				m.remember(_c, "Showed you what " + _issuer.Name + " has been doing", 3.0);
+				m.addFavor(_c.UID, 3.0, "showed him the writ", false);
+				m.remember(_c, "You showed him what " + _issuer.Name + " has been doing", 3.0);
 				_res.Text = format("%s reads the writ and goes very quiet. \"%s will answer for this. If you want this settled, come to me.\"", _c.Name, _issuer.Name);
 				_res.List.push({ id = 12, icon = ::Contacts.Icons.Services.Pardon, text = "A Pardon for " + _issuer.Name + "'s grudge now costs half" });
 				break;
 			default:
-				m.addInfluence(_issuer.UID, cfg.WritRivalInfluence, "proof they hired hunters", false);
+				m.addInfluence(_issuer.UID, cfg.WritRivalInfluence, "proof he hired hunters", false);
 				m.addFavor(_c.UID, cfg.WritRivalFavor, "proof against a rival", true);
 				m.remember(_c, "Brought proof that " + _issuer.Name + " hires killers", cfg.WritRivalFavor);
 				_res.Text = format("%s smiles for the first time. \"%s hires killers. Everyone will know by tomorrow.\"", _c.Name, _issuer.Name);
@@ -594,7 +594,7 @@
 
 	function roleText( _role )
 	{
-		return _role == "return" ? "It belongs to their family" : "Their rival's family heirloom: they'd pay for it";
+		return _role == "return" ? "It belongs to his family" : "His rival's family heirloom: he'd pay for it";
 	}
 
 	// Returning it fulfils the want (or, if the want ran out, is still remembered).
@@ -604,7 +604,7 @@
 		local cfg = this.Cfg;
 		local name = ::Contacts.UI.plainText(_item.getName());
 		::World.Assets.getStash().remove(_item);
-		local res = { Text = format("%s holds %s for a long time without a word. When they finally look up, their eyes are wet. \"My father's. I never thought I'd see it again.\"", _c.Name, this.ref(name)), List = [] };
+		local res = { Text = format("%s holds %s for a long time without a word. When he finally looks up, his eyes are wet. \"My father's. I never thought I'd see it again.\"", _c.Name, this.ref(name)), List = [] };
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You return " + this.ref(name) });
 		local pre = { Favor = _c.Favor, Influence = _c.Influence };   // before the return's own extras (sweep 5)
 		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
@@ -632,16 +632,16 @@
 		local crowns = (_item.getValue() * cfg.RivalShare / 10.0).tointeger() * 10;
 		::World.Assets.getStash().remove(_item);
 		::World.Assets.addMoney(crowns);
-		local res = { Text = format("%s weighs %s in their hands and laughs. \"%s's family treasure, on my wall. Name your price.\"", _c.Name, this.ref(name), owner.Name), List = [] };
+		local res = { Text = format("%s weighs %s in his hands and laughs. \"%s's family treasure, on my wall. Name your price.\"", _c.Name, this.ref(name), owner.Name), List = [] };
 		res.List.push({ id = 10, icon = "ui/items/" + _item.getIcon(), text = "You sell " + this.ref(name) });
-		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("They pay you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
+		res.List.push({ id = 11, icon = "ui/icons/asset_money.png", text = format("He pays you [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, crowns) });
 		local outerReport = m.Report;   // nest-safe: another report may be open (bug sweep)
 		m.Report = [];
 		m.addFavor(_c.UID, cfg.RivalFavor, "bought a rival's heirloom", false);
-		m.addInfluence(owner.UID, cfg.OwnerInfluence, "lost their heirloom to a rival", false);
+		m.addInfluence(owner.UID, cfg.OwnerInfluence, "lost his heirloom to a rival", false);
 		if (::Math.rand(1, 100) <= cfg.LeakChance)
 		{
-			m.addFavor(owner.UID, cfg.LeakFavor, "sold their heirloom to " + _c.Name, false);
+			m.addFavor(owner.UID, cfg.LeakFavor, "sold his heirloom to " + _c.Name, false);
 			m.remember(owner, "Sold our family's " + name + " to " + _c.Name, cfg.LeakFavor);
 			res.List.push({ id = 14, icon = ::Contacts.Icons.Bounty, text = "Word of it reaches " + owner.Name });
 		}
@@ -692,10 +692,10 @@
 				::Contacts.Life.endWant(c);
 				if (yours)
 				{
-					m.remember(c, "Heard you had their family's heirloom, and it never came home", 0.0);
+					m.remember(c, "Heard you had his family's heirloom, and it never came home", 0.0);
 					continue;
 				}
-				m.remember(c, "Their family's heirloom was lost when the camp burned", 0.0);
+				m.remember(c, "His family's heirloom was lost when the camp burned", 0.0);
 				::Contacts.Chronicle.add({ K = "custom", A = c.UID, T = c.Name + "'s family heirloom was lost when someone else burned the camp that held it." });
 			}
 		}

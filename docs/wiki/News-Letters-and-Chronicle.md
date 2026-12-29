@@ -13,10 +13,10 @@ Letters ride vanilla's own news system: they're saved with the game, and arrive 
 | **A want** | A want worth telling you about: it points somewhere (a camp marked on your map), answers a town's emergency, or comes from someone at Favor 20+ |
 | **Sent for** | Instead of a want letter, someone at Favor 30+ may ask you to come (see Summons below) |
 | **Thanks** | The first time someone comes to think of you as Friendly (40) or Allied (80): a note and 50–300 crowns |
-| **Follow-up** | 20% of the time, 5–15 days after a contract well done: a purse, an introduction to someone they like, or a warning about someone who means you harm |
+| **Follow-up** | 20% of the time, 5–15 days after a contract well done: a purse, an introduction to someone the patron likes, or a warning about someone who means you harm |
 | **Another favor** | The next step of a [patron arc](Wants-and-Favors.md#patron-arcs) |
-| **A patron** | You finished a patron arc: crowns, and their services cost a quarter less Favor from now on |
-| **News of a death** | Someone you know has died; the heir writes if you know them |
+| **A patron** | You finished a patron arc: crowns, and his services cost a quarter less Favor from now on |
+| **News of a death** | Someone you know has died; the heir writes if you know him |
 | **Bad blood / Back my claim** | A feud has started; a dead lord's seat is contested |
 | **A word in your ear** | A friend of someone being schemed against tips you off |
 | **Word from a house or city** | You lost a rank, and why |
@@ -30,7 +30,7 @@ Letters ride vanilla's own news system: they're saved with the game, and arrive 
 
 ## Summons
 
-Someone at Favor 30+ who wants something may **send for you**: an **"X Awaits You"** situation appears in their town for 5–7 days. Walk in while it lasts and their page opens at once (+3 Favor for coming). Miss it and they hold it against you (−2), though what they wanted still stands until its deadline.
+Someone at Favor 30+ who wants something may **send for you**: an **"X Awaits You"** situation appears in his town for 5–7 days. Walk in while it lasts and his page opens at once (+3 Favor for coming). Miss it and he holds it against you (−2), though what he wanted still stands until its deadline.
 
 ## The Chronicle
 
@@ -48,12 +48,12 @@ In vanilla, many tavern rumors say nothing. Here a rumor is usually **real infor
 | Rumor | What you learn (paid) |
 |---|---|
 | **Warrant** | who swore a price on your head, how much, and the champion carrying it |
-| **Scheme** | who is plotting against whom (you can then warn or help them on their page) |
+| **Scheme** | who is plotting against whom (you can then warn the target or help the schemer, each on his own page) |
 | **Contested seat** | who claims a dead lord's seat against whom |
 | **Feud** | who is at odds, and who has the upper hand |
 | **Rank** | that your rank with a house is slipping, and how long you have |
 | **Want** | someone of note here who needs something (provisions, pelts…) |
-| **Grudge** | who is cursing your company's name, and whether they can do more than curse |
+| **Grudge** | who is cursing your company's name, and whether he can do more than curse |
 | **Summons** | who is waiting for you, where, and for how long |
 | **Trouble** | a town's hardship that you could answer ([troubles](The-Battlefield.md#troubles-beat-what-a-town-is-suffering-from)) |
 | **News** | a Chronicle entry from the region |
@@ -80,14 +80,14 @@ In vanilla, many tavern rumors say nothing. Here a rumor is usually **real infor
 ## The witness bridge
 
 When a vanilla event changes a faction's relation with you, someone remembers it:
-- a contact who appears in the event (full weight, and you meet them)
+- a contact who appears in the event (full weight, and you meet him)
 - else the town's most influential contact of that faction (half weight)
 - else the nearest lord of a noble house (a third)
 
-Their Favor moves by up to ±10, and they remember "Heard: you helped build a mill".
+His Favor moves by up to ±10, and he remembers "Heard: you helped build a mill".
 
 **Known faces:** in vanilla's friendly-town event, the warmest contact there (Favor 20+, once a week) is among those who greet you, and gains 2 Favor. The greenskin investigation comes from the lord you know best.
 
 ## Greetings
 
-Every contact greets you in their archetype's voice, shaped by their mood. A bounty, a want, a new heir or a known trait's tell can take its place. See [Archetypes](Archetypes-and-Traits.md#voices).
+Every contact greets you in his archetype's voice, shaped by his mood. A bounty, a want, a new heir or a known trait's tell can take its place. See [Archetypes](Archetypes-and-Traits.md#voices).

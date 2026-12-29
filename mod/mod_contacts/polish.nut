@@ -38,8 +38,8 @@
 			if (!("Summons" in c) || c.Summons == null || c.Summons.Town != sid)
 				continue;
 			c.Summons = null;
-			m.addFavor(c.UID, this.Cfg.ComeFavor, "you came when they called", false);
-			m.remember(c, "You came when they sent for you", this.Cfg.ComeFavor);
+			m.addFavor(c.UID, this.Cfg.ComeFavor, "you came when he called", false);
+			m.remember(c, "You came when he sent for you", this.Cfg.ComeFavor);
 			if (first == -1)
 				first = c.UID;
 		}

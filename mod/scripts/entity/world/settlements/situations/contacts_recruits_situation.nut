@@ -33,7 +33,7 @@ this.contacts_recruits_situation <- this.inherit("scripts/entity/world/settlemen
 	function updateText()
 	{
 		this.m.Name = this.m.PatronName == "" ? "Word of Mouth" : this.m.PatronName + "'s Word";
-		this.m.Description = (this.m.PatronName == "" ? "A local contact" : this.m.PatronName) + " has spread word that your company is hiring. More recruits come to town, many of them from the contact's own circle.";
+		this.m.Description = (this.m.PatronName == "" ? "A local contact" : this.m.PatronName) + " has spread word that your company is hiring. More recruits come to town, many of them from his own circle.";
 	}
 
 	function getAddedString( _s )

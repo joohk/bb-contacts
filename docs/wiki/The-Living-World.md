@@ -24,7 +24,7 @@ When vanilla puts a situation on a town, the contacts there gain or lose Influen
 
 ## Raids have a culprit
 
-A raid records **who did it**. The town's most influential elder or castellan wants reprisal: beat that faction's men within 15 days. If the same house raids them twice within 60 days, they come to **hate that house** (the trait is earned in play). A raid by a house whose lord is the town's liege's rival starts a **blood feud**.
+A raid records **who did it**. The town's most influential elder or castellan wants reprisal: beat that faction's men within 15 days. If the same house raids his town twice within 60 days, he comes to **hate that house** (the trait is earned in play). A raid by a house whose lord is the town's liege's rival starts a **blood feud**.
 
 ## Feuds
 
@@ -51,34 +51,34 @@ stateDiagram-v2
 
 - At most three feuds run at once, and a contact is in at most one.
 - **When a feud ends, the quarrel is spent:** however it ended, the two cool to at least neutral (a link of 0), and won't feud with each other again for 60 days.
-- **You take a side** by working for one of them: your side is the one your successful jobs helped most (a failed job moves the feud but never picks your side). If your side wins, they gain **+15 Favor** (ripples) and the side you opposed loses **20**. If your side loses, −5.
+- **You take a side** by working for one of them: your side is the one your successful jobs helped most (a failed job moves the feud but never picks your side). If your side wins, the contact you helped gains **+15 Favor** (ripples) and the side you opposed loses **20**. If your side loses, −5.
 - **Where to see it:** a situation named after the feud (**"Blood Feud: A against B"**, "Trade Dispute: …") in both home towns while it runs, and a line on both contacts' pages ("…has the upper hand, 12 days left").
 
 ## Schemes
 
-A contact with Influence 30+ and a rival may **plot** against them: about 5% a day somewhere in the world, at most four at once, each contact once per 20 days (Vindictive twice as often).
+A contact with Influence 30+ and a rival may **plot** against him: about 5% a day somewhere in the world, at most four at once, each contact once per 20 days (Vindictive twice as often).
 
 - **You hear of it** through a letter from a friend of the target, or a paid tavern rumor in either town.
 - **Then on either contact's page:**
-  - **Warn the target:** +6 Favor with them; half the time the schemer hears who warned them (−6).
+  - **Warn the target:** +6 Favor with him; half the time the schemer hears it was you (−6).
   - **Help the schemer:** +6 Favor and 150 crowns; half the time the target hears (−8).
 - **After five days it resolves:** each side rolls Influence ÷ 10 six-sided dice. A warning adds 2 dice to the target, help adds 2 to the schemer, and Respected adds 2 to the target. The schemer always spends 4 Influence.
   - Success: the target loses 6 Influence and their link worsens.
   - Exposed: the schemer loses 3 and the link worsens more.
   - A link that falls to −80 starts a feud.
-- **Some schemes are deadly:** against a weak contact (Influence 15 or less, link −60 or worse, not warned, no contract of theirs open), there's a 15% chance they die "in a suspicious accident".
+- **Some schemes are deadly:** against a weak contact (Influence 15 or less, link −60 or worse, not warned, no contract of his open), there's a 15% chance he dies "in a suspicious accident".
 
 ## The rival company
 
 A named mercenary company (taken from vanilla's company names) works the same ground as you:
 
 - It takes the offers you let expire.
-- About a third of the time, it does what someone asked of you after the deadline passes (−2 Favor with them).
+- About a third of the time, it does what someone asked of you after the deadline passes (−2 Favor with him).
 - Contacts who come to rely on it hire it as their bounty hunters.
 
 ## Sponsored situations
 
-A contact who is 8 or more above their usual Influence may **spend** it on their town, about 4% a day (at most two a week world-wide):
+A contact who is 8 or more above his usual Influence may **spend** it on his town, about 4% a day (at most two a week world-wide):
 
 | Contact | Pays for |
 |---|---|
@@ -91,7 +91,7 @@ A contact who is 8 or more above their usual Influence may **spend** it on their
 | Vizier | bread and games |
 | Prior | witch burnings |
 
-It costs them Influence now, but 40% of the cost raises their usual level for good. The situation's tooltip says **"Arranged by X"**. Well Supplied and Safe Roads, which have no length of their own, last 3 days. A sponsor won't pay for those two where a contract's ambush is in place, since they would clear it.
+It costs the contact Influence now, but 40% of the cost raises his usual level for good. The situation's tooltip says **"Arranged by X"**. Well Supplied and Safe Roads, which have no length of their own, last 3 days. A sponsor won't pay for those two where a contract's ambush is in place, since they would clear it.
 
 ## Crises and conquest
 
@@ -104,7 +104,7 @@ It costs them Influence now, but 40% of the cost raises their usual level for go
 
 ## Rise, fall and succession
 
-- **Rise:** a lord at Influence 85+ for 20 days, for whom you've had two successes, is **raised**: Baron → Count → Duke (one Duke per house). The name changes on the character, their rivals lose face, and they write to thank you.
+- **Rise:** a lord at Influence 85+ for 20 days, for whom you've had two successes, is **raised**: Baron → Count → Duke (one Duke per house). The name changes on the character, his rivals lose face, and he writes to thank you.
 - **Fall:** a contact at Influence 5 or less for 15 days has fallen from grace, and the Chronicle notes it.
-- **Deaths:** councilmen can die when their town is raided (15%), council patrons (lords, elders, viziers) when a defense fails (30%), lords in lost blood feuds, lords, elders and viziers in deadly schemes (never while a contract of theirs is on offer or under way), and after the first 150 days lords, elders and viziers of old age. An **heir** takes their place, with half the goodwill you'd earned and every grudge. The heir also takes over their contracts, the brothers tied to them, wants that named them ("a job for a friend"), and papers or heirlooms that concern them.
-- **Contested succession:** when a lord dies, a kinsman with 60% of the dead lord's Influence may contest the heir for 10 days. Both write to you. **Back a claim** on either page (+10 Favor with them, −10 with the other). Whoever you backed wins (otherwise the stronger): +50% of the dead lord's Influence, and lasting bad blood with the loser.
+- **Deaths:** councilmen can die when their town is raided (15%), council patrons (lords, elders, viziers) when a defense fails (30%), lords in lost blood feuds, lords, elders and viziers in deadly schemes (never while a contract of theirs is on offer or under way), and after the first 150 days lords, elders and viziers of old age. An **heir** takes the dead man's place, with half the goodwill you'd earned and every grudge. The heir also takes over his contracts, the brothers tied to him, wants that named him ("a job for a friend"), and papers or heirlooms that concern him.
+- **Contested succession:** when a lord dies, a kinsman with 60% of the dead lord's Influence may contest the heir for 10 days. Both write to you. **Back a claim** on either page (+10 Favor with that claimant, −10 with the other). Whoever you backed wins (otherwise the stronger): +50% of the dead lord's Influence, and lasting bad blood with the loser.

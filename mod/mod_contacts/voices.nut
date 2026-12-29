@@ -100,7 +100,7 @@
 		"I'm surprised you're still breathing."
 	],
 	Heir = [
-		"I've heard what my predecessor thought of you. We'll see if they were right.",
+		"I've heard what my predecessor thought of you. We'll see if he was right.",
 		"I've inherited many things. Your company is one of them, it seems."
 	],
 	// A known trait's tell (used now and then instead of the greeting).
@@ -156,13 +156,13 @@
 			case "fence": return "Buys what others can't sell, and asks no questions.";
 			case "thieftaker": return "Finds people who'd rather not be found.";
 			case "huntmaster": return "Knows every beast in these woods by its tracks.";
-			case "herbalist": return "Their salves have saved more men than any surgeon's.";
+			case "herbalist": return "His salves have saved more men than any surgeon's.";
 			case "scholar": return "Knows the old stories, and the places they happened.";
-			case "prior": return "The faithful listen when they speak.";
+			case "prior": return "The faithful listen when he speaks.";
 			case "drillmaster": return "Trains the militia; knows every fighting man for miles.";
-			case "guildmaster": return "Half the coin in town passes through their hands.";
+			case "guildmaster": return "Half the coin in town passes through his hands.";
 			case "castellan": return "Holds the keep, and the lord's ear.";
 		}
-		return "Folk around here listen to them.";
+		return "Folk around here listen to him.";
 	}
 };

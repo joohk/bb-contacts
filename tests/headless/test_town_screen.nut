@@ -226,7 +226,7 @@ check("a purse you have is", !::Contacts.Life.hasWant(elder) && purse.Crowns == 
 res = act(lord, "service", "Introduction");
 check("a service that can't be done says why", res.Text.find("can't help you") != null);
 res = act(away, "service", "Work");
-check("nobody who isn't here can be asked", res.Text == "They are gone.");
+check("nobody who isn't here can be asked", res.Text == "He is gone.");
 res = act(lord, "nonsense");
 check("an unknown button is caught and logged", res.Text.find("went wrong") != null && errors.len() == 1);
 errors.clear();

@@ -94,7 +94,7 @@
 			return false;
 		local r = this.rival();
 		::Contacts.Manager.addFavor(_c.UID, this.Cfg.RivalWantFavor, this.company(r.Name) + " did what you didn't", false);
-		::Contacts.Manager.remember(_c, "Got what they needed from " + this.company(r.Name) + " instead", this.Cfg.RivalWantFavor);
+		::Contacts.Manager.remember(_c, "Got what he needed from " + this.company(r.Name) + " instead", this.Cfg.RivalWantFavor);
 		this.tieRival(_c.UID, 10);
 		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = this.company(r.Name, true) + " did what " + _c.Name + " had asked of you." });
 		return true;
@@ -175,7 +175,7 @@
 			return;
 		c.HunterCooldownUntil <- this.today() + this.Cfg.ChampionLapseDays;
 		c.Champion <- null;   // the champion fell; the next warrant brings someone new
-		::Contacts.Manager.addInfluence(_uid, this.Cfg.ChampionFallInfluence, "their hunters were beaten", false);
+		::Contacts.Manager.addInfluence(_uid, this.Cfg.ChampionFallInfluence, "his hunters were beaten", false);
 		::Contacts.Chronicle.add({ K = "custom", A = _uid, T = "The hunters " + c.Name + " sent after your company were cut down." });
 	}
 
@@ -284,15 +284,15 @@
 		if (a == null || b == null)   // review fix: one side has died since; nothing to warn about
 			return { Text = "By the time you raise it, the matter has settled itself: one of them is dead.", List = [] };
 		_s.Warned = true;
-		m.addFavor(b.UID, cfg.WarnFavor, "you warned them about " + m.shownName(a), false);
-		m.remember(b, "You warned them that " + m.shownName(a) + " was scheming", cfg.WarnFavor);
+		m.addFavor(b.UID, cfg.WarnFavor, "you warned him about " + m.shownName(a), false);
+		m.remember(b, "You warned him that " + m.shownName(a) + " was scheming", cfg.WarnFavor);
 		local res = { Text = m.nameable(a)
-			? format("%s listens, very still. \"%s? I should have known.\" They thank you, and you can see them already making plans.", b.Name, a.Name)
-			: format("%s listens, very still. \"I have an idea who that might be.\" They thank you, and you can see them already making plans.", b.Name), List = [] };
+			? format("%s listens, very still. \"%s? I should have known.\" He thanks you, and you can see him already making plans.", b.Name, a.Name)
+			: format("%s listens, very still. \"I have an idea who that might be.\" He thanks you, and you can see him already making plans.", b.Name), List = [] };
 		res.List.push({ id = 10, icon = ::Contacts.UI.moodIcon(b.Favor), text = format("%s's Favor +%d", b.Name, cfg.WarnFavor.tointeger()) });
 		if (::Math.rand(1, 2) == 1)
 		{
-			m.addFavor(a.UID, cfg.WarnLeakFavor, "you ruined their scheme", false);
+			m.addFavor(a.UID, cfg.WarnLeakFavor, "you ruined his scheme", false);
 			m.remember(a, "Learned you warned " + b.Name, cfg.WarnLeakFavor);
 			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = m.shownName(a, true) + " will hear who warned " + m.shownName(b) });
 		}
@@ -308,15 +308,15 @@
 		if (a == null || b == null)
 			return { Text = "By the time you raise it, the matter has settled itself: one of them is dead.", List = [] };
 		_s.Abetted = true;
-		m.addFavor(a.UID, cfg.AbetFavor, "you helped their scheme", false);
-		m.remember(a, "You helped them against " + m.shownName(b), cfg.AbetFavor);
+		m.addFavor(a.UID, cfg.AbetFavor, "you helped his scheme", false);
+		m.remember(a, "You helped him against " + m.shownName(b), cfg.AbetFavor);
 		::World.Assets.addMoney(cfg.AbetCrowns);
-		local res = { Text = format("%s smiles thinly and slides a purse across the table. \"Then we understand each other. %s won't see it coming.\"", a.Name, m.nameable(b) ? b.Name : "They"), List = [] };
+		local res = { Text = format("%s smiles thinly and slides a purse across the table. \"Then we understand each other. %s won't see it coming.\"", a.Name, m.nameable(b) ? b.Name : "He"), List = [] };
 		res.List.push({ id = 10, icon = "ui/icons/asset_money.png", text = format("You receive [color=%s]%d[/color] crowns", ::Const.UI.Color.PositiveEventValue, cfg.AbetCrowns) });
 		if (::Math.rand(1, 2) == 1)
 		{
-			m.addFavor(b.UID, cfg.AbetLeakFavor, "you helped " + a.Name + " against them", false);
-			m.remember(b, "Learned you helped " + m.shownName(a) + " against them", cfg.AbetLeakFavor);
+			m.addFavor(b.UID, cfg.AbetLeakFavor, "you helped " + a.Name + " against him", false);
+			m.remember(b, "Learned you helped " + m.shownName(a) + " against him", cfg.AbetLeakFavor);
 			res.List.push({ id = 11, icon = ::Contacts.Icons.Bounty, text = m.shownName(b, true) + " will hear whose side you took" });
 		}
 		return res;
@@ -366,7 +366,7 @@
 		}
 		else
 		{
-			m.addInfluence(a.UID, cfg.SchemeExposed, "their scheme was exposed", false);
+			m.addInfluence(a.UID, cfg.SchemeExposed, "his scheme was exposed", false);
 			if (link != null)
 				link.Score = ::Math.max(-100, link.Score + cfg.SchemeExposedLink);
 			::Contacts.Chronicle.add({ K = "custom", A = a.UID, B = b.UID, T = a.Name + "'s scheme against " + b.Name + " came to light." });
@@ -403,8 +403,8 @@
 					c.LowSince <- _day;
 				else if (_day - c.LowSince == cfg.FallDays)
 				{
-					m.remember(c, "Lost everything that made them matter", 0.0);
-					::Contacts.Chronicle.add({ K = "custom", A = c.UID, T = c.Name + " has fallen from grace. Few listen to them now." });
+					m.remember(c, "Lost everything that made him matter", 0.0);
+					::Contacts.Chronicle.add({ K = "custom", A = c.UID, T = c.Name + " has fallen from grace. Few listen to him now." });
 				}
 			}
 			else if ("LowSince" in c)
@@ -456,9 +456,9 @@
 		foreach (l in m.getLinksOf(_c.UID))
 		{
 			if (l.Score <= -20)
-				m.addInfluence(m.otherEnd(l, _c.UID), -8.0, old + " was raised over them", false);
+				m.addInfluence(m.otherEnd(l, _c.UID), -8.0, old + " was raised over him", false);
 		}
-		m.remember(_c, "Raised to " + next.tolower() + " by their liege", 0.0);
+		m.remember(_c, "Raised to " + next.tolower() + " by his liege", 0.0);
 		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = old + " has been raised to " + next.tolower() + ": " + _c.Name + "." });
 		::Contacts.Letters.post("raised", _c.UID, { Old = old, Title = next }, true);
 		::Contacts.Debug.log("Rise: " + old + " is now " + _c.Name);
@@ -502,13 +502,13 @@
 		local other = _contest.Heir == _uid ? _contest.Claimant : _contest.Heir;
 		local a = m.getContact(_uid);
 		local b = m.getContact(other);
-		m.addFavor(_uid, this.Cfg.BackFavor, "you backed their claim", false);
-		m.addFavor(other, -this.Cfg.BackFavor, "you backed their rival's claim", false);
-		m.remember(a, "Backed their claim to " + _contest.Seat + "'s seat", this.Cfg.BackFavor);
+		m.addFavor(_uid, this.Cfg.BackFavor, "you backed his claim", false);
+		m.addFavor(other, -this.Cfg.BackFavor, "you backed his rival's claim", false);
+		m.remember(a, "Backed his claim to " + _contest.Seat + "'s seat", this.Cfg.BackFavor);
 		if (b != null)
-			m.remember(b, "Backed " + a.Name + "'s claim against them", -this.Cfg.BackFavor);
+			m.remember(b, "Backed " + a.Name + "'s claim against him", -this.Cfg.BackFavor);
 		return { Text = format("%s clasps your hand. \"With your company behind me, the others will fall in line.\"", a.Name),
-			List = [{ id = 10, icon = ::Contacts.UI.moodIcon(a.Favor), text = format("%s's Favor +%d; %s's Favor -%d", a.Name, this.Cfg.BackFavor.tointeger(), b == null ? "their rival" : b.Name, this.Cfg.BackFavor.tointeger()) }] };
+			List = [{ id = 10, icon = ::Contacts.UI.moodIcon(a.Favor), text = format("%s's Favor +%d; %s's Favor -%d", a.Name, this.Cfg.BackFavor.tointeger(), b == null ? "his rival" : b.Name, this.Cfg.BackFavor.tointeger()) }] };
 	}
 
 	function resolveContests( _day )

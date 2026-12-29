@@ -446,7 +446,7 @@
 		local t = m.getContact(tUID);
 		// A failed job against them is their small win (decided after bug sweep 2): Influence only, nothing else.
 		if (t != null && tUID != _patron.UID && _outcome == "fail" && d.TargetInfluence != 0.0)
-			m.addInfluence(tUID, d.TargetInfluence * _mult, "a job against them failed", false);
+			m.addInfluence(tUID, d.TargetInfluence * _mult, "a job against him failed", false);
 		if (t != null && tUID != _patron.UID && (_outcome == "success" || _outcome == "poor"))
 		{
 			local why = "target of " + this.typeID(_contract) + " " + _outcome;
@@ -466,14 +466,14 @@
 				link.Score = ::Math.max(-100, link.Score - 10);
 				::Contacts.Feuds.onLinkChanged(_patron.UID, tUID, before, link.Score);   // pass 3a: -80 starts a feud
 			}
-			m.remember(t, "You worked against them for " + _patron.Name, -0.5 * _patronGain);
+			m.remember(t, "You worked against him for " + _patron.Name, -0.5 * _patronGain);
 		}
 		local bUID = this.getBeneficiaryUID(_contract);
 		local b = m.getContact(bUID);
 		if (b != null && bUID != _patron.UID && _outcome == "success")
 		{
 			m.addFavor(bUID, 2.5 * _mult, "received a delivery", false);
-			m.remember(b, "Your company delivered to them", 2.5 * _mult);
+			m.remember(b, "Your company delivered to him", 2.5 * _mult);
 		}
 	}
 
@@ -528,7 +528,7 @@
 		if (!c.Known)
 		{
 			c.Known = true;
-			::Contacts.Debug.log("Met " + c.Name + " by taking their contract");
+			::Contacts.Debug.log("Met " + c.Name + " by taking his contract");
 		}
 	}
 
@@ -601,7 +601,7 @@
 			::Contacts.safeCall("defense failed", @() ::Contacts.Life.onDefenseFailed(uid));
 		if (d.Influence != 0.0)
 			m.addInfluence(uid, d.Influence * mult, why);
-		local words = { success = "You finished %s for them", poor = "You did a poor job on %s", fail = "You failed them on %s", cancel = "You broke your contract (%s)" };
+		local words = { success = "You finished %s for him", poor = "You did a poor job on %s", fail = "You failed him on %s", cancel = "You broke your contract (%s)" };
 		m.remember(c, format(words[outcome], _contract.getName()), gain);
 		// As in Star Traders: Frontiers, working for someone teaches you about them: a hidden trait on your first success.
 		if (outcome == "success" && !("FirstSuccess" in c))
@@ -609,7 +609,7 @@
 			c.FirstSuccess <- ::World.getTime().Days;
 			local t = m.revealTrait(c);
 			if (t != null)
-				m.remember(c, "You learned something about them: " + ::Contacts.UI.traitText(t), 0.0);
+				m.remember(c, "You learned something about him: " + ::Contacts.UI.traitText(t), 0.0);
 		}
 		local revealed = m.revealLinks(uid);
 		if (revealed > 0)

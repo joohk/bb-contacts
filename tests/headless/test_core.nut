@@ -66,7 +66,7 @@ for (local i = 0; i < 8; i++)
 check("memory capped at 5", c1.Memory.len() == 5 && c1.Memory[0].Text == "deed 3" && c1.Memory[4].Text == "deed 7");
 m.addFavor(1, 10.0, "big", true);
 local c2 = m.getContact(2);
-check("ripple >= 2 is remembered", ("Memory" in c2) && c2.Memory.len() >= 1 && c2.Memory.top().Text.find("helped their") != null);
+check("ripple >= 2 is remembered", ("Memory" in c2) && c2.Memory.len() >= 1 && c2.Memory.top().Text.find("helped his") != null);
 
 // --- D34 Influence: gains shrink near the top, peak tracked, help remembered for the drift hold
 local c3 = m.getContact(3);
@@ -272,8 +272,8 @@ check("2c every archetype has a voice", voiceless == 0);
 check("2c no percent signs in voices", (function() { foreach (a, l in ::Contacts.Voices.Lines) foreach (b in l) foreach (x in b) if (x.find("%") != null) return false; return true; })());
 check("2c greeting", typeof ::Contacts.Voices.greeting(lordR) == "string");
 local ch = ::Contacts.Chronicle;
-check("2c chronicle death text", ch.text({ K = "death", AN = "Old Hubert", BN = "Young Hubert", T = "died in his sleep", S = -1 }) == "Old Hubert died in his sleep. Young Hubert takes their place.");
-check("2c chronicle pardon text", ch.text({ K = "pardon", AN = "A", BN = "B", S = -1 }) == "A talked B out of their grudge against your company.");
+check("2c chronicle death text", ch.text({ K = "death", AN = "Old Hubert", BN = "Young Hubert", T = "died in his sleep", S = -1 }) == "Old Hubert died in his sleep. Young Hubert takes his place.");
+check("2c chronicle pardon text", ch.text({ K = "pardon", AN = "A", BN = "B", S = -1 }) == "A talked B out of his grudge against your company.");
 
 // --- 2b stretch: heirloom names, document roles
 local H = ::Contacts.Heirlooms;
@@ -282,7 +282,7 @@ check("stretch family name, commoner", H.familyName({ Name = "Ruprecht of Hollow
 check("stretch kind word", H.kindWord({ getID = @() "weapon.named_greatsword" }) == "Sword" && H.kindWord({ getID = @() "shield.named_kite" }) == "Shield");
 check("stretch kind word from categories", H.kindWord({ getID = @() "weapon.named_billhook", m = { Categories = "Polearm, Two-Handed" } }) == "Polearm");
 check("stretch heirloom names in a sentence", H.ref("The von Gota Family Sword") == "the von Gota Family Sword" && H.ref("Ruprecht's Family Axe") == "Ruprecht's Family Axe" && H.ref("Golden Chalice") == "the Golden Chalice");
-check("stretch document role text", ::Contacts.Documents.roleText("liege", { getFlags = @() { get = @(_k) "writ" } }) == "Their liege should see this");
+check("stretch document role text", ::Contacts.Documents.roleText("liege", { getFlags = @() { get = @(_k) "writ" } }) == "As the issuer's liege, he should see this");
 
 // --- pass 3a: feuds (P-5)
 m.State = m.newState();
@@ -454,7 +454,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	S.doIntel(lord, home, { Target = lt }, { Text = "", List = [] });
 	local ct = S.findIntel(lord, home);
 	check("intel service: with no hideout left near, a lord tells court news", ct != null && ct.Kind == "court" && ct.Items.len() == 1 && ct.Items[0].Situation.m.Name == "Tournament");
-	check("intel service: the effect text names what they know", S.describeEffect(lord, "Intel", home).find("brigand and barbarian hideouts near their lands") != null
+	check("intel service: the effect text names what they know", S.describeEffect(lord, "Intel", home).find("brigand and barbarian hideouts near his lands") != null
 		&& S.describeEffect(lord, "Intel", home).find("court news") != null);
 	::World.EntityManager.getSettlements = realSettlements;
 	::World.EntityManager.getLocations = realLocations;
@@ -703,7 +703,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	gossip.HomeID = far.getID();
 	check("D88 friend: tier, reach and odds", x(true).Tier == 2 && x(false).Tier == 1 && x(true).Radius == R.Cfg.PaidTiles + R.Cfg.FriendTiles
 		&& R.chance(x(true)) == R.Cfg.PaidChance + R.Cfg.FriendBonus && R.chance(x(false)) == R.Cfg.FreeChance + R.Cfg.FriendBonus);
-	check("D88 want, with a friend: the days left", has(plain(cat("want", true)[0]), "They won't wait past 5 days."));
+	check("D88 want, with a friend: the days left", has(plain(cat("want", true)[0]), "He won't wait past 5 days."));
 	odo.Want = null;
 	fence.Favor = 0.0;
 
@@ -828,7 +828,7 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 
 	// Summons, power, troubles, famed arms, news.
 	victim.Summons <- { Until = 4, Town = here.getID() };
-	check("D88 summons", plain(cat("summons", false)[0]) == "Emich has been asking after your company here. They'll wait 3 days more, no longer.");
+	check("D88 summons", plain(cat("summons", false)[0]) == "Emich has been asking after your company here. He'll wait 3 days more, no longer.");
 	victim.Summons = null;
 	plotter.Influence = 90.0;
 	victim.Influence = 5.0;
@@ -861,10 +861,10 @@ check("3c dice", I.roll(3) >= 3 && I.roll(3) <= 18);
 	::Contacts.Hunts.famedTarget = realFamed;
 	if (!hadServices)
 		delete ::Contacts.Services;
-	::Contacts.Chronicle.add({ K = "custom", A = victim.UID, T = "Emich has fallen from grace. Few listen to them now." });
+	::Contacts.Chronicle.add({ K = "custom", A = victim.UID, T = "Emich has fallen from grace. Few listen to him now." });
 	::Contacts.Chronicle.add({ K = "custom", A = farWant.UID, T = "Fara did something far away." });
 	local nw = cat("news", false);
-	check("D88 news: the region's, not the world's", nw.len() == 1 && plain(nw[0]) == "Have you heard? Emich has fallen from grace. Few listen to them now.");
+	check("D88 news: the region's, not the world's", nw.len() == 1 && plain(nw[0]) == "Have you heard? Emich has fallen from grace. Few listen to him now.");
 	check("D88 news: the name is highlighted", has(nw[0].Text, "[color=" + R.Cfg.Colors.Person + "]Emich[/color]"));
 	R.tell(nw[0], x(false));
 	check("D88 news: told once", cat("news", false).len() == 0);

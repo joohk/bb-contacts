@@ -216,7 +216,7 @@
 			return function()
 			{
 				local c = null;
-				local town = "their town";
+				local town = "his town";
 				try { c = ::Contacts.Manager.getContactByEntity(::Tactical.getEntityByID(this.Contract.m.EmployerID)); } catch (x) {}
 				try { town = this.Contract.m.Home.getName(); } catch (x) {}
 				local ret = _orig.call(this);

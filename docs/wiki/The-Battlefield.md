@@ -16,7 +16,7 @@ Parties sent out by factions are stamped with an **owner** and a **home**:
 | Other troop movements | castellan, lord, vizier |
 | Armies | a lord of the house (a castellan if the house has no lord you could know; a vizier for a city-state) |
 
-The map tooltip names them: *"Manfred the Younger's people, out of Lydersted"*. Parties of someone you haven't met say *"They answer to someone in Lydersted you haven't met"*.
+The map tooltip names him: *"Manfred the Younger's people, out of Lydersted"*. Parties of someone you haven't met say *"They answer to someone in Lydersted you haven't met"*.
 
 ## What a battle does
 
@@ -25,7 +25,7 @@ flowchart TB
     B[Battle ends] --> K{Whose men?}
     K -- you killed an owner's men --> KM["Owner: −3 Favor, −1 more per kill (max −12, ripples)<br/>−3 Influence if the party died"]
     K -- you fought beside an owner's men --> FB["Owner: +4 Favor"]
-    K -- you saved their caravan --> SC["Owner: +6 Favor"]
+    K -- you saved his caravan --> SC["Owner: +6 Favor"]
     B --> D{Near a town?<br/>within 6 tiles}
     D -- you beat bandits, barbarians, beasts,<br/>greenskins, the dead or nomads --> DF["The town's defenders:<br/>+3 Favor, +2 Influence"]
     B --> WR{Writ in force?}
@@ -66,7 +66,7 @@ During a greenskin invasion or an undead scourge, every town counts as troubled 
 | **raid a caravan** | +3 Favor, +1 Influence (goods to move) | −2 Favor | −2 Favor |
 | **save a caravan** | −1 Favor | +2 Favor | |
 
-"Nearby" is within 15 tiles of the fight; the caravan's owner reacts as usual on top. **Feuds through battle:** destroying a feud side's men pushes the feud 10 toward the other side, and fighting beside their men pushes it 10 toward them. In a [trade dispute](The-Living-World.md#feuds), raiding one guild's caravans helps the rival guild.
+"Nearby" is within 15 tiles of the fight; the caravan's owner reacts as usual on top. **Feuds through battle:** destroying a feud side's men pushes the feud 10 toward the other side, and fighting beside a side's men pushes it 10 toward that side. In a [trade dispute](The-Living-World.md#feuds), raiding one guild's caravans helps the rival guild.
 
 ## Writs
 
@@ -81,4 +81,4 @@ The world's own fights count too. When an owned party beats outlaws, its owner g
 
 ## Champion bounties
 
-Thief-takers, castellans and lords (Influence 30+) sometimes post coin, **200–500 crowns**, on the **named champion** of a raiding band near their home. The band is marked on your map. Kill the champion in battle and the coin is yours, along with the usual want reward; their named gear remembers who carried it. If the champion falls in someone else's fight, or the band leaves the roads (raiding bands go home after a few days), the bounty lapses.
+Thief-takers, castellans and lords (Influence 30+) sometimes post coin, **200–500 crowns**, on the **named champion** of a raiding band near their home. The band is marked on your map. Kill the champion in battle and the coin is yours, along with the usual want reward; his named gear remembers who carried it. If the champion falls in someone else's fight, or the band leaves the roads (raiding bands go home after a few days), the bounty lapses.

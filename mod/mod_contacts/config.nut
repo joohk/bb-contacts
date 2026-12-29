@@ -171,13 +171,13 @@
 // Trait groups, after Star Traders: Frontiers. Effects are read by later milestones;
 // M2 uses FactionWeightMult (Standing) and InfluenceLossMult.
 ::Contacts.Traits <- {
-	hates_house  = { Name = "Hates House",  Group = "Grudge",      Desc = "A quarter more grateful when your work hurts the house they hate" },
+	hates_house  = { Name = "Hates House",  Group = "Grudge",      Desc = "A quarter more grateful when your work hurts the house he hates" },
 	gambler      = { Name = "Gambler",      Group = "Disposition", Desc = "Pays 15% more, riskier work (15% harder)", PayMult = 1.15, DifficultyMult = 1.15 },
 	impatient    = { Name = "Impatient",    Group = "Disposition", Desc = "Pays 20% more, 20% shorter deadlines", PayMult = 1.2, TimeoutMult = 0.8 },
 	greedy       = { Name = "Greedy",       Group = "Disposition", Desc = "Services cost 20% more", ServiceCostMult = 1.2 },
 	generous     = { Name = "Generous",     Group = "Disposition", Desc = "Pays 10% more, 10% longer deadlines", PayMult = 1.1, TimeoutMult = 1.1 },
 	dishonest    = { Name = "Dishonest",    Group = "Disposition", Desc = "Pays 15% less", PayMult = 0.85 },
-	vindictive   = { Name = "Vindictive",   Group = "Disposition", Desc = "Twice as likely to send hunters and to scheme; extra grateful when you hurt their enemies" },
+	vindictive   = { Name = "Vindictive",   Group = "Disposition", Desc = "Twice as likely to send hunters and to scheme; extra grateful when you hurt his enemies" },
 	hardliner    = { Name = "Hardliner",    Group = "Political",   Desc = "Weighs faction standing 30% more", FactionWeightMult = 1.3 },
 	influential  = { Name = "Influential",  Group = "Political",   Desc = "Services need 20% less Influence; pays 15% more", PayMult = 1.15, ServiceInfluenceMult = 0.8 },
 	respected    = { Name = "Respected",    Group = "Political",   Desc = "Influence losses halved; harder to scheme against", InfluenceLossMult = 0.5 },
@@ -191,14 +191,14 @@
 
 // P-2 service tuning (F5). Requirements are Standing and Influence minimums; costs are paid in Favor (no ripple).
 ::Contacts.Config.Services <- {
-	Discount     = { Name = "Patronage",    Verb = "Ask for their patronage",        Standing = 20.0, Influence = 20.0, FavorCost = 6.0,  CooldownDays = 10, Days = 7 },
-	Recruits     = { Name = "Recruits",     Verb = "Ask them to send you recruits",  Standing = 25.0, Influence = 35.0, FavorCost = 8.0,  CooldownDays = 14, Days = 5, Count = 2, RecruitsMult = 1.15 },
-	Intel        = { Name = "Intel",        Verb = "Buy what they know",             Standing = 0.0,  Influence = 15.0, FavorCost = 3.0,  CooldownDays = 5, CrownsMin = 100, CrownsMax = 300 },   // what and how far: per Intel kind below
+	Discount     = { Name = "Patronage",    Verb = "Ask for his patronage",        Standing = 20.0, Influence = 20.0, FavorCost = 6.0,  CooldownDays = 10, Days = 7 },
+	Recruits     = { Name = "Recruits",     Verb = "Ask him to send you recruits",  Standing = 25.0, Influence = 35.0, FavorCost = 8.0,  CooldownDays = 14, Days = 5, Count = 2, RecruitsMult = 1.15 },
+	Intel        = { Name = "Intel",        Verb = "Buy what he knows",             Standing = 0.0,  Influence = 15.0, FavorCost = 3.0,  CooldownDays = 5, CrownsMin = 100, CrownsMax = 300 },   // what and how far: per Intel kind below
 	Introduction = { Name = "Introduction", Verb = "Ask for an introduction",        Standing = 30.0, Influence = 40.0, FavorCost = 10.0, CooldownDays = 14, StartFavorShare = 0.25, StartFavorMax = 20.0 },
 	// 0.6 "Ask for work": choose your patron instead of luck. Costs no Favor (they want the job done).
-	Work         = { Name = "Work",         Verb = "Ask them for work",              Standing = 30.0, Influence = 0.0,  FavorCost = 0.0,  CooldownDays = 14 },
+	Work         = { Name = "Work",         Verb = "Ask him for work",              Standing = 30.0, Influence = 0.0,  FavorCost = 0.0,  CooldownDays = 14 },
 	// M4 Pardon (PRD F5 P1): they settle someone's grudge against you (a kinsman, ally or friend of theirs).
-	Pardon       = { Name = "Pardon",       Verb = "Ask them to settle a grudge",    Standing = 40.0, Influence = 45.0, FavorCost = 12.0, CooldownDays = 20, Crowns = 300, SettledFavor = -10.0 }
+	Pardon       = { Name = "Pardon",       Verb = "Ask him to settle a grudge",    Standing = 40.0, Influence = 45.0, FavorCost = 12.0, CooldownDays = 20, Crowns = 300, SettledFavor = -10.0 }
 };
 ::Contacts.Config.SouthElderRecruits <- ["daytaler_southern", "shepherd_southern", "caravan_hand_southern", "peddler_southern"];
 ::Contacts.Config.ServiceOrder <- ["Work", "Discount", "Recruits", "Intel", "Introduction", "Pardon"];
@@ -229,17 +229,17 @@
 ::Contacts.IntelKinds <- {
 	scout     = { Places = ["Beasts", "Orcs", "Goblins", "Undead", "Zombies", "RF_Draugr"], Radius = 40, Max = 3, Text = "camps and lairs you haven't found",
 	              Say = "%s unrolls a trapper's map. \"My people see what passes through the wilds.\"" },
-	house     = { Places = ["Bandits", "Barbarians"], Radius = 25, Max = 3, Fallback = "court", Text = "brigand and barbarian hideouts near their lands",
-	              Say = "%s lowers their voice. \"These are the hideouts that trouble our lands. Clear them, and we'd both be glad.\"" },
-	nomads    = { Places = ["OrientalBandits"], Radius = 25, Max = 3, Fallback = "court", Text = "nomad hideouts near their lands",
-	              Say = "%s lowers their voice. \"The desert hides those who raid our caravans. Here is where they lie.\"" },
+	house     = { Places = ["Bandits", "Barbarians"], Radius = 25, Max = 3, Fallback = "court", Text = "brigand and barbarian hideouts near his lands",
+	              Say = "%s lowers his voice. \"These are the hideouts that trouble our lands. Clear them, and we'd both be glad.\"" },
+	nomads    = { Places = ["OrientalBandits"], Radius = 25, Max = 3, Fallback = "court", Text = "nomad hideouts near his lands",
+	              Say = "%s lowers his voice. \"The desert hides those who raid our caravans. Here is where they lie.\"" },
 	legendary = { Places = null, UniqueOnly = true, Radius = 60, Max = 1, Text = "a legendary place",
-	              Say = "%s lowers their voice. \"Few people know it's there.\"" },
+	              Say = "%s lowers his voice. \"Few people know it's there.\"" },
 	court     = { News = ["arena_tournament", "archery_contest", "bread_and_games", "preparing_feast", "ceremonial_season", "local_holiday"],
 	              Radius = 100, Max = 3, Text = "court news: tourneys, feasts and holidays", Say = "%s passes on what the courts are talking about." },
 	trade     = { News = ["well_supplied", "warehouse_burned_down", "rich_veins", "full_nets", "good_harvest", "short_on_food", "draught", "seasonal_fair",
 	                      "collectors", "safe_roads", "ambushed_trade_routes", "mine_cavein", "lost_at_sea", "snow_storms", "sand_storm"],
-	              Radius = 100, Max = 3, Text = "trade news: where goods are cheap or scarce", Say = "%s shares the latest from their trading partners." },
+	              Radius = 100, Max = 3, Text = "trade news: where goods are cheap or scarce", Say = "%s shares the latest from his trading partners." },
 	recruits  = { News = ["arena_tournament", "archery_contest", "mustering_troops", "disbanded_troops", "refugees", "high_spirits", "besieged", "raided", "greenskins"],
 	              Radius = 100, Max = 3, Text = "news of fighters: tourneys, contests, men looking for work and where blades are wanted", Say = "%s tells you where the fighting men are gathering." },   // the rare ones alone left drillmasters with nothing (in-game run, day 28)
 	war       = { News = ["besieged", "raided", "greenskins", "mustering_troops", "disbanded_troops", "refugees", "conquered", "rebuilding_effort"],
@@ -250,7 +250,7 @@
 	faith     = { News = ["ceremonial_season", "cultist_procession", "witch_burnings", "local_holiday", "sickness", "terrifying_nightmares"],
 	              Radius = 100, Max = 3, Text = "news of the faithful: rites, processions and the sick", Say = "%s shares what the temples have heard." },
 	healing   = { News = ["sickness", "draught", "hunting_season", "terrifying_nightmares", "good_harvest", "collectors"],
-	              Radius = 100, Max = 3, Text = "news of the sick and the wilds", Say = "%s tells you what their patients and gatherers bring in." },
+	              Radius = 100, Max = 3, Text = "news of the sick and the wilds", Say = "%s tells you what his patients and gatherers bring in." },
 	dark      = { News = ["warehouse_burned_down", "public_executions", "collectors", "ambushed_trade_routes", "raided", "slave_revolt", "safe_roads"],
 	              Radius = 100, Max = 3, Text = "news from the back rooms: fires, hangings and roads", Say = "%s tells you what the back rooms are saying." }
 };
@@ -654,7 +654,7 @@
 	CityRarityMult = 1.2,                // city-state rank 4
 	FailReasons = ["Failed", "Company broke", "Wandered off", "Lost an important battle"]   // noble rank 4 halves these
 };
-::Contacts.Config.Services.Rank <- { Name = "Rank", Verb = "Ask for a rank in their service", Standing = 20.0, Influence = 30.0,
+::Contacts.Config.Services.Rank <- { Name = "Rank", Verb = "Ask for a rank in his service", Standing = 20.0, Influence = 30.0,
 	FavorCost = 5.0, CooldownDays = 7, Archetypes = ["lord", "vizier", "castellan"] };
 ::Contacts.Config.ServiceOrder.insert(1, "Rank");   // after Work: rare, and worth a button
 ::Contacts.Icons.Services.Rank <- "ui/icons/level.png";

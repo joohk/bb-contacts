@@ -302,9 +302,9 @@
 				continue;
 			local text = this.subject(c, _x) + " " + this.where(c, _x) + " " + this.danger("curses your company's name") + " to anyone who'll listen.";
 			if (_x.Tier >= 1 && ::Contacts.Life.isHostile(c))
-				text += " They have the means to do more than curse.";
+				text += " He has the means to do more than curse.";
 			if (_x.Tier >= 2)
-				text += " A friend of theirs with some pull could still talk them down.";
+				text += " A friend of his with some pull could still talk him down.";
 			this.add(_out, "grudge:" + c.UID, this.mult(c, _x), text);
 		}
 	}
@@ -345,7 +345,7 @@
 				text = "Someone's paying men to watch " + (this.named(b, _x) ? this.person(b) + "'s" : "a certain") + " door " + this.where(b, _x) + ". Nobody will say who.";
 			else
 			{
-				text = "They say " + this.subject(a, _x) + " is paying men to watch " + (this.named(b, _x) ? this.person(b) + "'s" : "someone's") + " comings and goings. Something's brewing.";
+				text = "They say " + this.subject(a, _x, false) + " is paying men to watch " + (this.named(b, _x) ? this.person(b) + "'s" : "someone's") + " comings and goings. Something's brewing.";
 				if (_x.Tier >= 2)
 					text += " It comes to a head within " + this.days(s.FuseDay - _x.Day) + (s.Lethal ? ", and " + this.danger("it's meant to end in blood") + "." : ".");
 				text += " A word to either of them, while there's time.";
@@ -372,7 +372,7 @@
 				text = "There's a quarrel over who sits in " + seat + "'s chair now. It isn't settled.";
 			else
 			{
-				text = this.person(claimant) + " contests " + this.person(heir) + "'s claim to " + seat + "'s seat. Either would remember a company that stood with them";
+				text = this.person(claimant) + " contests " + this.person(heir) + "'s claim to " + seat + "'s seat. Either would remember a company that stood with him";
 				text += _x.Tier >= 2 ? ", if it does so within " + this.days(c.EndDay - _x.Day) + "." : ".";
 			}
 			this.add(_out, "contest:" + c.Heir + ":" + c.Claimant, 1.0, text);
@@ -416,7 +416,7 @@
 				return "wants a job done for a friend, and would owe whoever did it";
 			case "clear":
 				local loc = ::World.getEntityByID(w.Target);
-				return "wants " + (_x.Tier >= 1 && !::MSU.isNull(loc) ? this.place(loc.getName()) : "a camp") + " near their home cleared out";
+				return "wants " + (_x.Tier >= 1 && !::MSU.isNull(loc) ? this.place(loc.getName()) : "a camp") + " near his home cleared out";
 			case "gift":
 				return "is short of coin, and would remember a gift" + ((_x.Tier >= 2 && ("Crowns" in w)) ? " of " + this.crowns(w.Crowns) : "");
 			case "items":
@@ -430,7 +430,7 @@
 			case "champion":
 				return "has posted " + (("Crowns" in w) ? this.crowns(w.Crowns) : "coin") + " on " + this.danger(this.clean(w.Champion));
 			case "avenge":
-				return "wants " + this.danger(this.clean(w.FactionName)) + " to pay for raiding their home";
+				return "wants " + this.danger(this.clean(w.FactionName)) + " to pay for raiding his home";
 			case "heirloom":
 				return "wants " + this.num(this.clean(::Contacts.Heirlooms.ref(w.ItemName))) + " back from the raiders who took it";
 		}
@@ -446,9 +446,9 @@
 				continue;
 			local text = this.subject(c, _x) + " " + this.where(c, _x) + " " + this.wantLine(c, _x) + ".";
 			if (_x.Tier >= 2)
-				text += " They won't wait past " + this.days(::Contacts.Life.wantDaysLeft(c)) + ".";
+				text += (c.Want.Type == "champion" ? " The offer won't stand past " : " He won't wait past ") + this.days(::Contacts.Life.wantDaysLeft(c)) + ".";
 			else if (!this.named(c, _x))
-				text += " Whoever it is, they'd be worth knowing.";
+				text += " Whoever it is, he'd be worth knowing.";
 			this.add(_out, "want:" + c.UID + ":" + c.Want.ExpiresDay, this.mult(c, _x), text);
 		}
 	}
@@ -460,7 +460,7 @@
 			if (!("Summons" in c) || c.Summons == null || !c.Known)
 				continue;
 			this.add(_out, "summons:" + c.UID, this.mult(c, _x), this.person(c) + " has been asking after your company " + this.where(c, _x)
-				+ ". They'll wait " + this.days(c.Summons.Until - _x.Day) + " more, no longer.");
+				+ ". He'll wait " + this.days(c.Summons.Until - _x.Day) + " more, no longer.");
 		}
 	}
 
@@ -516,7 +516,7 @@
 					function() { self.reveal(who, "First heard of in the tavern at " + self.clean(townName)); });
 				continue;
 			}
-			local lines = (c.Archetype in this.HiddenHere) ? this.HiddenHere[c.Archetype] : ["There's someone in this town worth knowing who doesn't care to be known. Folk listen to them all the same."];
+			local lines = (c.Archetype in this.HiddenHere) ? this.HiddenHere[c.Archetype] : ["There's someone in this town worth knowing who doesn't care to be known. Folk listen to him all the same."];
 			local text = lines[c.UID % lines.len()] + (_x.Paid ? " Buy another round and someone might remember a name." : " A round for the house might loosen a name.");
 			local day = _x.Day;
 			this.add(_out, "hint:" + c.UID, 1.0, text, function() { self.st().Trail[k] <- day; });
@@ -544,7 +544,7 @@
 			else
 				text = "There's someone of note up in " + this.town(h) + ", " + dir + ": "
 					+ ((c.Archetype in this.HiddenAway) ? this.HiddenAway[c.Archetype] : "someone folk listen to")
-					+ ". They don't show themselves to strangers. Ask in the tavern there.";
+					+ ". He doesn't show himself to strangers. Ask in the tavern there.";
 			local k = "c" + c.UID;
 			local day = _x.Day;
 			this.add(_out, "away:" + c.UID, 1.0, text, function() { self.st().Trail[k] <- day; });
@@ -627,17 +627,17 @@
 			local h = this.home(c);
 			local at = c.HomeID == _x.SID ? "this town" : this.town(h);
 			if (c.Influence >= cfg.HighInfluence)
-				this.add(_out, "high:" + c.UID, this.mult(c, _x), this.person(c) + "'s word is law in " + at + " these days. A good time to be their friend: what they grant reaches far."
-					+ (_x.Tier >= 2 ? " They think of your company as " + this.num(::Contacts.Manager.getFavorLabel(c.Favor).tolower()) + "." : ""));
+				this.add(_out, "high:" + c.UID, this.mult(c, _x), this.person(c) + "'s word is law in " + at + " these days. A good time to be his friend: what he grants reaches far."
+					+ (_x.Tier >= 2 ? " He thinks of your company as " + this.num(::Contacts.Manager.getFavorLabel(c.Favor).tolower()) + "." : ""));
 			else if (c.Influence <= cfg.LowInfluence)
-				this.add(_out, "low:" + c.UID, this.mult(c, _x), this.person(c) + " is all but finished in " + at + ": nobody takes their coin or their orders."
-					+ (_x.Tier >= 1 ? " Work done in their name would turn that around, and they'd know who to thank." : ""));
+				this.add(_out, "low:" + c.UID, this.mult(c, _x), this.person(c) + " is all but finished in " + at + ": nobody takes his coin or his orders."
+					+ (_x.Tier >= 1 ? " Work done in his name would turn that around, and he'd know who to thank." : ""));
 			else if (c.HomeID == _x.SID && (top == null || c.Influence > top.Influence))
 				top = c;
 		}
 		if (top != null && _x.Tier >= 1)
 			this.add(_out, "top:" + top.UID, 0.5, "Nothing much moves in this town without " + this.person(top) + "'s say."
-				+ (_x.Tier >= 2 ? " They think of your company as " + this.num(::Contacts.Manager.getFavorLabel(top.Favor).tolower()) + "." : ""));
+				+ (_x.Tier >= 2 ? " He thinks of your company as " + this.num(::Contacts.Manager.getFavorLabel(top.Favor).tolower()) + "." : ""));
 	}
 
 	// The rival company (#16) and who they've been drinking with.

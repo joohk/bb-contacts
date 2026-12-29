@@ -177,7 +177,7 @@
 		{
 			if (::Contacts.Writs.forFaction(_c.FactionID) != null)
 			{
-				st.Reason = "A writ from their house is already in force";
+				st.Reason = "A writ from his house is already in force";
 				return st;
 			}
 			local share = ::Math.minf(1.0, _c.Influence / 100.0);
@@ -207,7 +207,7 @@
 			st.Target = ::Contacts.Life.pardonTarget(_c);
 			if (st.Target == null)
 			{
-				st.Reason = "Knows of no one they could talk out of a grudge";
+				st.Reason = "Knows of no one he could talk out of a grudge";
 				return st;
 			}
 			st.Crowns = (def.Crowns * ::Contacts.Manager.traitMult(_c, "ServiceCostMult", true) / 10.0).tointeger() * 10;
@@ -237,42 +237,42 @@
 			case "Rank":
 				return ::Contacts.Ranks.describe(_c);
 			case "FamedArms":
-				return format("Their trappers have seen what the camps around here keep. They point you to the nearest camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), mark it on your map and name the piece. It costs them some of their own sway too.", def.Radius);
+				return format("His trappers have seen what the camps around here keep. He points you to the nearest camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), marks it on your map and names the piece. It costs him some of his own sway too.", def.Radius);
 			case "FamedHideouts":
-				return format("Their patrols know which hideouts are worth the raid. They point you to the nearest brigand, barbarian or nomad camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), mark it on your map and name the piece. It costs them some of their own sway too.", def.Radius);
+				return format("His patrols know which hideouts are worth the raid. He points you to the nearest brigand, barbarian or nomad camp within %d tiles holding a famed weapon or armor (a named piece, not plain loot), marks it on your map and names the piece. It costs him some of his own sway too.", def.Radius);
 			case "TrainedEye":
-				return format("They size up the recruits in this town today. Try a man out in the hiring screen and you'll see his best talent (his two best if their Influence is %d or more). It costs them some of their own sway too.", def.SharpInfluence.tointeger());
+				return format("He sizes up the recruits in this town today. Try a man out in the hiring screen and you'll see that man's best talent (his two best if your contact's Influence is %d or more). It costs your contact some of his own sway too.", def.SharpInfluence.tointeger());
 			case "PrivateJob":
-				return format("Work only %s offers: %d%% more pay, success counts half again toward their Favor and reveals something about them, and failure costs twice as much.", _c.Name, ((def.PayMult - 1.0) * 100).tointeger());
+				return format("Work only %s offers: %d%% more pay, success counts half again toward his Favor and reveals something about him, and failure costs twice as much.", _c.Name, ((def.PayMult - 1.0) * 100).tointeger());
 			case "BlackMarket":
 				return format("For %d days, %s's back room in %s: loot sells for 15%% more, rarer goods are on the shelves, and purchases cost 5%% more.", def.Days, _c.Name, _town.getName());
 			case "Discount":
 				local t = this.getProfile(_c).DiscountText;
 				return format("For %d days in %s, %s.", def.Days, _town.getName(), t == null ? "local traders treat you well" : t);
 			case "Recruits":
-				return format("%d people from their circle join the hire list now, and more recruits come to %s for %d days.", def.Count, _town.getName(), def.Days);
+				return format("%d people from his circle join the hire list now, and more recruits come to %s for %d days.", def.Count, _town.getName(), def.Days);
 			case "Intel":
 				local kindID = this.getProfile(_c).Intel;
 				if (kindID == null)
-					return "They know nothing worth selling.";
+					return "He knows nothing worth selling.";
 				local kind = ::Contacts.IntelKinds[kindID];
 				local ret = ("News" in kind)
 					? format("Tells you %s, from towns within %d tiles of %s: up to %d at a time, never the same news twice in %d days.", kind.Text, kind.Radius, _town.getName(), kind.Max, ::Contacts.Config.IntelNewsDays)
 					: format("Marks %s within %d tiles of %s on your map%s.", kind.Text, kind.Radius, _town.getName(), kind.Max > 1 ? format(": up to %d at a time", kind.Max) : "");
 				if ("Fallback" in kind)
-					ret += " If there are none, they tell you " + ::Contacts.IntelKinds[kind.Fallback].Text + " instead.";
+					ret += " If there are none, he tells you " + ::Contacts.IntelKinds[kind.Fallback].Text + " instead.";
 				local def = this.getDef("Intel");
 				return ret + (kind.Max > 1 ? format(" %d crowns for one thing, up to %d for %d.", def.CrownsMin, def.CrownsMax, kind.Max)
 					: format(" %d to %d crowns, more the further it lies.", def.CrownsMin, def.CrownsMax));
 			case "Introduction":
-				return "They introduce you to one of their friends or allies, who starts out well disposed toward you.";
+				return "He introduces you to one of his friends or allies, who starts out well disposed toward you.";
 			case "Work":
-				return "They offer you a contract of their own, usually the kind of work they care about. It appears with their faction's contracts.";
+				return "He offers you a contract of his own, usually the kind of work he cares about. It appears with his faction's contracts.";
 			case "Writ":
-				return format("For %d days: beating the house's enemies earns this contact's Favor, and attacking a house that isn't allied with theirs costs no lasting relation with it.", def.Days);
+				return format("For %d days: beating the house's enemies earns his Favor, and attacking a house that isn't its ally costs no lasting relation.", def.Days);
 			case "Pardon":
 				local t = ::Contacts.Life.pardonTarget(_c);
-				return (t == null ? "They talk someone" : "They talk " + t.Name) + " out of a grudge against you. Any hunters sent after you are called off.";
+				return (t == null ? "He talks someone" : "He talks " + t.Name) + " out of a grudge against you. Any hunters sent after you are called off.";
 		}
 		return "";
 	}
@@ -330,9 +330,9 @@
 		{
 			// Pinnacle services spend the contact's own sway too (they call in favors for you).
 			local inf0 = _c.Influence;
-			m.addInfluence(_c.UID, -this.getDef(_id).InfluenceCost, "spent their sway on your behalf", true);
+			m.addInfluence(_c.UID, -this.getDef(_id).InfluenceCost, "spent his sway on your behalf", true);
 			m.revealTraitsFor(_c, "InfluenceLossMult", res);   // a hidden Respected shows in how little it cost them (sweep 4)
-			res.List.push({ id = 22, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]-%d[/color] (they called in favors)",
+			res.List.push({ id = 22, icon = ::Contacts.Icons.Influence, text = format("%s's Influence: [color=%s]-%d[/color] (he called in favors)",
 				_c.Name, ::Const.UI.Color.NegativeEventValue, ((inf0 - _c.Influence) + 0.5).tointeger()) });
 		}
 		if (st.Crowns > 0)
@@ -377,7 +377,7 @@
 		local w = ::Contacts.Writs.grant(_c, def.Days);
 		local f = ::World.FactionManager.getFaction(_c.FactionID);
 		local house = f == null ? "the house" : f.getName();
-		_res.Text = format("%s seals a writ bearing the arms of %s. For %d days, the %s fights the house's enemies in its name: they will hear of every enemy band you break, and a house that isn't allied with %s can't hold your attacks against you for long.",
+		_res.Text = format("%s seals a writ bearing the arms of %s. For %d days, the %s fights the house's enemies in its name: he will hear of every enemy band you break, and a house that isn't allied with %s can't hold your attacks against you for long.",
 			_c.Name, house, def.Days, "company", house);
 		_res.List.push({ id = 10, icon = "ui/icons/contract_scroll.png", text = "Writ of " + house + " until day " + w.UntilDay });
 	}
@@ -387,7 +387,7 @@
 		local k = ::Contacts.Contracts.requestWork(_c);
 		if (k == null)
 		{
-			_res.Text = _c.Name + " thinks for a while, then shakes their head. There is nothing they need done right now. Ask again another day.";
+			_res.Text = _c.Name + " thinks for a while, then shakes his head. There is nothing he needs done right now. Ask again another day.";
 			_res.NoCharge <- true;
 			return;
 		}
@@ -406,7 +406,7 @@
 		local k = ::Contacts.Contracts.requestWork(_c);
 		if (k == null)
 		{
-			_res.Text = _c.Name + " shakes their head. \"Nothing I'd trust to anyone else, not today.\"";
+			_res.Text = _c.Name + " shakes his head. \"Nothing I'd trust to anyone else, not today.\"";
 			_res.NoCharge <- true;
 			return;
 		}
@@ -513,7 +513,7 @@
 				if (basePool.find(bg) == null && td.RecruitPool.find(bg) != null)
 				{
 					t.Known = true;
-					_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });
+					_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about " + _c.Name + ": " + ::Contacts.UI.traitText(t) });
 					break;
 				}
 			}
@@ -528,8 +528,8 @@
 				names.push(bro.getName() + ", " + bro.getBackground().getNameOnly().tolower());
 		}
 		_res.Text = names.len() == 0
-			? format("%s puts the word out, but nobody they send is the kind your company takes on. More recruits will still come to %s over the next %d days.", _c.Name, _town.getName(), def.Days)
-			: format("%s puts the word out among people they trust. Before long, %s waiting to speak with you, and more will come to %s over the next %d days.",
+			? format("%s puts the word out, but nobody he sends is the kind your company takes on. More recruits will still come to %s over the next %d days.", _c.Name, _town.getName(), def.Days)
+			: format("%s puts the word out among people he trusts. Before long, %s waiting to speak with you, and more will come to %s over the next %d days.",
 				_c.Name, names.len() == 1 ? "one of them is" : names.len() + " of them are", _town.getName(), def.Days);
 		foreach (n in names)
 			_res.List.push({ id = 10, icon = "ui/icons/asset_brothers.png", text = n + " is available for hire" });
@@ -757,8 +757,8 @@
 		m.remember(other, "Met you through " + _c.Name, 0.0);
 
 		local where = ::Contacts.Debug.homeName(other);
-		_res.Text = format("%s writes a letter of introduction to %s, %s %s in %s. \"Tell them I sent you. They'll hear you out.\"",
-			_c.Name, other.Name, m.linkKind(link.Score) == "ally" ? "a close ally" : "a friend", "of theirs", where);
+		_res.Text = format("%s writes a letter of introduction to %s, %s %s in %s. \"Tell him I sent you. He'll hear you out.\"",
+			_c.Name, other.Name, m.linkKind(link.Score) == "ally" ? "a close ally" : "a friend", "of his", where);
 		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "You now know " + other.Name + " (" + ::Contacts.Archetypes[other.Archetype].Name + ", " + where + ")" });
 		if (start > 0)
 			_res.List.push({ id = 11, icon = "ui/icons/relations.png", text = format("%s's Favor starts at %s", other.Name, m.getFavorLabel(other.Favor)) });

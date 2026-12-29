@@ -13,7 +13,7 @@
 ## Your first hour
 
 1. **Walk into a town** and click the **Contacts** button on the town screen. You see the people of note there who know your company, how they feel about you, and how many of their services are ready. Some people (fences, thief-takers, huntmasters, herbalists, scholars) work out of sight: you'll have to [find them](Core-Concepts.md#known-and-hidden).
-2. **Talk to someone.** Click anyone on the left. **Talk** shows what they want and what they can do for you, **Trade** what they'd take from your stores, **About** what you know of them and who they know. A greeting in their own voice tells you their mood at a glance.
+2. **Talk to someone.** Click anyone on the left. **Talk** shows what he wants and what he can do for you, **Trade** what he'd take from your stores, **About** what you know of him and who he knows. A greeting in his own voice tells you his mood at a glance.
 3. **Take a contract** from the town's list as usual. Its tooltip now says who offers it ("Your contact Ulrich the Castellan is Friendly toward you") and, if it hurts someone, who ("Against: Baron Giselher von Grauwall").
 4. **Finish it.** A **Word Travels** dialog lists who heard and how their Favor moved, your patron's friends and rivals included.
 5. **Open the ledger** (press **B** on the world map, or the button in the top bar) to see everyone who knows your company: search, filter by type or faction, sort, star favorites, and read the **Chronicle** of recent news.
@@ -36,5 +36,5 @@ The keys are MSU keybinds. The other Ctrl+Shift numbers (0, 2–5, 7 and 8) are 
 
 - **Favor is spent, not just earned.** Services cost the contact's goodwill. A friend you lean on every week stops being a friend.
 - **Influence decides what someone *can* do.** A beloved herbalist with no sway can't get you recruits; a powerful lord who only just likes you can. Help the people you rely on grow.
-- **Watch the friends and the rivals.** Favor changes you cause ripple one step through the network: helping someone pleases their friends and annoys their rivals.
+- **Watch the friends and the rivals.** Favor changes you cause ripple one step through the network: helping someone pleases his friends and annoys his rivals.
 - **Read the mail.** Letters bring wants, thanks, warnings and news of deaths. The Chronicle in the ledger keeps the latest things you heard (up to 40).

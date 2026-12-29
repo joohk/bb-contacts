@@ -1,14 +1,14 @@
 # Archetypes and Traits
 
-Every contact is one of twelve **archetypes**. The archetype decides their usual Influence, the work they offer, what their patronage does, which recruits they send, what they know, what they like as gifts, and what they ask for. **Lords, village elders and viziers** are the factions' own characters (the ones on the vanilla relations screen); the others are **extras** who live in towns and dress for their trade (see [Where they live](#where-they-live)).
+Every contact is one of twelve **archetypes**. The archetype decides his usual Influence, the work he offers, what his patronage does, which recruits he sends, what he knows, what he likes as gifts, and what he asks for. **Lords, village elders and viziers** are the factions' own characters (the ones on the vanilla relations screen); the others are **extras** who live in towns and dress for their trade (see [Where they live](#where-they-live)).
 
 ## The twelve archetypes
 
 | | Archetype | Usual Influence | Patronage (discount) | Intel | Typical work |
 |---|---|---|---|---|---|
-| 👑 | **Lord** | 55 (+10 Count, +20 Duke) | 10% off what you buy | brigand and barbarian hideouts near their lands, else court news; **Famed Hideouts** (pinnacle) | patrols, sieges, battles, escorts |
+| 👑 | **Lord** | 55 (+10 Count, +20 Duke) | 10% off what you buy | brigand and barbarian hideouts near his lands, else court news; **Famed Hideouts** (pinnacle) | patrols, sieges, battles, escorts |
 | 🌾 | **Village Elder** | 35 | food 30% cheaper | country news | defend the town, drive off raiders, deliveries |
-| 🏜️ | **Vizier** | 55 | 10% off what you buy | nomad hideouts near their lands, else court news; **Famed Hideouts** (pinnacle) | holy sites, desert beasts, caravans |
+| 🏜️ | **Vizier** | 55 | 10% off what you buy | nomad hideouts near his lands, else court news; **Famed Hideouts** (pinnacle) | holy sites, desert beasts, caravans |
 | 🏰 | **Castellan** | 30 | better stock, 5% off | war news; **A Trained Eye** (pinnacle) | defenses, chokepoints, patrols |
 | ⚖️ | **Guildmaster** | 28 | 15% off what you buy | trade news | escorts, deliveries, stolen goods |
 | 🗝️ | **Fence** | 22 | sell for 15% more | news from the back rooms | raid caravans, obtain items |
@@ -41,7 +41,7 @@ Who can grant what (see [Services](Services.md) for the full list):
 - **Ranks**: lords and viziers (all four), castellans (ranks 1–2). See [Ranks](Ranks.md).
 - **Writs**: lords and viziers. **Private jobs**: lords, viziers, guildmasters, fences, thief-takers, castellans. **The Back Room**: fences.
 - **Pinnacle services**: **Famed Arms** from huntmasters, **Famed Hideouts** from lords and viziers, **A Trained Eye** from drillmasters and castellans. See [Pinnacle services](Services.md#pinnacle-services).
-- **Patronage**: everyone but scholars. **Intel**: everyone ([what each kind knows](Services.md#intel)). A contact's service list leaves out what their kind can't offer.
+- **Patronage**: everyone but scholars. **Intel**: everyone ([what each kind knows](Services.md#intel)). A contact's service list leaves out what his kind can't offer.
 - **Intel from your battles** (loot, not the service): each kind takes intel on certain enemies; see [who takes what](Gifts-Loot-and-Items.md#intel-what-your-battles-loot-tells).
 - **Bounty hunters**: only the powerful send them: lords, viziers, castellans, guildmasters, fences and thief-takers, or anyone with Influence 50+. See [Grudges and Hunters](Grudges-and-Hunters.md).
 
@@ -66,12 +66,12 @@ A world has about 80–90 contacts.
 
 ## Traits
 
-Each contact has a few traits. Most start **hidden** ("There is more to them than you know"); see [Core Concepts](Core-Concepts.md#known-and-hidden) for how you learn them.
+Each contact has a few traits. Most start **hidden** ("There is more to him than you know"); see [Core Concepts](Core-Concepts.md#known-and-hidden) for how you learn them.
 
 | Trait | Group | Effect |
 |---|---|---|
 | **Hates House X** | Grudge | 25% more grateful when your contract works against someone of that house; loves that house's heraldry as a gift; can be *earned* in play after two raids |
-| **Gambler** | Disposition | Pays 15% more, riskier work (their contracts run 15% harder, up to vanilla's hardest tier; pay follows) |
+| **Gambler** | Disposition | Pays 15% more, riskier work (his contracts run 15% harder, up to vanilla's hardest tier; pay follows) |
 | **Impatient** | Disposition | Pays 20% more, 20% shorter deadlines |
 | **Greedy** | Disposition | Services cost 20% more Favor and crowns; loves valuables as gifts |
 | **Generous** | Disposition | Pays 10% more, 10% longer deadlines |
@@ -79,7 +79,7 @@ Each contact has a few traits. Most start **hidden** ("There is more to them tha
 | **Vindictive** | Disposition | Twice as likely to send hunters and to scheme; 50% more grateful when your contract works against someone |
 | **Hardliner** | Political | Weighs faction standing 30% more |
 | **Influential** | Political | Services need 20% less Influence; pays 15% more; sponsors situations more often |
-| **Respected** | Political | Influence losses halved (pinnacle services cost them half the Influence); +2 dice defending against schemes |
+| **Respected** | Political | Influence losses halved (pinnacle services cost him half the Influence); +2 dice defending against schemes |
 | **Turncoat** | Political | Weighs faction standing 50% less |
 | **Old Soldier** | Background | Sends retired soldiers, militia, sellswords; loves named arms |
 | **Underworld** | Background | Sends thieves, gamblers, killers on the run; likes valuables and vice |
@@ -89,7 +89,7 @@ Each contact has a few traits. Most start **hidden** ("There is more to them tha
 
 ## Voices
 
-Every archetype greets you in its own voice, shaped by how they feel about you (five moods from hostile to close, two lines each, about 120 in all). A bounty, a want, a new heir or a known trait's tell can replace the greeting:
+Every archetype greets you in its own voice, shaped by how the contact feels about you (five moods from hostile to close, two lines each, about 120 in all). A bounty, a want, a new heir or a known trait's tell can replace the greeting:
 
 > *Fence, close:* "For you, the back room. Always."
 > *Castellan, cold:* "Keep your men outside the gate."

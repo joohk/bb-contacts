@@ -9,11 +9,11 @@ Saves made with it keep its state in the save, along with a few custom items and
 **Does it change vanilla files?**
 No. Everything is a hook (Modern Hooks), and tooltips are extended, not replaced. It is built and tested against the Reforged stack.
 
-**Why can't someone help me even though they like me?**
-Services need both **Standing** (how they and their faction see you) and **Influence** (how much sway they have). Their page and ledger card say which one is missing.
+**Why can't someone help me even though he likes me?**
+Services need both **Standing** (how he and his faction see you) and **Influence** (how much sway he has). His page and ledger card say which one is missing.
 
 **Why did someone I've never helped turn against me?**
-Ripple. When you help or hurt someone, up to half of it spreads one step (more to kin than to a trade partner): their rivals take the opposite view. Their memories say why ("Heard you helped their rival…").
+Ripple. When you help or hurt someone, up to half of it spreads one step (more to kin than to a trade partner): his rivals take the opposite view. Their memories say why ("Heard you helped his rival…").
 
 **I keep getting letters. Can I have fewer?**
 Letters only come from people you know, at most two waiting at once, ordinary ones five days apart. Knowing more people means more mail. If it still feels like too much, tell us. (Modders: the pacing is `Letters.SpacingDays` in `chronicle.nut`.)
@@ -22,17 +22,17 @@ Letters only come from people you know, at most two waiting at once, ordinary on
 See [Grudges and Hunters](Grudges-and-Hunters.md):
 - beat the hunters (their writ drops)
 - pay the warrant (unless the champion is honorable)
-- get a Pardon from a friend of theirs, half price if you show their liege the writ
-- sell the writ back to them
+- get a Pardon from a friend of whoever set the price, half price if you show that man's liege the writ
+- sell the writ back to him
 
 **What happens when a contact dies?**
-An heir takes their place, keeping half the goodwill you'd earned and every grudge. Their contracts move to the heir, so no contract is left with a dead employer. So do the brothers tied to them, other contacts' wants that named them, and papers or heirlooms that concern them. A dead lord's seat may be contested. See [The Living World](The-Living-World.md#rise-fall-and-succession).
+An heir takes his place, keeping half the goodwill you'd earned and every grudge. His contracts move to the heir, so no contract is left with a dead employer. So do the brothers tied to him, other contacts' wants that named him, and papers or heirlooms that concern him. A dead lord's seat may be contested. See [The Living World](The-Living-World.md#rise-fall-and-succession).
 
 **Why doesn't everyone offer every service?**
-Each kind of contact offers only some services: only lords and viziers grant writs, only fences have a Back Room, only huntmasters know where famed arms lie. Their page and the ledger list only what that kind can ever offer. A service that is listed but not ready says why. See [Services](Services.md).
+Each kind of contact offers only some services: only lords and viziers grant writs, only fences have a Back Room, only huntmasters know where famed arms lie. A contact's page and the ledger list only what that kind can ever offer. A service that is listed but not ready says why. See [Services](Services.md).
 
 **How do I get the pinnacle services?**
-Famed Arms (huntmaster) needs Influence 50, Famed Hideouts (lord or vizier) 60 and A Trained Eye (drillmaster or castellan) 60, well above where those contacts usually sit. Raise it with contracts and wants for them; a huntmaster also takes your [beast parts](Gifts-Loot-and-Items.md#beast-parts), intel on beasts. Each use costs them some Influence again. See [Pinnacle services](Services.md#pinnacle-services).
+Famed Arms (huntmaster) needs Influence 50, Famed Hideouts (lord or vizier) 60 and A Trained Eye (drillmaster or castellan) 60, well above where those contacts usually sit. Raise it with contracts and wants for the contact; a huntmaster also takes your [beast parts](Gifts-Loot-and-Items.md#beast-parts), intel on beasts. Each use costs him some Influence again. See [Pinnacle services](Services.md#pinnacle-services).
 
 **Does the world really change when I'm not there?**
 Yes:

@@ -153,8 +153,8 @@
 				// Roaming bands go home and vanish after a few days, so "someone else dealt with him" was often
 				// untrue (sweep 4): say only what is known.
 				::Contacts.Life.endWant(c);
-				::Contacts.Manager.remember(c, !champ && !::MSU.isNull(p) && p.isAlive() ? "Heard the champion they had posted coin on fell in some other fight"
-					: "The champion they had posted coin on is gone from the roads", 0.0);
+				::Contacts.Manager.remember(c, !champ && !::MSU.isNull(p) && p.isAlive() ? "Heard the champion he had posted coin on fell in some other fight"
+					: "The champion he had posted coin on is gone from the roads", 0.0);
 			}
 		}
 	}
@@ -196,7 +196,7 @@
 			return;
 		if (c != null && ("PendingStep" in s.Arc) && ::World.getTime().Days - s.Arc.Day <= 10)
 			return;   // the next ask comes tomorrow
-		::Contacts.Debug.log("Arc dropped: " + (c == null ? "contact gone" : c.Name + "'s step ended without them"));
+		::Contacts.Debug.log("Arc dropped: " + (c == null ? "contact gone" : c.Name + "'s step ended without him"));
 		s.Arc = null;
 	}
 
@@ -285,7 +285,7 @@
 		m.addInfluence(_c.UID, this.Cfg.FinalInfluence, "the company's patron");
 		_c.Patron <- true;
 		m.remember(_c, "Became your company's patron", this.Cfg.FinalFavor);
-		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = _c.Name + " has taken your company under their wing." });
+		::Contacts.Chronicle.add({ K = "custom", A = _c.UID, T = _c.Name + " has taken your company under his wing." });
 		::Contacts.Letters.post("arcdone", _c.UID, { Crowns = crowns }, true);
 		::Contacts.Debug.log("Arc finished: " + _c.Name + " is the company's patron");
 	}
@@ -296,8 +296,8 @@
 		if (_step == 0 || s.Arc == null || s.Arc.UID != _c.UID)
 			return;
 		s.Arc = null;
-		::Contacts.Manager.addFavor(_c.UID, this.Cfg.FailFavor, "you let them down", false);
-		::Contacts.Manager.remember(_c, "Gave up on you after you let them down", this.Cfg.FailFavor);
+		::Contacts.Manager.addFavor(_c.UID, this.Cfg.FailFavor, "you let him down", false);
+		::Contacts.Manager.remember(_c, "Gave up on you after you let him down", this.Cfg.FailFavor);
 	}
 
 	function costMult( _c )

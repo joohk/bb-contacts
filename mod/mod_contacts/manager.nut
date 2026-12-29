@@ -550,7 +550,7 @@
 				continue;
 			t.Known = true;
 			if (_res != null)
-				_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about them: " + ::Contacts.UI.traitText(t) });
+				_res.List.push({ id = 12, icon = ::Contacts.UI.traitIcon(t.ID), text = "You learn something about " + _c.Name + ": " + ::Contacts.UI.traitText(t) });
 		}
 	}
 
@@ -585,7 +585,7 @@
 			local other = this.otherEnd(l, _uid);
 			this.addFavor(other, d, "ripple: " + this.linkKind(l.Score) + " of " + c.Name, false);
 			if (d >= 2.0 || d <= -2.0)
-				this.remember(this.getContact(other), (_delta > 0 ? "Heard you helped their " : "Heard you wronged their ") + this.linkKind(l.Score) + (this.nameable(c) ? " " + c.Name : ""), d);   // sweep 3: no unmet names
+				this.remember(this.getContact(other), (_delta > 0 ? "Heard you helped his " : "Heard you wronged his ") + this.linkKind(l.Score) + (this.nameable(c) ? " " + c.Name : ""), d);   // sweep 3: no unmet names
 		}
 	}
 

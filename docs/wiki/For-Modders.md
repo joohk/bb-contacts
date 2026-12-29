@@ -82,7 +82,7 @@ flowchart LR
 ## Conventions
 
 - Every hook body runs inside `::Contacts.safeCall(label, fn)`, so an error is logged and the game goes on.
-- Every contract employer is a living character. When a contact dies, their contracts move to the heir.
+- Every contract employer is a living character. When a contact dies, his contracts move to the heir.
 - Vanilla tooltips are extended, not replaced. Text shown in event screens goes through `UI.eventSafe` (`%` is a variable marker there). Names taken from the world go through `UI.plainText`, since Reforged's names carry tooltip markup.
 - World-driven Influence changes pass `_byPlayer = false`, so they don't get the 30-day hold, and they move the usual level within a cap.
 
@@ -102,6 +102,6 @@ Almost every number is a named field in `config.nut` (`::Contacts.Config.*`) or 
 
 **Services** are defined in `::Contacts.Config.Services` and listed in `::Contacts.Config.ServiceOrder`:
 - `Standing`, `Influence`, `FavorCost`, `CooldownDays`: the requirements and the price.
-- `InfluenceCost` (optional): Influence the contact spends on each use, as the pinnacle services do. It's a deliberate spend, so it doesn't move their usual level.
+- `InfluenceCost` (optional): Influence the contact spends on each use, as the pinnacle services do. It's a deliberate spend, so it doesn't move his usual level.
 - `Archetypes` (optional): the kinds of contact who offer it. `Services.offers(contact, id)` checks this (and whether the kind has a patronage discount or intel at all), and the service lists hide what a contact can never offer.
 - `Services.getStatus` returns whether a service is ready and, if not, the reason shown to the player.

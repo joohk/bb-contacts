@@ -45,7 +45,7 @@
 ::Contacts.Config.Services.FamedHideouts <- { Name = "Famed Hideouts", Verb = "Ask which hideouts keep famed arms", Standing = 50.0, Influence = 60.0,
 	FavorCost = 15.0, InfluenceCost = 20.0, CooldownDays = 12, Crowns = 500, Radius = 35, Factions = ["Bandits", "Barbarians", "OrientalBandits"],
 	Archetypes = ["lord", "vizier"] };
-::Contacts.Config.Services.TrainedEye <- { Name = "A Trained Eye", Verb = "Ask them to size up the recruits", Standing = 40.0, Influence = 60.0,
+::Contacts.Config.Services.TrainedEye <- { Name = "A Trained Eye", Verb = "Ask him to size up the recruits", Standing = 40.0, Influence = 60.0,
 	FavorCost = 15.0, InfluenceCost = 10.0, CooldownDays = 10, SharpInfluence = 85.0, Archetypes = ["drillmaster", "castellan"] };
 ::Contacts.Config.ServiceOrder.insert(1, "TrainedEye");   // rare and costly: near the front
 ::Contacts.Config.ServiceOrder.insert(1, "FamedArms");
@@ -123,17 +123,17 @@
 		local town = _town;
 		local dir = town == null ? "" : ::Const.Strings.Direction8[town.getTile().getDirection8To(loc.getTile())];
 		local f = ::World.FactionManager.getFaction(loc.getFaction());
-		local who = f == null ? "whoever holds it" : ::Contacts.UI.plainText(f.getName());
+		local who = f == null ? "Whoever holds it keeps" : ::Contacts.UI.plainText(f.getName()) + " keep";
 		local itemName = ::Contacts.UI.plainText(item.getName());
 		local kindCap = ::Contacts.Heirlooms.kindWord(item);   // "Sword", "Armor", "Helm"...
 		local kind = kindCap.tolower();
 		kind = kind == "armor" ? "suit of armor" : (kind == "helm" ? "helmet" : (kind == "heirloom" ? "weapon" : kind));   // in game: "an Armor" read oddly
 		local at = town == null ? "in the wilds" : "to the " + dir + " of " + town.getName();
 		if (_st.ID == "FamedHideouts")
-			_res.Text = format("%s unrolls a map of the house's lands and taps a spot %s. \"Our patrols give it a wide berth. %s keep %s %s there. Not some trinket: a piece with a name. The house would rather see it in your hands than theirs.\" The place is now marked on your map.",
+			_res.Text = format("%s unrolls a map of the house's lands and taps a spot %s. \"Our patrols give it a wide berth. %s %s %s there. Not some trinket: a piece with a name. The house would rather see it in your hands than theirs.\" The place is now marked on your map.",
 				_c.Name, at, who, ::Contacts.UI.article(kind), kind);
 		else
-			_res.Text = format("%s spreads a trapper's map stained with old blood and taps a spot %s. \"My people track beasts, not men, but they see what passes. %s keeps %s %s there. Not some trinket: a piece with a name.\" The place is now marked on your map.",
+			_res.Text = format("%s spreads a trapper's map stained with old blood and taps a spot %s. \"My people track beasts, not men, but they see what passes. %s %s %s there. Not some trinket: a piece with a name.\" The place is now marked on your map.",
 				_c.Name, at, who, ::Contacts.UI.article(kind), kind);
 		_res.List.push({ id = 10, icon = "ui/icons/special.png", text = "Famed " + (kindCap == "Heirloom" ? "weapon" : kindCap.tolower()) + ": " + itemName });
 		_res.List.push({ id = 11, icon = "ui/icons/vision.png", text = "Marked: " + ::Contacts.UI.plainText(loc.getName()) + (town == null ? "" : " (" + dir + " of " + town.getName() + ")") });
@@ -209,10 +209,10 @@
 			bro.getFlags().set("ContactsKnownTalents", s);
 			read++;
 		}
-		_res.Text = format("%s walks the line of men waiting to be hired, slowly, saying nothing. Then they come back and tell you, man by man, what %s.",
-			_c.Name, n == 2 ? "each does best, and what he does next best" : "each of them does best");
+		_res.Text = format("%s walks the line of men waiting to be hired, slowly, saying nothing. Then he comes back and tells you, man by man, what %s.",
+			_c.Name, n == 2 ? "each does best and next best" : "each of them does best");
 		_res.List.push({ id = 10, icon = "ui/icons/talent_2.png", text = format("%d recruit%s in %s sized up: %s", read, read == 1 ? "" : "s", _town.getName(),
-			n == 2 ? "his two best talents" : "his best talent") });
+			n == 2 ? "each man's two best talents" : "each man's best talent") });
 		_res.List.push({ id = 11, icon = "ui/icons/special.png", text = "Try a man out in the hiring screen to see it" + (n == 2 ? "" : " (Influence 85+: his two best)") });
 		::Contacts.Debug.log("Trained Eye: " + _c.Name + " read " + read + " recruits in " + _town.getName() + " (" + n + " each)");
 	}

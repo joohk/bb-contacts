@@ -181,7 +181,7 @@ this.contacts_news_event <- this.inherit("scripts/events/event", {
 		local c = ::Contacts.Manager.getContact(this.m.Data.UID);
 		::World.Assets.addMoney(-this.m.Data.Crowns);
 		if (c != null)
-			::Contacts.Manager.remember(c, "Their hunters took your coin and left", 0.0);
+			::Contacts.Manager.remember(c, "His hunters took your coin and left", 0.0);
 		::Contacts.Debug.log("Hunters of " + (c == null ? "?" : c.Name) + ": paid " + this.m.Data.Crowns);
 	}
 });

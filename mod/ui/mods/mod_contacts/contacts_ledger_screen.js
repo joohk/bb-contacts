@@ -416,24 +416,24 @@ ContactsLedgerScreen.prototype.showDetails = function (_c)
 	var body = $('<div class="contacts-ledger-body"/>');
 	d.append(body);
 
-	var traits = this.createSection(body, 'What you know of them');
+	var traits = this.createSection(body, 'What you know of him');
 	for (var i = 0; i < _c.Traits.length; ++i)
 		traits.append(this.createLine(_c.Traits[i].Icon, _c.Traits[i].Text));
 	if (_c.HiddenTraits > 0)
-		traits.append(this.createLine('ui/icons/unknown_traits.png', _c.HiddenTraits === 1 ? 'There is something about them you don\'t know yet' : 'There are things about them you don\'t know yet', 'is-muted'));
+		traits.append(this.createLine('ui/icons/unknown_traits.png', _c.HiddenTraits === 1 ? 'There is something about him you don\'t know yet' : 'There are things about him you don\'t know yet', 'is-muted'));
 	if (_c.Traits.length === 0 && _c.HiddenTraits === 0)
 		traits.append(this.createLine(null, 'Nothing remarkable.', 'is-muted'));
 
 	if ((_c.Want !== null && _c.Want !== undefined) || _c.Bounty === true)
 	{
-		var wants = this.createSection(body, 'What they want');
+		var wants = this.createSection(body, 'What he wants');
 		if (_c.Want !== null && _c.Want !== undefined)
 			wants.append(this.createLine(_c.Want.Icon, _c.Name + ' ' + ContactsLedgerScreen.withDays(_c.Want.Text, _c.Want.DaysLeft)));
 		if (_c.Bounty === true)
-			wants.append(this.createLine('ui/icons/warning.png', '<span class="contacts-bad">Has put a price on your head.</span> Someone with sway could talk them down (Pardon).'));
+			wants.append(this.createLine('ui/icons/warning.png', '<span class="contacts-bad">Has put a price on your head.</span> Someone with sway could talk him down (Pardon).'));
 	}
 
-	var services = this.createSection(body, 'What they can do for you' + (_c.IsHere ? '' : ' (in ' + (_c.VisitText || _c.Town) + ')'));
+	var services = this.createSection(body, 'What he can do for you' + (_c.IsHere ? '' : ' (in ' + (_c.VisitText || _c.Town) + ')'));
 	for (var s = 0; s < _c.Services.length; ++s)
 	{
 		var sv = _c.Services[s];
@@ -445,7 +445,7 @@ ContactsLedgerScreen.prototype.showDetails = function (_c)
 
 	if ('Memory' in _c && _c.Memory.length > 0)
 	{
-		var memory = this.createSection(body, 'They remember');
+		var memory = this.createSection(body, 'He remembers');
 		for (var k = 0; k < _c.Memory.length; ++k)
 		{
 			var mem = _c.Memory[k];
@@ -454,9 +454,9 @@ ContactsLedgerScreen.prototype.showDetails = function (_c)
 		}
 	}
 
-	var links = this.createSection(body, 'People they know');
+	var links = this.createSection(body, 'People he knows');
 	if (_c.Links.length === 0)
-		links.append(this.createLine(null, 'You know none of their connections yet.', 'is-muted'));
+		links.append(this.createLine(null, 'You know none of his connections yet.', 'is-muted'));
 	var chips = $('<div class="contacts-ledger-chips"/>');
 	links.append(chips);
 	for (var l = 0; l < _c.Links.length; ++l)

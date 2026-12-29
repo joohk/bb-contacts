@@ -306,10 +306,10 @@
 		m.Report = [];
 		if (_f.PlayerSide == _winner)
 		{
-			m.addFavor(w.UID, cfg.WinFavor, "you helped them win", true);
-			m.remember(w, "You helped them win the " + def.Name.tolower() + " against " + m.shownName(l), cfg.WinFavor);
-			m.addFavor(l.UID, cfg.OpposedFavor, "you opposed them", false);
-			m.remember(l, "You helped " + m.shownName(w) + " beat them", cfg.OpposedFavor);
+			m.addFavor(w.UID, cfg.WinFavor, "you helped him win", true);
+			m.remember(w, "You helped him win the " + def.Name.tolower() + " against " + m.shownName(l), cfg.WinFavor);
+			m.addFavor(l.UID, cfg.OpposedFavor, "you opposed him", false);
+			m.remember(l, "You helped " + m.shownName(w) + " beat him", cfg.OpposedFavor);
 		}
 		else if (_f.PlayerSide == -_winner)
 		{
@@ -646,12 +646,12 @@
 					continue;
 				done[key] <- true;
 				if (::Contacts.Battle.isWild(ls.Faction))
-					m.addInfluence(wn.Owner, cfg.BeatOutlaws, "their men beat " + ls.Name, false);
+					m.addInfluence(wn.Owner, cfg.BeatOutlaws, "his men beat " + ls.Name, false);
 				else if (ls.Owner != -1 && ls.Owner != wn.Owner)
 				{
-					m.addInfluence(wn.Owner, cfg.HouseWin, "their men beat " + ls.Name, false);
+					m.addInfluence(wn.Owner, cfg.HouseWin, "his men beat " + ls.Name, false);
 					if (!charged)
-						m.addInfluence(ls.Owner, cfg.HouseLoss, "their men were beaten", false);
+						m.addInfluence(ls.Owner, cfg.HouseLoss, "his men were beaten", false);
 					charged = true;
 					// A live feud between the two owners moves with the battle, once.
 					local f = this.feudOf(wn.Owner);
